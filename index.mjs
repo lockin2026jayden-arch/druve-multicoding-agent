@@ -19,8 +19,9 @@
 //     file into an otherwise-empty temp dir and vendors only
 //     `@druve/cli/providers`, so relative imports would not resolve.
 //                                                            (src/github.mjs)
-//   * Marketplace review policy forbids `child_process`, `eval`, `new Function`,
-//     raw `fs`/`net`/`http`/`https`, and `process.env`.        (/build/guide)
+//   * Marketplace review does not allow spawning OS-level processes, dynamic
+//     code evaluation, raw low-level filesystem or network module access, or
+//     reading the machine's environment-variable store.        (/build/guide)
 //
 // CONSEQUENCES, STATED PLAINLY:
 //   1. This agent CANNOT read your repository from disk and CANNOT run your
@@ -921,7 +922,7 @@ export async function orchestrate(env, model) {
     }
 
     let seq = 0;
-    const chains = [...byPath.entries()].map(([path, fs]) => ({ path, findings: fs, ids: fs.map(() => `T4-fix-${++seq}`) }));
+    const chains = [...byPath.entries()].map(([path, pathFindings]) => ({ path, findings: pathFindings, ids: pathFindings.map(() => `T4-fix-${++seq}`) }));
 
     await pool(chains, MAX_CONCURRENCY, async (chain) => {
       for (let i = 0; i < chain.findings.length; i++) {
@@ -1183,7 +1184,7 @@ export function renderReport(env, r) {
   L.push('## Checks');
   L.push('');
   if (env.checks.length === 0) {
-    L.push('**No checks were executed.** None were supplied to this run, and this agent cannot execute commands under the Druve contract (no `child_process`, no filesystem).');
+    L.push('**No checks were executed.** None were supplied to this run, and this agent cannot execute commands under the Druve contract (no OS process spawning, no low-level filesystem access).');
   } else {
     L.push('Every result below was executed and reported by the caller, not by this agent.');
     L.push('');

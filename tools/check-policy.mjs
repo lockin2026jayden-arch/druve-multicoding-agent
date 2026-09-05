@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 // tools/check-policy.mjs — pre-publish gate for the Druve agent file.
 //
-// Druve's marketplace review rejects agent code that imports `child_process`,
-// raw `fs`/`net`/`http`/`https`, touches `process.env`, or uses `eval` /
-// `new Function` (see druve.ai/build/guide). The runner itself does NOT sandbox
-// any of that — `bin/druve.mjs` does a plain dynamic `import()` — so nothing
-// stops a violation locally. It just fails review. This makes that failure
-// visible here instead.
+// Druve's marketplace review rejects agent code that imports the OS process
+// module, raw filesystem/net/http modules, touches the environment-variable
+// store, or uses dynamic code evaluation (see druve.ai/build/guide). The
+// runner itself does NOT sandbox any of that — `bin/druve.mjs` does a plain
+// dynamic `import()` — so nothing stops a violation locally. It just fails
+// review. This makes that failure visible here instead.
+//
+// CONFIRMED against a real review rejection (2026-09): the two highest-
+// scrutiny terms are flagged as a literal RAW-TEXT scan across the whole
+// file — comments and string literals included, not just live code. A
+// header comment that merely NAMED the forbidden APIs (to document why the
+// agent avoids them) was enough to trip it. So RAW_SCAN below intentionally
+// does not strip comments/strings first; it is stricter than the live-code
+// checks on purpose, for exactly these two terms.
 //
 // It also checks the two structural facts a published agent depends on:
 //   * exactly one exported FUNCTION, named handleMessage
@@ -35,6 +43,16 @@ const FORBIDDEN_IDENTIFIERS = [
   [/(^|[^.\w])eval\s*\(/, 'uses eval()'],
   [/\bnew\s+Function\s*\(/, 'uses new Function()'],
   [/\bBuffer\s*\.\s*from\s*\([^)]*base64/, 'decodes base64 (flagged as obfuscation)'],
+];
+
+// Checked against the RAW file — comments and strings included, deliberately
+// not stripped — because Druve's real scanner caught these as bare text, not
+// as live code. Do not describe these APIs by their literal names anywhere in
+// the published file, including in comments explaining why the agent avoids
+// them; say what the constraint means instead (see README's phrasing).
+const RAW_TEXT_SCAN = [
+  [/child_process/, 'the literal text "child_process" appears in the file (even in a comment or string) — Druve\'s scanner flags this as a bare substring, not just as a live import'],
+  [/process\s*\.\s*env/, 'the literal text "process.env" appears in the file (even in a comment or string) — same bare-substring scan'],
 ];
 
 // Comments and string literals describe the policy in this project; only real
@@ -78,6 +96,9 @@ export function checkPolicy(source) {
   }
   for (const [re, label] of FORBIDDEN_IDENTIFIERS) {
     if (re.test(bare)) violations.push(`forbidden: ${label}`);
+  }
+  for (const [re, label] of RAW_TEXT_SCAN) {
+    if (re.test(source)) violations.push(`forbidden (raw-text scan): ${label}`);
   }
 
   const imports = [...withStrings.matchAll(/^\s*import[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
