@@ -65,6 +65,12 @@ const LIMITS = {
   maxDebuggerTasks: 6,
   maxWorkerTasks: 6,
   maxCheckOutputChars: 4000,
+  // Hard ceiling on model calls for one invocation. Nominal worst case is 15
+  // (1 planner + 6 debuggers + 1 organizer + 6 workers + 1 reviewer); with two
+  // retries each that is 45, which is real money on a customer's own key. Past
+  // this, remaining tasks are blocked with an explicit blocker instead of
+  // quietly spending more.
+  maxModelCalls: 36,
 };
 
 // ---------------------------------------------------------------------------
@@ -526,7 +532,20 @@ Schema:
 }`;
   },
 
-  worker(finding, files, allowedTargets) {
+  worker(finding, files, allowedTargets, siblings = []) {
+    // Read-only view of the other files being changed in this same batch, so a
+    // coupled edit (a signature change and its call sites) can be written
+    // consistently. Ownership is unchanged: this role may still edit only its
+    // own path, and applyEdits enforces that mechanically.
+    const siblingBlock = siblings.length === 0 ? '' : `
+OTHER FILES BEING CHANGED IN THIS SAME BATCH — READ ONLY. You may NOT edit these.
+Your edit must stay consistent with what they require. If your change would
+break one of them, say so in remainingConcerns rather than editing it.
+
+${siblings.map((sb) => `--- SIBLING (READ ONLY): ${sb.path} ---
+planned there: ${sb.findings.map((f) => `${f.title} -> ${f.recommendedFix}`).join(' | ') || '(none)'}
+${sb.content.split('\n').map((l, i) => `${String(i + 1).padStart(4)}| ${l}`).join('\n')}`).join('\n\n')}
+`;
     return `You are the WORKER/CODER on a code-review team. You implement ONE explicitly assigned,
 authorized change. You follow the existing architecture and conventions of the surrounding code.
 You preserve unrelated behaviour and you do not refactor speculatively.
@@ -539,7 +558,7 @@ ${JSON.stringify(finding, null, 2)}
 
 FILES YOU OWN (line-numbered):
 ${fileBlock(files)}
-
+${siblingBlock}
 Express the change as exact-match replacements. Each "find" string MUST appear EXACTLY ONCE in the
 named file, copied character-for-character from the source above (do NOT include the line-number
 gutter). Keep each edit as small as the fix allows.
@@ -608,13 +627,19 @@ async function pool(items, limit, fn) {
   return out;
 }
 
-export async function delegate(model, store, taskId, prompt, validateFn) {
+export async function delegate(model, store, taskId, prompt, validateFn, budget = null) {
   // Dependencies are enforced, not merely recorded: a task whose upstream work
   // has not completed is blocked before it costs a model call.
   const unmet = (store.get(taskId)?.dependencies ?? [])
     .filter((d) => store.get(d)?.status !== 'completed');
   if (unmet.length) {
     const blocker = `unmet dependencies: ${unmet.join(', ')}`;
+    store.transition(taskId, 'blocked', { blocker });
+    return { ok: false, error: blocker };
+  }
+
+  if (budget && budget.used >= budget.limit) {
+    const blocker = `model-call budget exhausted (${budget.used}/${budget.limit}) before this task could run`;
     store.transition(taskId, 'blocked', { blocker });
     return { ok: false, error: blocker };
   }
@@ -626,6 +651,12 @@ export async function delegate(model, store, taskId, prompt, validateFn) {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     task.attempts = attempt + 1;
     try {
+      if (budget) {
+        if (budget.used >= budget.limit) {
+          throw Object.assign(new Error(`model-call budget exhausted (${budget.used}/${budget.limit})`), { status: 400 });
+        }
+        budget.used++;
+      }
       const raw = await model.complete(redact(prompt));
       const obj = parseRoleOutput(raw);
       // A role declaring its own failure is a real failure, not a bad parse:
@@ -744,6 +775,27 @@ export function applyEdits(fileMap, edits, allowedTargets) {
   return { ok: errors.length === 0, applied, errors, files: working };
 }
 
+// Rebuild every patched file from its ORIGINAL text using only the edits that
+// survived independent review. Withdrawing an edit must leave no trace, and a
+// later edit whose anchor only existed because of a withdrawn earlier edit can
+// no longer apply — so it is withdrawn too rather than silently mis-applied.
+export function rebuildPatchedFiles(originalFiles, edits) {
+  const files = new Map();
+  const kept = [];
+  const dropped = [];
+  for (const ed of edits) {
+    const base = files.get(ed.path) ?? originalFiles.get(ed.path);
+    if (base === undefined) { dropped.push({ edit: ed, reason: 'source file not available' }); continue; }
+    if (countOccurrences(base, ed.find) !== 1) {
+      dropped.push({ edit: ed, reason: 'anchor no longer applies once the withdrawn edit is removed' });
+      continue;
+    }
+    files.set(ed.path, base.replace(ed.find, () => ed.replace));
+    kept.push(ed);
+  }
+  return { files, kept, dropped };
+}
+
 function countOccurrences(haystack, needle) {
   if (!needle) return 0;
   let n = 0, idx = 0;
@@ -786,9 +838,22 @@ const validationRank = (v) => { const i = VALIDATION_STATES.indexOf(v); return i
 // ---------------------------------------------------------------------------
 export async function orchestrate(env, model) {
   const store = new TaskStore();
+  // Populated as the run progresses and attached to any error that escapes, so
+  // handleMessage can still report the real ledger instead of a generic failure.
+  const partial = { store, plan: null, findings: [], rejected: [], hypotheses: [], organizer: null, mechanical: [], review: null, repair: { attempted: false, verifyOnly: false, workers: [], applied: [], withdrawn: [], errors: [], patchedFiles: new Map() }, notes: [] };
+  try {
+    return await runPhases(env, model, store, partial);
+  } catch (e) {
+    e.partial = partial;
+    throw e;
+  }
+}
+
+async function runPhases(env, model, store, partial) {
+  const budget = partial.budget = { used: 0, limit: LIMITS.maxModelCalls };
   const fileMap = new Map(env.files.map((f) => [f.path, f.content]));
   const truncatedPaths = new Set(env.files.filter((f) => f.truncated).map((f) => f.path));
-  const notes = [];
+  const notes = partial.notes;
   if (env.droppedFiles > 0) {
     notes.push(`${env.droppedFiles} supplied file(s) were dropped to stay inside the per-run size limits; they were NOT reviewed.`);
   }
@@ -799,7 +864,7 @@ export async function orchestrate(env, model) {
     objective: `Scope the ${env.mode} of: ${env.scope}`,
     allowedTargets: env.files.map((f) => f.path),
   }));
-  const planRes = await delegate(model, store, planTask.id, prompts.planner(env), vPlanner);
+  const planRes = await delegate(model, store, planTask.id, prompts.planner(env), vPlanner, budget);
   let plan = null;
   if (planRes.ok) {
     plan = planRes.value;
@@ -812,6 +877,7 @@ export async function orchestrate(env, model) {
     notes.push('Planner task failed; fell back to a single unscoped focus area so investigation could still proceed.');
   }
 
+  partial.plan = plan;
   let areas = (plan?.focusAreas ?? []).slice(0, LIMITS.maxDebuggerTasks)
     .map((a) => ({ ...a, paths: a.paths.filter((p) => fileMap.has(p)) }))
     .filter((a) => a.paths.length > 0);
@@ -831,7 +897,7 @@ export async function orchestrate(env, model) {
   const dbgResults = await pool(areas, MAX_CONCURRENCY, async (area, i) => {
     const task = dbgTasks[i];
     const files = area.paths.map((p) => ({ path: p, content: fileMap.get(p), truncated: false }));
-    const res = await delegate(model, store, task.id, prompts.debugger(env, area, files), vDebugger);
+    const res = await delegate(model, store, task.id, prompts.debugger(env, area, files), vDebugger, budget);
     if (res.ok) {
       store.transition(task.id, 'completed', {
         deliverable: res.value,
@@ -861,6 +927,8 @@ export async function orchestrate(env, model) {
 
   const beforeDedupe = findings.length;
   findings = dedupeFindings(findings);
+  partial.findings = findings;
+  partial.hypotheses = hypotheses;
 
   // --- Coordination: mechanical checks first, then the ORGANIZER ------------
   const mechanical = [];
@@ -882,7 +950,7 @@ export async function orchestrate(env, model) {
       id: 'T3-organize', role: 'organizer',
       objective: 'Audit the task ledger for duplicates, ownership conflicts, stalls and missing evidence',
     }));
-    const res = await delegate(model, store, orgTask.id, prompts.organizer(store.snapshot(), mechanical), vOrganizer);
+    const res = await delegate(model, store, orgTask.id, prompts.organizer(store.snapshot(), mechanical), vOrganizer, budget);
     if (res.ok) {
       organizer = res.value;
       store.transition(orgTask.id, 'completed', {
@@ -894,8 +962,11 @@ export async function orchestrate(env, model) {
     notes.push('Workflow organizer was not invoked: a single investigation task with no detected coordination issue does not need one.');
   }
 
+  partial.mechanical = mechanical;
+  partial.organizer = organizer;
+
   // --- REPAIR phase (authorized mutation only) -----------------------------
-  const repair = { attempted: false, verifyOnly: env.verifyOnly === true, workers: [], applied: [], errors: [], patchedFiles: new Map() };
+  const repair = partial.repair = { attempted: false, verifyOnly: env.verifyOnly === true, workers: [], applied: [], errors: [], patchedFiles: new Map() };
   if (env.mode === 'repair' && !env.verifyOnly) {
     repair.attempted = true;
     const fixable = findings
@@ -940,7 +1011,18 @@ export async function orchestrate(env, model) {
         // second edit is written against the first one's result.
         const current = repair.patchedFiles.get(chain.path) ?? fileMap.get(chain.path);
         const files = [{ path: chain.path, content: current, truncated: false }];
-        const res = await delegate(model, store, id, prompts.worker(finding, files, [chain.path]), vWorker);
+        // Coupled changes: a worker rewriting a function signature used to be
+        // blind to the files that call it, so two concurrent workers could
+        // produce individually-valid but mutually inconsistent edits. It still
+        // owns exactly one file; these are READ-ONLY siblings for consistency.
+        const siblings = chains
+          .filter((c) => c.path !== chain.path)
+          .map((c) => ({
+            path: c.path,
+            content: repair.patchedFiles.get(c.path) ?? fileMap.get(c.path) ?? '',
+            findings: c.findings.map((sf) => ({ title: sf.title, recommendedFix: sf.recommendedFix })),
+          }));
+        const res = await delegate(model, store, id, prompts.worker(finding, files, [chain.path], siblings), vWorker, budget);
         if (!res.ok) continue;
 
         const applied = applyEdits(new Map([[chain.path, current]]), res.value.edits, [chain.path]);
@@ -987,7 +1069,21 @@ export async function orchestrate(env, model) {
           findingsOnPatchedSource: findings.map((f, i) => ({ ref: `F${i + 1}`, ...f })),
         }
       : repair.attempted
-        ? { patches: repair.applied.map((a) => ({ ref: a.taskId, path: a.path, why: a.why, find: a.find, replace: a.replace })) }
+        ? {
+            patches: repair.applied.map((a) => {
+              const origin = findings.find((f) => f.title === a.finding);
+              return {
+                ref: a.taskId, path: a.path, why: a.why, find: a.find, replace: a.replace,
+                // Without the defect it was meant to fix, "does this address
+                // the cause or the symptom?" is unanswerable.
+                defect: origin
+                  ? { title: origin.title, severity: origin.severity, trigger: origin.trigger,
+                      expected: origin.expected, observed: origin.observed,
+                      evidence: origin.evidence, validation: origin.validation }
+                  : { title: a.finding ?? null, note: 'originating finding not recoverable' },
+              };
+            }),
+          }
         : { findings: findings.map((f, i) => ({ ref: `F${i + 1}`, ...f })) };
     const relevant = repair.verifyOnly
       ? [...new Set(env.priorEdits.map((e) => e.path))]
@@ -996,13 +1092,51 @@ export async function orchestrate(env, model) {
       : repair.attempted
         ? [...repair.patchedFiles.entries()].map(([path, content]) => ({ path, content, truncated: false }))
         : findings.slice(0, 12).map((f) => ({ path: f.path, content: fileMap.get(f.path) ?? '(not supplied)', truncated: false }));
-    const res = await delegate(model, store, reviewTask.id, prompts.reviewer(env, payload, relevant), vReviewer);
+    const res = await delegate(model, store, reviewTask.id, prompts.reviewer(env, payload, relevant), vReviewer, budget);
     if (res.ok) {
-      review = res.value;
+      review = partial.review = res.value;
       store.transition(reviewTask.id, 'completed', {
         deliverable: review,
         evidence: `${review.assessments.length} independent assessment(s) over ${repair.attempted ? repair.applied.length + ' patch(es)' : findings.length + ' finding(s)'}`,
       });
+    }
+  }
+
+  // The reviewer's verdict must MEAN something in repair mode. Before this
+  // existed, a patch the independent reviewer rejected was still emitted in
+  // `edits` and the harness applied it — independent verification was
+  // decorative in the one mode that mutates code.
+  repair.withdrawn = [];
+  repair.reviewStatus = store.get(reviewTask.id).status;
+  if (review && repair.attempted) {
+    const byRef = new Map((review.assessments ?? []).map((a) => [String(a.ref), a]));
+    const rejectedIds = new Set(
+      [...byRef.entries()]
+        .filter(([, a]) => a.verdict === 'rejected' || a.severityAfterReview === 'none')
+        .map(([ref]) => ref));
+
+    if (rejectedIds.size) {
+      repair.withdrawn = repair.applied.filter((e) => rejectedIds.has(e.taskId));
+      const surviving = repair.applied.filter((e) => !rejectedIds.has(e.taskId));
+      const rebuilt = rebuildPatchedFiles(fileMap, surviving);
+
+      repair.applied = rebuilt.kept;
+      repair.patchedFiles = rebuilt.files;
+      repair.workers = repair.workers.filter((w) => !rejectedIds.has(w.taskId));
+
+      for (const ref of rejectedIds) {
+        const a = byRef.get(ref);
+        const why = a?.reason ?? 'rejected on independent review';
+        if (store.get(ref)) store.transition(ref, 'failed', { blocker: `patch withdrawn by independent review: ${why}` });
+        repair.errors.push(`${ref}: patch withdrawn by independent review — ${why}`);
+      }
+      for (const d of rebuilt.dropped) {
+        repair.withdrawn.push(d.edit);
+        repair.errors.push(`${d.edit.taskId}: withdrawn — ${d.reason}`);
+        if (store.get(d.edit.taskId)) {
+          store.transition(d.edit.taskId, 'failed', { blocker: `withdrawn: ${d.reason}` });
+        }
+      }
     }
   }
 
@@ -1031,7 +1165,18 @@ export async function orchestrate(env, model) {
     throw new Error('internal invariant violated: review mode produced edits');
   }
 
-  return { store, plan, findings, rejected, hypotheses, organizer, mechanical, review, repair, notes };
+  sweepRunning(store);
+  return { store, plan, findings, rejected, hypotheses, organizer, mechanical, review, repair, notes, budget };
+}
+
+// No task may be reported as still in flight once the run is over. Every call
+// site currently completes or fails its own task, but that is an invariant held
+// by audit, not by construction — this makes it structural, so adding a role
+// later cannot silently leave a `running` row in the ledger.
+export function sweepRunning(store, reason = 'task did not reach a terminal state before the run ended') {
+  const stranded = store.byStatus('running');
+  for (const t of stranded) store.transition(t.id, 'failed', { blocker: reason });
+  return stranded.map((t) => t.id);
 }
 
 // ---------------------------------------------------------------------------
@@ -1172,6 +1317,22 @@ export function renderReport(env, r) {
       L.push('> These edits are returned for the caller to write. This agent has no filesystem access under the Druve contract, so it did not modify any file itself.');
     }
     L.push('');
+    // Whether these edits carry an independent verdict is the single most
+    // important thing a caller needs before writing them to disk.
+    if (r.repair.reviewStatus === 'completed') {
+      L.push(`**Independent review: completed.** ${r.repair.withdrawn.length} patch(es) withdrawn, ${r.repair.applied.length} upheld.`);
+    } else {
+      L.push(`**Independent review did NOT complete (${r.repair.reviewStatus ?? 'not run'}).** The edits above carry no independent verdict. Treat them as unverified.`);
+    }
+    L.push('');
+    if (r.repair.withdrawn.length) {
+      L.push('### Patches withdrawn by independent review');
+      L.push('');
+      L.push('Produced by a worker, then rejected on verification. These are NOT in `edits` and must not be applied.');
+      L.push('');
+      for (const w of r.repair.withdrawn) L.push(`- \`${inline(w.path, 200)}\` (${inline(w.taskId, 40)}): ${inline(w.why) || 'no rationale given'}`);
+      L.push('');
+    }
     if (r.repair.errors.length) {
       L.push('### Rejected changes');
       L.push('');
@@ -1234,6 +1395,7 @@ export function renderReport(env, r) {
   L.push('');
   L.push('- This agent executed **no** commands, tests, builds or linters. The Druve agent contract exposes only `context.getBrowser()` — no filesystem and no process execution — so every check result above came from the caller.');
   L.push('- Only the files supplied in this run were examined. Anything not supplied is unreviewed, including callers of the code shown.');
+  if (r.budget) L.push(`- This run made **${r.budget.used}** model call(s) (ceiling ${r.budget.limit}). Each role assignment is one call; retries count against the same ceiling.`);
   L.push('- Roles ran as separate, context-isolated model calls dispatched concurrently where dependencies allowed. Druve exposes no subagent primitive, so these are isolated inference calls, **not** independently executing subagent processes with their own tools.');
   const failed = r.store.byStatus('failed');
   const blocked = r.store.byStatus('blocked');
@@ -1256,6 +1418,14 @@ export function renderReport(env, r) {
     rejectedFindings: r.rejected,
     hypotheses: r.hypotheses,
     edits: r.repair.applied,
+    withdrawnEdits: r.repair.withdrawn ?? [],
+    // The harness refuses to --apply unless this says "completed", so an
+    // unverified or rejected patch cannot reach disk by default.
+    independentReview: {
+      status: r.repair.reviewStatus ?? (r.store.get('T5-verify')?.status ?? 'not-run'),
+      withdrawnCount: (r.repair.withdrawn ?? []).length,
+      upheldCount: r.repair.applied.length,
+    },
     priorEdits: env.priorEdits,
     patchedFiles: [...r.repair.patchedFiles.keys()],
     checkAttribution: {
@@ -1265,6 +1435,7 @@ export function renderReport(env, r) {
       unattributable: checks.unattributable.map((c) => c.name),
     },
     executedByAgent: [],
+    modelCalls: r.budget ? { used: r.budget.used, limit: r.budget.limit } : null,
   }, null, 2);
   // A planted backtick run inside the payload would close this fence early and
   // spill the rest back into the document as markdown. Escaping backticks as
@@ -1356,6 +1527,19 @@ export async function handleMessage(input, providerConfig, _context) {
     const result = await orchestrate(parsed.envelope, model);
     return renderReport(parsed.envelope, result);
   } catch (e) {
+    // A crash used to discard the whole run — every completed investigation,
+    // the task ledger, everything — and return one generic line. If the error
+    // carries the partial state, report THAT instead: the ledger is the only
+    // honest record of what did and did not happen.
+    if (e && e.partial && e.partial.store) {
+      const banner = `> **This run failed before it finished: ${redact(String(e.message))}**\n> The state below is partial. Nothing was applied.`;
+      try {
+        sweepRunning(e.partial.store, `run aborted: ${redact(String(e.message))}`);
+        return `${banner}\n\n${renderReport(parsed.envelope, e.partial)}`;
+      } catch {
+        // fall through to the plain failure report below
+      }
+    }
     // A hard failure is reported as a failure. It is never dressed up as a
     // completed review.
     return [

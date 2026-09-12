@@ -10,7 +10,7 @@ independently checked.
 index.mjs                 the Druve agent (single file, publishable)
 tools/druve-review.mjs    local harness: reads files, runs checks, applies patches
 tools/check-policy.mjs    pre-publish gate against Druve's review rules
-test/                     56 tests, including full runs through the real Druve CLI
+test/                     70 tests, including full runs through the real Druve CLI
 ```
 
 ---
@@ -87,7 +87,7 @@ already-repaired code.
 
 ```bash
 npm install
-npm run verify          # policy scan + 56 tests
+npm run verify          # policy scan + 70 tests
 ```
 
 Point the harness at a repository. It collects files, runs your checks, calls the agent
@@ -151,60 +151,109 @@ Anything that is not an envelope gets a usage response, never a guessed review.
 
 ---
 
-## Safety properties, each covered by a test
+## Authorization and verification model
 
-- **Review mode cannot mutate.** No worker dispatched; a hard invariant throws if edits appear.
-- **Repair needs explicit authorization** plus a file-ownership scope, or the envelope is refused.
-- **File ownership is enforced in code.** An edit outside a worker's owned path fails the task.
-- **Patches must apply cleanly and uniquely.** The agent holds the file text, so it verifies each
-  anchor matches exactly once before emitting anything. Ambiguous or missing anchors fail the task.
-- **Truncated files are never patched** — uniqueness proven against truncated text proves nothing
-  about the real file.
-- **Path traversal is refused at both layers.** `src/**` textually matches
-  `src/../../../etc/passwd`; glob matching alone is not containment, so paths are validated and the
-  harness re-checks containment against the repo root before any write.
-- **Dependencies are enforced, not decorative.** A task with incomplete upstream work is blocked
-  before it costs a model call.
-- **A task cannot complete without both a deliverable and evidence** — the transition is refused and
-  becomes an explicit failure.
-- **Malformed or invalid role output is a failure**, retried at most twice for transient causes.
-  A provider 401/403 is not retried, because it will fail identically and only burns your quota.
-- **The report is not forgeable by its own input.** Model-supplied text is collapsed to a single
-  line before rendering, so planted content cannot forge a heading; backticks in the JSON tail are
-  escaped as ```, which is valid JSON that round-trips losslessly and cannot close the fence.
-- **Secrets are redacted** from every prompt and from the report. The harness never collects
-  `.env`, `*.pem`, `*.key`, `credentials.json` or `secrets.*` at all.
+Two independent layers, both mechanical:
 
----
+**The agent** decides what may be emitted. It never touches disk. Ownership, path safety,
+anchor uniqueness and review verdicts are enforced in code, not by prompt instruction.
+
+**The harness** decides what reaches disk. It re-checks ownership, re-checks anchor uniqueness,
+re-checks repo containment, and refuses to write unless `independentReview.status === "completed"`
+(override with `--allow-unverified`).
+
+### Independent review has teeth
+
+A patch the reviewer rejects is **withdrawn**, not merely annotated: it is removed from `edits`,
+its worker task is marked `failed` with the reviewer's reason, the patched file is rebuilt from the
+original source using only surviving edits, and any later edit whose anchor depended on the
+withdrawn one is dropped too. The machine-readable state carries `independentReview`,
+`withdrawnEdits`, and `edits` separately so a caller cannot confuse them.
+
+This was not true before the 2026-09 audit. A rejected patch was still emitted and the harness
+applied it — see the regression tests in `test/hardening.test.mjs`.
+
+### Enforced in code
+
+- **Review mode cannot mutate.** No worker is dispatched; a hard invariant throws if edits appear.
+- **Repair requires** `authorization.repair === true` *and* a non-empty `allowedTargets`.
+- **File ownership**: an edit outside a worker's owned path fails the task. A batch containing any
+  unsafe path is rejected whole — a worker that attempts traversal is not trusted for the rest of it.
+- **Path containment**: `src/**` textually matches `src/../../../etc/passwd`, so glob matching alone
+  is not containment. Paths are validated, and the harness re-resolves against the repo root.
+- **Patch anchors** must match exactly once in the supplied source, or the task fails.
+- **Truncated files are never patched** — uniqueness proven against truncated text proves nothing.
+- **Dependencies** are enforced: a task with incomplete upstream work is blocked before it spends a call.
+- **Completion requires** both a deliverable and evidence; the transition is refused otherwise.
+- **No task ends `running`** — `sweepRunning` turns any straggler into an explicit failure.
+- **Spend is bounded** — `LIMITS.maxModelCalls` (36) caps one invocation; the report states usage.
+- **A crash does not erase the run** — partial state is attached to the error and the real ledger is
+  still rendered under a failure banner.
+- **The report is not forgeable by its own input**: model text is collapsed to one line before
+  rendering, and backticks in the JSON tail are escaped as `\u0060` (valid JSON, lossless).
+- **Secrets** are redacted from every prompt and the report; the harness never collects `.env`,
+  `*.pem`, `*.key`, `credentials.json` or `secrets.*`.
+
+## What this actually is
+
+A **review-and-repair pipeline**, not a general feature-implementation coder.
+
+It decomposes a repository task into per-file investigations, produces per-file patches, coordinates
+dependencies and ownership, and gets the result independently reviewed. Coordinated multi-file
+repair works (proven end-to-end below). What it does **not** do is implement a feature from a
+description with no defect to anchor on — findings are the unit of work, so a request with no
+identifiable defect produces no changes.
+
+Workers each own exactly one file. Since the audit they also receive **read-only** copies of the
+other files being changed in the same batch, plus what is planned there, so a coupled edit (a
+signature change and its call sites) can be written consistently. They still cannot see each other's
+chosen edit — concurrency is preserved and the independent reviewer is the backstop for
+inconsistency. That residual gap is real; see Limitations.
 
 ## What has and has not been exercised
 
-**Executed successfully:**
+### Executed (2026-09 audit)
 
-- `npm run verify` — policy scan clean, 56/56 tests pass.
-- Full runs through the **real Druve CLI** (`npx @druve/cli dev test index.mjs …`), including the
-  harness driving that same path.
-- A controlled defect (off-by-one in `test/fixtures/sample-repo/src/cart.mjs`) produced an
-  evidence-backed `reproduced` finding; authorized repair emitted a verified patch; the harness
-  applied it; the check went `exit=1` → `exit=0`; the independent verification pass upheld it and
-  attributed the result as *fixed by the patch*.
-- Failure paths: invalid role output, a role declaring its own error, bad patch anchors, ownership
-  violations, out-of-scope findings, unmet dependencies — all produce explicit `failed`/`blocked`
-  states with recorded blockers.
+| Scenario | Result | Evidence |
+|---|---|---|
+| `npm ci && npm run verify` | PASS | policy scan clean; 70/70 tests |
+| **A** deterministic defect, full lifecycle | PASS | harness → real CLI: check `exit=1` → patch applied → `exit=0` → independent post-patch pass |
+| **B** healthy codebase | PASS | 0 findings, 0 edits; report says "No actionable findings were established" |
+| **C** coordinated multi-file change | PASS | coupled `fetchUser` signature migration across `api.mjs` + `caller.mjs`; `exit=1` → `exit=0`. Patching only one file provably leaves it red, so green proves real coordination |
+| **D** hostile worker | PASS | `../../../../../../tmp/…` and `/etc/hosts` edits refused; nothing written outside the repo; batch rejected whole; fabricated "suite passed" never appeared as a check |
+| **E** partial failure | PASS | one debugger `failed` after retries with a real blocker, the other `completed`, downstream roles still ran, surviving finding kept, spend reported 7/36 |
+| Reviewer rejection withdraws a patch | PASS | real CLI: `edits` 1 → 0, `withdrawnCount: 1`, worker task `failed` |
 
-**Not exercised:**
+### NOT verified
 
-- **A real model provider.** No `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is set in this environment,
-  and running against a hire's stored key would spend real money. Every end-to-end run above used a
-  local OpenAI-compatible stub (`test/mock-provider.mjs`) through the genuine `custom` provider
-  path — real CLI, real provider shim, real HTTP, real orchestration; only the model is substituted.
-  To exercise it for real:
+- **NOT VERIFIED WITH A REAL MODEL PROVIDER.** No `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` is set
+  in this environment. A hire license exists at `~/.druve/licenses/`, but it belongs to a different
+  hired agent — using its key would spend the owner's money and misuse their seat. Every run above
+  used a local OpenAI-compatible stub through the genuine `custom` provider path: real CLI, real
+  provider shim, real HTTP, real orchestration — **only the model is substituted.** To verify for real:
 
   ```bash
   ANTHROPIC_API_KEY=... node tools/druve-review.mjs --repo . --scope "..." --check "unit=npm test"
   ```
 
-- **Publishing.** Nothing has been published or deployed. `druve publish` and the Build wizard were
-  not run, and no marketplace listing exists. The agent passes the local policy gate, but "passes
-  Druve review" is a claim only Druve's own reviewers can make.
+- **Scenario B proves the pipeline, not the model.** With a stub investigator that returns no
+  findings, "does not invent a defect" tests the orchestration. Whether a *real* model invents
+  defects on healthy code is a real-model question and is untested.
+- **Publishing.** Nothing has been published or deployed. The agent passes the local policy gate;
+  "passes Druve review" is a claim only Druve's reviewers can make.
 - **Browser scopes.** This agent declares none and never calls `context.getBrowser()`.
+
+## Limitations
+
+1. **Not a feature-implementation coder.** Findings are the unit of work. A request with no
+   identifiable defect produces no changes.
+2. **Workers cannot see each other's chosen edit.** They get read-only sibling files and the plan
+   for those files, but they run concurrently. Two workers could still write individually-valid,
+   mutually inconsistent edits; the independent reviewer is the backstop, not a guarantee.
+3. **Check evidence is trusted as reported.** The agent cannot execute anything, so a caller that
+   reports a false check result will have it believed — it is attributed, never re-run.
+4. **Verification-pass edits are not mechanically confirmed as applied.** In a `priorEdits`
+   verification pass the agent re-reads the supplied source but does not assert the edits are
+   present; it relies on the reviewer.
+5. **One retry policy for all transient causes.** Malformed output and a 503 are both retried twice;
+   a persistently malformed role burns three calls before failing.

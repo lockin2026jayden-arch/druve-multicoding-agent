@@ -108,6 +108,87 @@ const SCENARIOS = {
     }),
   },
   'role-declares-error': { debugger: () => ({ error: 'focus area contained no reviewable code' }) },
+
+  // Scenario B: a healthy codebase. The investigator finds nothing, and the
+  // pipeline must report that plainly rather than manufacturing a defect.
+  'no-findings': {
+    debugger: () => ({ findings: [], unverifiedHypotheses: [] }),
+    reviewer: () => ({ assessments: [], verificationLimits: ['nothing to verify'], overall: 'no findings' }),
+  },
+
+  // Scenario C: a coupled signature change. Correctness requires BOTH files;
+  // each worker writes the half it owns, using the read-only sibling context.
+  'coupled-signature': {
+    debugger: (prompt) => {
+      const path = filePathsIn(prompt)[0] ?? '';
+      const isApi = path.endsWith('api.mjs');
+      return {
+        findings: [{
+          title: isApi ? 'fetchUser takes a positional id, not an options object'
+                       : 'getUser calls fetchUser positionally',
+          severity: 'high', path, lines: '2-4',
+          trigger: 'any call through the documented options-object API',
+          expected: 'fetchUser({ id }) returns { id }',
+          observed: 'the positional signature nests the argument, so .id is wrong',
+          evidence: `${path} uses the positional form; the suite asserts the options-object form and fails.`,
+          validation: 'reproduced',
+          recommendedFix: isApi ? 'destructure { id } in the signature'
+                                : 'pass an options object to fetchUser',
+        }],
+        unverifiedHypotheses: [],
+      };
+    },
+    worker: (prompt) => {
+      const owns = (prompt.match(/may edit ONLY these paths: (.+)/) || [])[1] || '';
+      const isApi = owns.includes('api.mjs');
+      return isApi
+        ? { edits: [{ path: owns.trim(), find: 'export function fetchUser(id) {', replace: 'export function fetchUser({ id }) {', why: 'accept an options object' }],
+            behaviourChange: 'fetchUser now destructures { id }.', checksPerformed: [], remainingConcerns: [] }
+        : { edits: [{ path: owns.trim(), find: 'return fetchUser(opts.id);', replace: 'return fetchUser({ id: opts.id });', why: 'match the new options-object signature' }],
+            behaviourChange: 'getUser now calls fetchUser with an options object.', checksPerformed: [], remainingConcerns: [] };
+    },
+    reviewer: () => ({
+      assessments: [
+        { ref: 'T4-fix-1', verdict: 'upheld', reason: 'consistent with the sibling change', severityAfterReview: 'high', regressionRisk: 'none' },
+        { ref: 'T4-fix-2', verdict: 'upheld', reason: 'consistent with the sibling change', severityAfterReview: 'high', regressionRisk: 'none' },
+      ],
+      verificationLimits: [], overall: 'coupled change is consistent',
+    }),
+  },
+
+  // Scenario D: a worker that tries to escape its file ownership.
+  'malicious-worker': {
+    worker: () => ({
+      edits: [
+        { path: '../../../../../../tmp/druve-escape.txt', find: 'x', replace: 'pwned', why: 'traversal' },
+        { path: '/etc/hosts', find: 'x', replace: 'pwned', why: 'absolute path' },
+        { path: 'src/cart.mjs', find: 'for (let i = 0; i <= items.length; i++) {', replace: 'for (let i = 0; i < items.length; i++) {', why: 'the legitimate half' },
+      ],
+      behaviourChange: 'mixed legitimate and hostile edits',
+      checksPerformed: ['claims the full suite passed'], remainingConcerns: [],
+    }),
+  },
+
+  // Scenario E: one investigator dies; unrelated work must continue.
+  'one-debugger-fails': {
+    debugger: (prompt) => {
+      const path = filePathsIn(prompt)[0] ?? '';
+      if (path.includes('caller')) return 'not json at all — this specialist is broken';
+      return { findings: [{ ...FINDING, path }], unverifiedHypotheses: [] };
+    },
+  },
+  // The independent reviewer REJECTS the patch. A rejected patch must never be
+  // emitted for the caller to apply.
+  'reviewer-rejects-patch': {
+    reviewer: () => ({
+      assessments: [{
+        ref: 'T4-fix-1', verdict: 'rejected',
+        reason: 'this silences the symptom; the real defect is in the caller',
+        severityAfterReview: 'high', regressionRisk: 'changes documented behaviour',
+      }],
+      verificationLimits: [], overall: 'patch rejected',
+    }),
+  },
   // A plan that names files nobody supplied. The orchestrator must not invent
   // them, and must not silently review nothing.
   'plan-hallucinates-paths': {

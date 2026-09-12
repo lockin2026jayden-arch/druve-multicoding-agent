@@ -35,7 +35,7 @@ const NUL = String.fromCharCode(0);
 export function parseArgs(argv) {
   const a = {
     mode: 'review', repo: process.cwd(), include: [], checks: [],
-    allow: [], apply: false, scope: null, state: null, max: 40,
+    allow: [], apply: false, allowUnverified: false, scope: null, state: null, max: 40,
   };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
@@ -49,6 +49,7 @@ export function parseArgs(argv) {
     else if (k === '--state') a.state = next();
     else if (k === '--max-files') a.max = Number(next());
     else if (k === '--apply') a.apply = true;
+    else if (k === '--allow-unverified') a.allowUnverified = true;
     else if (k === '--help' || k === '-h') a.help = true;
     else if (k.startsWith('--')) throw new Error(`unknown flag: ${k}`);
   }
@@ -66,6 +67,8 @@ function usage() {
   --check "name=command"   a check to RUN LOCALLY and report to the agent (repeatable)
   --allow <globs>          repair only: file-ownership scope handed to the agent
   --apply                  repair only: actually write the agent's verified patches
+  --allow-unverified       write patches even when independent review did not
+                           complete (refused by default)
   --state <file>           persist the authoritative task ledger as JSON
   --max-files <n>          cap files collected (default 40)
 
@@ -242,6 +245,19 @@ async function main() {
   if (!args.apply) {
     console.error(`[harness] ${edits.length} edit(s) proposed. Re-run with --apply to write them.`);
     return;
+  }
+
+  // Independent review is only meaningful if a failed or rejecting review can
+  // actually stop a write. `edits` already excludes patches the reviewer
+  // rejected; this refuses the case where review never completed at all.
+  const review = state?.independentReview ?? { status: 'not-run' };
+  if (review.status !== 'completed' && !args.allowUnverified) {
+    console.error(`[harness] REFUSING to apply: independent review did not complete (status: ${review.status}).`);
+    console.error('[harness] Re-run with --allow-unverified to write these patches anyway.');
+    return;
+  }
+  if (review.withdrawnCount > 0) {
+    console.error(`[harness] note: ${review.withdrawnCount} patch(es) were withdrawn by independent review and are not in this set.`);
   }
 
   // Apply, re-verifying ownership and uniqueness here too. The agent already
