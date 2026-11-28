@@ -14,6 +14,8 @@ export function roleOf(prompt) {
   if (prompt.includes('You are the WORKFLOW ORGANIZER')) return 'organizer';
   if (prompt.includes('You are the WORKER/CODER')) return 'worker';
   if (prompt.includes('You are the INDEPENDENT REVIEWER')) return 'reviewer';
+  if (prompt.includes('Your previous reply was cut off')) return 'continuation';
+  if (prompt.includes('You write one section of')) return 'builder';
   return 'unknown';
 }
 
@@ -42,7 +44,22 @@ const FINDING = {
   recommendedFix: 'Change the loop bound from `i <= items.length` to `i < items.length`.',
 };
 
+
+// Which section a build prompt is for, and which format it wants.
+export function sectionOf(prompt) {
+  return (prompt.match(/You are writing "([a-z]+)"/) || [])[1] ?? 'unknown';
+}
+function stubSection(prompt, extraCss = '') {
+  const id = sectionOf(prompt);
+  if (prompt.includes('=====JSX=====')) {
+    const name = (prompt.match(/export default function (\w+)\(\)/) || [])[1] ?? 'Section';
+    return ['=====JSX=====', `export default function ${name}() {`, `  return <section className="s-${id}"><div className="wrap"><h2 data-reveal>${id}</h2></div></section>;`, '}', '=====CSS=====', `.s-${id} { padding-block: var(--space-7); }${extraCss}`, '=====END====='].join('\n');
+  }
+  return ['=====HTML=====', `<section class="s-${id}"><div class="wrap"><h2 data-reveal>${id}</h2></div></section>`, '=====CSS=====', `.s-${id} { padding-block: var(--space-7); }${extraCss}`, '=====JS=====', '', '=====END====='].join('\n');
+}
+
 const RESPONSES = {
+  builder: (prompt) => stubSection(prompt),
   // Derived from the inventory actually supplied, so the mock stays faithful
   // when a test varies the file set (and so concurrency is really exercised).
   planner: (prompt) => ({
@@ -108,6 +125,43 @@ const SCENARIOS = {
     }),
   },
   'role-declares-error': { debugger: () => ({ error: 'focus area contained no reviewable code' }) },
+
+  // Build mode: the hero reply is cut off before =====END=====, and the
+  // continuation call supplies the rest, repeating a little overlap.
+  'build-truncated': {
+    builder: (prompt) => {
+      const full = stubSection(prompt);
+      return sectionOf(prompt) === 'hero' ? full.slice(0, full.indexOf('=====CSS=====') + 20) : full;
+    },
+    continuation: (prompt) => {
+      const full = stubSection(prompt);
+      const cut = full.indexOf('=====CSS=====') + 20;
+      return full.slice(cut - 15);
+    },
+  },
+
+  // Build mode: a model that ignores the style rules. Banned font, literal
+  // colours, an emoji and a loader tag; the quality pass must catch them.
+  'build-slop': {
+    builder: (prompt) => {
+      const id = sectionOf(prompt);
+      return ['=====HTML=====',
+        '<!-- hero -->',
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">',
+        `<section class="s-${id}"><h2 style="color: #6D28D9">Launch 🚀 © 2026</h2><svg><use href="#cafe"/></svg></section>`,
+        '=====CSS=====',
+        '/* styles */',
+        'h2 { font-family: Inter, sans-serif; color: #6D28D9; background: rgba(0, 0, 0, 0.5); border: 1px solid white; }',
+        `#cafe { fill: url(#cafe); }`,
+        '=====JS=====',
+        '',
+        '=====END====='].join('\n');
+    },
+  },
+
+  // Build mode: the provider rejects the key. Every section would fail the
+  // same way, so the build must stop rather than keep spending calls.
+  'build-401': { builder: () => { throw Object.assign(new Error('invalid x-api-key'), { status: 401 }); } },
 
   // Scenario B: a healthy codebase. The investigator finds nothing, and the
   // pipeline must report that plainly rather than manufacturing a defect.
@@ -279,7 +333,16 @@ export async function startMockProvider({ scenario = 'healthy', delayMs = 0 } = 
       maxInFlight.set(role, Math.max(maxInFlight.get(role) ?? 0, now));
 
       const producer = overrides[role] ?? RESPONSES[role];
-      const value = producer ? producer(prompt) : { error: `mock has no response for role ${role}` };
+      let value;
+      try {
+        value = producer ? producer(prompt) : { error: `mock has no response for role ${role}` };
+      } catch (e) {
+        // Answer like a real provider does, so the genuine shim sees a status.
+        inFlight.set(role, (inFlight.get(role) ?? 1) - 1);
+        res.writeHead(e.status ?? 500, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: e.message } }));
+        return;
+      }
       const content = typeof value === 'string' ? value : JSON.stringify(value);
 
       const finish = () => {

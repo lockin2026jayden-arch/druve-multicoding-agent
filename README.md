@@ -10,10 +10,54 @@ independently checked.
 index.mjs                 the Druve agent (single file, publishable)
 tools/druve-review.mjs    local harness: reads files, runs checks, applies patches
 tools/check-policy.mjs    pre-publish gate against Druve's review rules
-test/                     70 tests, including full runs through the real Druve CLI
+test/                     103 tests, including full runs through the real Druve CLI
 ```
 
 ---
+
+## Build mode (plain-language requests)
+
+Anything that is not a JSON review envelope is a build request:
+
+```bash
+druve run <code> "a landing page for a small-batch coffee roaster called Ember & Oak, with pricing"
+```
+
+**Cost rule: only code-writing costs a model call.** Reading the request, choosing the palette,
+fonts, scroll and 3D tiers, the section plan, the theme and motion scaffolding, and most quality
+fixes are all done in code. A page costs one model call per section (4 to 7), plus a "continue"
+call only when a reply hits the provider's output cap (1024 tokens on Druve's Anthropic path).
+Hard ceiling: 24 calls. A rejected key stops the whole build after one wave.
+
+Start with `/plan …` to see every design decision and the cost without spending any calls.
+On Druve's `echo` provider, build requests return that plan instead of failing.
+
+| Decided in code | How |
+|---|---|
+| Kind and register | landing page (bold), app screen or component (restrained) |
+| Stack | single HTML file by default; Next.js or React + Vite when named |
+| Palette | 9 curated palettes (product pages such as watches and cameras get a dark-first obsidian and steel palette) matched to the subject, every pair contrast-tested in light and dark; a brand hex in the request becomes the accent, adjusted only as far as legibility needs |
+| Type | 8 Google Fonts pairings, never Inter, Roboto, Open Sans, Lato or a bare system stack. Preferred faces (Syncopate, Cinzel Decorative, Monsieur La Doulaise, Oooh Baby, Shadows Into Light, Gloria Hallelujah) appear in every pair, as the display face or as a script or handwritten accent face. Sections mix the accent into headings with `<span data-accent>` (one word, on the noun or verb the heading is about). Each accent face is sized from measured font metrics so it shares the heading's baseline, wide display faces such as Syncopate get capitals, open tracking and smaller sizes, and the quality pass strips any size or offset a section adds to an accent word. Body text stays a readable sans |
+| Scroll | native with light reveals, or Lenis + GSAP ScrollTrigger only for heavy-scroll words ("cinematic", "parallax", "pinned", "scrollytelling"…) |
+| Scroll-driven scenes | on heavy pages, a `data-scrub` wrapper receives its scroll progress (0 to 1) as `--progress` and a `scrub` event, so a section can turn or explode a 3D object without touching Lenis or GSAP. See `examples/oktav/` |
+| Scroll feel | `data-feel="heavy"` (weighty inertia) on cinematic stretches and `data-feel="quick"` on lists; `data-slide` makes a section slide up over the previous one, which holds still and darkens; `data-reveal="mask"` raises headings out of a clipped line |
+| Intro screen | cinematic and 3D pages (or on request) open on a blueprint drawing of the subject that draws itself while fonts, the page and the 3D scene load, then slides away. The model writes only the drawing (one short call) |
+| Depth | flat, CSS 3D (tilt, perspective), or a WebGL scene in the first section with a static SVG fallback. 3D sections are told to light like a studio product shot (code-built softbox environment), bevel every edge, vary finishes, and film each scroll chapter as a shot with its own lighting, using hard cuts between shots; they get up to 9 continuation calls |
+| Opening transition | a heavy 3D landing page opens onto the next section as a portal chosen to fit the subject: `doors-x` (a city parts left and right), `doors-y`, `iris` (a lens or planet opens from the centre), `wipe-x` (road or travel), `wipe-y` (a rocket or tower lifts away). The scene section's root carries `data-portal` and a sticky `data-stage`; the page sets `--open`, fires a `portal` event so the scene can move its objects out of the way, holds the next section still beneath, and hands the scroll over without a jump |
+| Exploded view | 3D scenes on heavy pages are told to burst a multi-part subject apart as you scroll: one group per part, staggered vectors, independent spin, numbered leader-line hotspots, and a detail rule (no bare discs, rings or boxes; each part gets real features and a distinct finish; clear parts need a visible rim). An explicit request makes it mandatory |
+| Interaction | on by default for landing pages (off with "no cursor effects", opt-in for apps): a cursor ring plus `data-hover` moments `trail`, `reveal`, `tilt`, `magnet` and `lift`, driven by `--mx --my --px --py`, `is-hover` and a `hover` event. Touch, keyboard and reduced-motion visitors get everything without the cursor-only effects |
+
+Sections are written concurrently and assembled with shared design tokens, a pre-paint light/dark
+theme, and one motion system. A mechanical quality pass then removes comments and stray loaders,
+replaces off-brand fonts, maps literal colours to the nearest token, and scopes CSS per section.
+It flags what it cannot fix safely (emoji, external images, card grids, overlong sections, accent words placed on filler words, 3D scenes made only of plain primitives or flat materials, a scene that never signals ready or never listens for its portal). It also removes `data-reveal` from an element that uses `data-hover` tilt or magnet, since both drive the same transform.
+
+Every result ends with a `druve-project {…}` line. Paste it into the next request to keep the
+same palette, type and stack, since Druve runs keep no memory between messages.
+
+**Verified with a stub model, not a real one:** HTML, Vite and Next.js outputs were built with
+each tool's official scaffold and run in a browser. Fonts, theme toggle, Lenis, reveals and a
+clean console were all checked. Not yet verified: real model output quality.
 
 ## What Druve actually gives an agent
 
@@ -87,7 +131,7 @@ already-repaired code.
 
 ```bash
 npm install
-npm run verify          # policy scan + 70 tests
+npm run verify          # policy scan + 103 tests
 ```
 
 Point the harness at a repository. It collects files, runs your checks, calls the agent

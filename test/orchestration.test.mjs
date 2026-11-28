@@ -174,10 +174,12 @@ test('envelope rejects unauthorized repair and missing ownership scope', () => {
   assert.equal(ok.ok, true);
 });
 
-test('non-envelope input yields usage, never a guessed review', async () => {
+test('plain-language input is never turned into a guessed review', async () => {
+  // Plain text now goes to build mode. A review request with no files cannot
+  // be served either way: it must point at the envelope, not invent findings.
   const out = await handleMessage('please review my repo', { provider: 'echo' });
-  assert.match(out, /input not understood/);
   assert.ok(!out.includes('## Findings'), 'must not emit a findings section it did not produce');
+  assert.match(out, /JSON envelope/);
 });
 
 test('secrets in supplied file content are redacted before they reach a prompt', () => {
