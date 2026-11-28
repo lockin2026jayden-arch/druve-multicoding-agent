@@ -85,7 +85,7 @@ test('a studio-lit 3D section gets the realism and shot rules and room to finish
   const p = plan('a cinematic 3D landing page for a camera brand');
   const scene = p.sections.find((s) => s.threeD);
   const prompt = B.buildSectionPrompt(p, scene);
-  for (const re of [/softbox/, /PMREMGenerator\.fromScene/, /Bevel or chamfer/, /hard cuts/, /scene:ready/, /intro:done/]) assert.match(prompt, re);
+  for (const re of [/scene kit/, /studio\(st\)/, /bevel every hard edge/, /hard cuts/, /ready\(st\)/, /follow\(\)\.enter/, /Do not re-implement/]) assert.match(prompt, re);
   assert.ok(B.BUILD_LIMITS.maxSceneContinuations > B.BUILD_LIMITS.maxContinuations);
   assert.equal(p.paletteId, 'obsidian-steel');
   assert.ok(p.darkFirst);
@@ -517,6 +517,53 @@ test('interaction is the default for landing pages, optional elsewhere, and can 
   assert.match(html, /\ninitHover\(\);/);
   assert.match(html, /\.cursor-ring \{/);
   assert.match(html, /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)/, 'hover-only hiding is gated, so touch visitors see everything');
+});
+
+test('the scene kit ships with 3D pages only, in every stack, and its sequencing maths holds', () => {
+  const p = plan('a cinematic 3D landing page for a camera brand');
+  const html = B.assemble(p, p.sections.map((def) => ({ def, section: { html: `<section class="s-${def.id}"></section>`, css: '', js: def.threeD ? 'import { ready } from "druve/scene-kit"; ready(null);' : '' } })))[0].content;
+  const src = decodeURIComponent(html.match(/"druve\/scene-kit": "data:text\/javascript,([^"]+)"/)[1]);
+  assert.match(src, /^\/\/ Druve scene kit/);
+  assert.match(src, /^import \* as THREE from "three";$/m, 'the kit imports three once the page is built');
+  assert.doesNotMatch(pageScripts(plan('a landing page for a bakery')).html, /druve\/scene-kit/, 'flat pages do not carry it');
+  const next = B.assemble(plan('a cinematic 3D landing page for a camera brand in Next.js'), []);
+  assert.ok(next.some((f) => f.path === 'lib/scene-kit.js' && f.content.includes('export function exploder')), 'React stacks get it as a file');
+
+  const vec = (x = 0, y = 0, z = 0) => ({ x, y, z, set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; }, clone() { return vec(this.x, this.y, this.z); } });
+  const obj = () => ({ position: vec(), rotation: vec() });
+  const body = src.replace(/^import .*$/gm, '').replace(/^export \{ THREE \};$/m, '').replace(/^export /gm, '');
+  const ctx = { THREE: {}, RoundedBoxGeometry() {}, out: null };
+  vm.runInNewContext(`${body}\nout = { ease, exploder, shots, fade };`, ctx);
+  const { exploder, shots, fade, ease } = ctx.out;
+
+  const a = obj(), b = obj();
+  b.position.set(1, 0, 0);
+  const explode = exploder([{ obj: a, to: [0, 0, 4], spin: [0, 0, 2] }, { obj: b, to: [0, 0, 2] }]);
+  explode(0);
+  assert.deepEqual([a.position.z, b.position.x, b.position.z], [0, 1, 0], 'assembled at 0');
+  explode(0.5);
+  assert.ok(a.position.z / 4 > b.position.z / 2, 'outer parts lead, so the burst reads as a sequence');
+  explode(1);
+  assert.deepEqual([a.position.z, a.rotation.z, b.position.x, b.position.z], [4, 2, 1, 2], 'fully apart at 1, home offsets kept');
+  const many = Array.from({ length: 20 }, obj);
+  const crowd = exploder(many.map((o) => ({ obj: o, to: [0, 1, 0] })), { stagger: 0.2 });
+  crowd(1);
+  assert.ok(many.every((o) => o.position.y === 1), 'a long parts list still finishes by 1 (stagger is capped)');
+
+  const seen = [];
+  const play = shots([{ at: 0, pose: (t) => seen.push(['a', t]) }, { at: 0.5, cut: true, pose: (t) => seen.push(['b', t]) }], null);
+  assert.equal(play(0.25), 0);
+  assert.equal(play(0.75), 1);
+  assert.deepEqual(seen, [['a', 0.5], ['b', 0.5]], 'each shot gets its own local 0..1');
+
+  const glass = { opacity: 0.14, userData: {} }, steel = { opacity: 1, userData: {} };
+  fade([glass, steel], 0.5);
+  assert.equal(glass.opacity, 0.07);
+  assert.equal(steel.opacity, 0.5);
+  assert.equal(steel.depthWrite, false, 'half-faded parts stop hiding what is behind them');
+  fade([glass, steel], 0);
+  assert.equal(glass.opacity, 0.14, 'fading back restores each material to its own opacity');
+  assert.equal(ease.smooth(0, 1, 0.5), 0.5);
 });
 
 // ------------------------------------------------------------ cost discipline

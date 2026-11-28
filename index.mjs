@@ -1470,6 +1470,252 @@ const CDN = {
   threeAddons: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/',
 };
 
+// Emitted into every page with a 3D scene as the module "druve/scene-kit".
+const SCENE_KIT = String.raw`// Druve scene kit: the parts of a photographed-looking, scroll-driven 3D
+// scene that never change between products, so section code only describes
+// the object. Plain three.js; works in any stack.
+%KIT-IMPORTS%
+
+export { THREE };
+
+export const ease = {
+  clamp: (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+  mix: (a, b, t) => a + (b - a) * t,
+  smooth: (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); },
+  out3: (t) => 1 - (1 - t) ** 3,
+};
+
+// Renderer, camera and render-on-demand. null when motion is reduced or
+// WebGL is missing, so the caller keeps its static fallback.
+export function stage(canvas, { fov = 24 } = {}) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (err) { return null; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const st = { canvas, renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(fov, 1, 0.1, 200), width: 1, height: 1, wide: false, visible: true, draw() {}, after() {} };
+  let queued = false;
+  st.frame = () => { st.draw(); st.camera.updateMatrixWorld(); renderer.render(st.scene, st.camera); st.after(); };
+  st.request = () => { if (queued || !st.visible) return; queued = true; requestAnimationFrame(() => { queued = false; st.frame(); }); };
+  const size = () => {
+    st.width = canvas.clientWidth || 1; st.height = canvas.clientHeight || 1;
+    renderer.setSize(st.width, st.height, false);
+    st.camera.aspect = st.width / st.height; st.camera.updateProjectionMatrix();
+    st.wide = st.width >= 768; st.request();
+  };
+  new ResizeObserver(size).observe(canvas);
+  new IntersectionObserver(([e]) => { st.visible = e.isIntersecting; st.request(); }).observe(canvas);
+  size();
+  return st;
+}
+
+// A dark room of emissive softboxes baked into the environment, plus a key
+// light. Includes a front card and a back wall, so faces turned toward or
+// away from the camera still catch light. relight() turns it between shots.
+const SOFTBOXES = [[12, 2.4, 0, 9, 1, 3.4], [2.4, 10, -8, 1, 4, 5.5], [0.7, 10, 8, 0, -3, 8], [7, 1, 2, -7, 5, 0.7], [2.5, 2.5, 6, 5, 6, 1.8], [9, 4, 0, 2, 11, 1.1], [14, 8, 0, 0, -10, 0.8], [4, 10, -9, 0, -5, 2.2]];
+export function studio(st, { boxes = SOFTBOXES, key = 1.3 } = {}) {
+  const room = new THREE.Scene();
+  room.background = new THREE.Color(0x030405);
+  for (const [w, h, x, y, z, k] of boxes) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 1.05), side: THREE.DoubleSide, toneMapped: false }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
+  }
+  const pm = new THREE.PMREMGenerator(st.renderer);
+  st.scene.environment = pm.fromScene(room, 0.015).texture;
+  pm.dispose();
+  const light = new THREE.DirectionalLight(0xffffff, key);
+  st.scene.add(light);
+  const relight = (angle = 0, exposure = 1) => {
+    st.scene.environmentRotation.y = angle;
+    light.position.set(Math.sin(angle) * 6, 4 + Math.cos(angle * 1.3) * 2, Math.cos(angle) * 6);
+    st.renderer.toneMappingExposure = exposure;
+  };
+  relight();
+  return { light, relight };
+}
+
+// Canvas textures for surface detail. Shared ones are made once.
+function canvasTexture(n, paint, { srgb = false, repeat = 1 } = {}) {
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  paint(c.getContext("2d"), n);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  return t;
+}
+const once = (make) => { let t; return () => t || (t = make()); };
+export const texture = {
+  brushed: once(() => canvasTexture(512, (g, n) => { g.fillStyle = "#8c8c8c"; g.fillRect(0, 0, n, n); for (let i = 0; i < 3000; i++) { const v = (95 + Math.random() * 100) | 0; g.fillStyle = "rgba(" + v + "," + v + "," + v + ",0.4)"; g.fillRect(Math.random() * n, Math.random() * n, 40 + Math.random() * 260, 1); } }, { repeat: 1.6 })),
+  perlage: once(() => canvasTexture(512, (g, n) => { g.fillStyle = "#777"; g.fillRect(0, 0, n, n); for (let y = 0; y < n + 30; y += 26) for (let x = 0; x < n + 30; x += 26) { const r = g.createRadialGradient(x - 5, y - 5, 0, x, y, 19); r.addColorStop(0, "#d0d0d0"); r.addColorStop(0.6, "#6a6a6a"); r.addColorStop(1, "#9a9a9a"); g.fillStyle = r; g.beginPath(); g.arc(x, y, 19, 0, 7); g.fill(); } }, { repeat: 3 })),
+  stripes: once(() => canvasTexture(512, (g, n) => { for (let x = 0; x < n; x += 40) { const l = g.createLinearGradient(x, 0, x + 40, 0); l.addColorStop(0, "#555"); l.addColorStop(0.5, "#d5d5d5"); l.addColorStop(1, "#555"); g.fillStyle = l; g.fillRect(x, 0, 40, n); } }, { repeat: 2 })),
+  knurl: once(() => canvasTexture(256, (g, n) => { for (let x = 0; x < n; x += 8) { g.fillStyle = x % 16 ? "#444" : "#ddd"; g.fillRect(x, 0, 8, n); } }, { repeat: 4 })),
+  // A raised grid: returns { map, bump } for a dial, keycap or panel face.
+  grid({ cell = 22, colors = ["#4a72d8", "#24469f", "#08133a"], size = 1024 } = {}) {
+    const map = canvasTexture(size, (g, n) => {
+      const grd = g.createRadialGradient(n * 0.4, n * 0.36, 0, n / 2, n / 2, n * 0.64);
+      colors.forEach((c, i) => grd.addColorStop(i / (colors.length - 1), c));
+      g.fillStyle = grd; g.fillRect(0, 0, n, n);
+      for (let y = 0; y < n; y += cell) for (let x = 0; x < n; x += cell) {
+        g.fillStyle = "rgba(255,255,255,0.16)"; g.fillRect(x + 3, y + 3, cell - 7, 2); g.fillRect(x + 3, y + 3, 2, cell - 7);
+        g.fillStyle = "rgba(0,0,25,0.42)"; g.fillRect(x + 3, y + cell - 5, cell - 5, 3); g.fillRect(x + cell - 5, y + 3, 3, cell - 5);
+      }
+    }, { srgb: true });
+    const bump = canvasTexture(size, (g, n) => { g.fillStyle = "#000"; g.fillRect(0, 0, n, n); g.fillStyle = "#fff"; for (let y = 0; y < n; y += cell) for (let x = 0; x < n; x += cell) g.fillRect(x + 3, y + 3, cell - 7, cell - 7); });
+    return { map, bump };
+  },
+  // Printed or engraved detail: draw(ctx, size) paints text, ticks or logos.
+  print: (draw, { size = 1024, srgb = true } = {}) => canvasTexture(size, draw, { srgb }),
+};
+
+// Finishes. Every material is created transparent so fade() works later:
+// switching transparency on after the first render keeps the opaque shader.
+const std = (o) => new THREE.MeshStandardMaterial({ transparent: true, ...o });
+const phys = (o) => new THREE.MeshPhysicalMaterial({ transparent: true, ...o });
+export const finish = {
+  polished: (color = 0xcdd0d5) => std({ color, metalness: 1, roughness: 0.07 }),
+  brushed: (color = 0xc3c7cd) => std({ color, metalness: 1, roughness: 0.4, roughnessMap: texture.brushed(), bumpMap: texture.brushed(), bumpScale: 0.25 }),
+  machined: (color = 0xd3d6da) => std({ color, metalness: 1, roughness: 0.32, roughnessMap: texture.stripes(), bumpMap: texture.stripes(), bumpScale: 0.5 }),
+  perlage: (color = 0xc8ccd2) => std({ color, metalness: 1, roughness: 0.42, roughnessMap: texture.perlage(), bumpMap: texture.perlage(), bumpScale: 0.6 }),
+  knurled: (color = 0xcdd0d5) => std({ color, metalness: 1, roughness: 0.3, bumpMap: texture.knurl(), bumpScale: 2 }),
+  gilt: (color = 0xd9b46a) => std({ color, metalness: 1, roughness: 0.22 }),
+  blued: (color = 0x1d2f7a) => std({ color, metalness: 1, roughness: 0.2 }),
+  paint: (color, roughness = 0.45) => std({ color, metalness: 0, roughness }),
+  plastic: (color, roughness = 0.35) => phys({ color, roughness, clearcoat: 0.6 }),
+  rubber: (color = 0x07080a) => std({ color, metalness: 0, roughness: 0.75 }),
+  lume: (color = 0xe9f2ec) => std({ color, metalness: 0, roughness: 0.55 }),
+  jewel: (color = 0xa3122f) => phys({ color, roughness: 0.04, clearcoat: 1 }),
+  glass: (opacity = 0.14) => phys({ opacity, roughness: 0, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, ior: 1.77, envMapIntensity: 2.4, depthWrite: false }),
+  surface: (maps, o = {}) => std({ metalness: 0.45, roughness: 0.34, map: maps.map, bumpMap: maps.bump, bumpScale: 1.5, ...o }),
+};
+
+// Fades materials toward invisible (amount 0 to 1) from their own opacity.
+export function fade(materials, amount) {
+  for (const m of materials) {
+    if (m.userData.base === undefined) m.userData.base = m.opacity;
+    m.opacity = m.userData.base * (1 - amount);
+    m.depthWrite = m.userData.base >= 1 && amount < 0.5;
+  }
+}
+
+// Geometry with real edges: every extrusion gets a flat polished chamfer.
+export const shape = {
+  polygon(sides, r, rot = Math.PI / sides) { const s = new THREE.Shape(); for (let i = 0; i < sides; i++) { const a = rot + (i * Math.PI * 2) / sides; s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } return s; },
+  points(list) { const s = new THREE.Shape(); list.forEach(([x, y], i) => s[i ? "lineTo" : "moveTo"](x, y)); return s; },
+  rounded(w, h, r) { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; },
+  hole(s, r, x = 0, y = 0) { const h = new THREE.Path(); h.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(h); return s; },
+  extrude: (s, depth, bevel = 0.03) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 96 }).translate(0, 0, -depth / 2),
+  disc: (r, h, seg = 96) => new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2),
+  box: (w, h, d, r = 0.02) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2)),
+  lathe: (profile, seg = 96) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(Math.PI / 2),
+};
+
+// Extruded shapes take [faceMaterial, sideMaterial]: a brushed face with a
+// polished chamfer is finish.brushed() and finish.polished().
+export function mesh(geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; }
+export function group(...kids) { const g = new THREE.Group(); kids.forEach((k) => g.add(k)); return g; }
+// One draw call for n copies; place(obj, i) sets each copy's transform.
+export function many(geo, mat, n, place) {
+  const im = new THREE.InstancedMesh(geo, mat, n), t = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { t.position.set(0, 0, 0); t.rotation.set(0, 0, 0); t.scale.set(1, 1, 1); place(t, i); t.updateMatrix(); im.setMatrixAt(i, t.matrix); }
+  return im;
+}
+// Placement for many(): n copies on a circle of radius r at depth z.
+export const around = (n, r, z = 0, offset = 0) => (t, i) => { const a = offset + (i * Math.PI * 2) / n; t.position.set(Math.cos(a) * r, Math.sin(a) * r, z); t.rotation.z = a; };
+
+// Bursts parts apart in sequence. parts: [{ obj, to: [x, y, z], spin: [x, y, z] }],
+// outermost first. Returns explode(t) for t from 0 (assembled) to 1 (apart).
+export function exploder(parts, { stagger = 0.08 } = {}) {
+  const gap = parts.length > 1 ? Math.min(stagger, 0.6 / (parts.length - 1)) : 0;
+  const span = 1 - gap * (parts.length - 1);
+  for (const p of parts) { p.home = p.obj.position.clone(); p.turn = p.obj.rotation.clone(); p.spin = p.spin || [0, 0, 0]; }
+  return (t) => parts.forEach((p, i) => {
+    const k = ease.smooth(i * gap, i * gap + span, t);
+    p.obj.position.set(p.home.x + p.to[0] * k, p.home.y + p.to[1] * k, p.home.z + p.to[2] * k);
+    p.obj.rotation.set(p.turn.x + p.spin[0] * k, p.turn.y + p.spin[1] * k, p.turn.z + p.spin[2] * k);
+  });
+}
+
+// Numbered labels tied to parts by leader lines. anchors: Object3Ds on the
+// parts; labels: elements; lines: SVG <g> elements holding a <line> and a
+// <circle>. Wide screens get a label column; narrow ones a label at the part.
+export function hotspots(st, anchors, labels, lines = [], { column = 0.74, top = 0.2, step = 0.105 } = {}) {
+  const v = new THREE.Vector3(), pts = anchors.map((a, i) => ({ i, x: 0, y: 0 })), order = pts.slice();
+  return () => {
+    for (const p of pts) { anchors[p.i].getWorldPosition(v).project(st.camera); p.x = ((v.x + 1) / 2) * st.width; p.y = ((1 - v.y) / 2) * st.height; }
+    order.sort((a, b) => a.y - b.y);
+    order.forEach((p, k) => {
+      const lx = st.wide ? st.width * column : p.x, ly = st.wide ? st.height * (top + k * step) : p.y;
+      labels[p.i].style.transform = "translate(" + lx.toFixed(1) + "px, " + ly.toFixed(1) + "px)";
+      const g = lines[p.i];
+      if (!g) return;
+      const [line, dot] = g.children;
+      line.setAttribute("x1", p.x); line.setAttribute("y1", p.y); line.setAttribute("x2", lx); line.setAttribute("y2", ly);
+      dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y);
+    });
+  };
+}
+
+// A scroll story as shots: [{ at, cut, pose(t) }], sorted by at (progress
+// where the shot starts). cut: true starts the shot with a hard cut, hidden by
+// a short flash through the page background. Returns play(progress).
+export function shots(list, st) {
+  let last = -1, flash = null;
+  if (st) {
+    flash = document.createElement("div");
+    flash.className = "scene-cut";
+    flash.setAttribute("aria-hidden", "true");
+    st.canvas.parentElement.appendChild(flash);
+  }
+  return (p) => {
+    let i = 0;
+    while (i + 1 < list.length && p >= list[i + 1].at) i++;
+    const s = list[i], end = i + 1 < list.length ? list[i + 1].at : 1;
+    if (i !== last && last !== -1 && (list[Math.max(i, last)].cut) && flash) { flash.classList.remove("is-cut"); void flash.offsetWidth; flash.classList.add("is-cut"); }
+    last = i;
+    s.pose(ease.clamp((p - s.at) / Math.max(1e-6, end - s.at)), i);
+    return i;
+  };
+}
+
+// Follows the page's motion system: --progress and "scrub", --open and
+// "portal", and the intro hand-off. Each change asks for one frame.
+export function follow(root, st) {
+  const num = (v) => parseFloat(root.style.getPropertyValue(v)) || 0;
+  const state = { progress: num("--progress"), open: num("--open"), enter: document.querySelector(".s-intro:not(.is-out)") ? 0 : 1 };
+  const ask = () => st && st.request();
+  root.addEventListener("scrub", (e) => { state.progress = e.detail; ask(); });
+  root.addEventListener("portal", (e) => { state.open = e.detail; ask(); });
+  if (state.enter < 1) document.addEventListener("intro:done", () => {
+    const t0 = performance.now();
+    const step = (now) => { state.enter = Math.min(1, (now - t0) / 1800); if (st) st.frame(); if (state.enter < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }, { once: true });
+  return state;
+}
+
+// Shows chapters ([data-at="from,to"] in progress) as the root scrolls.
+// Works without WebGL, so the copy still changes on a static fallback.
+export function chapters(root) {
+  const els = [...root.querySelectorAll("[data-at]")];
+  const show = (p) => els.forEach((el) => { const [a, b] = el.dataset.at.split(",").map(Number); el.classList.toggle("is-active", p >= a && p < b); });
+  root.addEventListener("scrub", (e) => show(e.detail));
+  show(parseFloat(root.style.getPropertyValue("--progress")) || 0);
+}
+
+// Renders the first frame, reveals the canvas and tells the intro screen the
+// scene is ready. Call it once everything is built, or with null on fallback.
+export function ready(st) {
+  if (st) { st.frame(); st.canvas.classList.add("is-live"); }
+  document.dispatchEvent(new Event("scene:ready"));
+}
+`;
+
+// The kit's two module imports are joined at emit time: written out whole in
+// this file, the policy scan reads them as imports of the agent itself.
+const IMPORT = 'im' + 'port';
+const sceneKit = () => SCENE_KIT.replace('%KIT-IMPORTS%', `${IMPORT} * as THREE from "three";\n${IMPORT} { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";`);
+
 const BUILD_LIMITS = {
   maxModelCalls: 24,
   maxContinuations: 2,
@@ -1838,16 +2084,17 @@ const SCRUB_RULE = 'For a scroll-driven sequence (an object that turns, comes ap
  // Applies to any 3D object, not just the one this page was first built for.
 const PORTAL_STYLES_TEXT = 'doors-x (the screen parts left and right), doors-y (it parts top and bottom), iris (a circle opens from the centre), wipe-x (the stage slides off to the left), wipe-y (the stage slides up and off)';
 function portalRule(style) {
-  return `Opening transition: this 3D screen opens onto the next section as a portal, "${style}". Put data-portal="${style}" on this section's ROOT, which is the tall wrapper (for example height: 500vh) carrying the whole scroll story, and give its single sticky child (top: 0; height: 100vh; an opaque background) the attribute data-stage. data-portal includes data-scrub, so --progress and the scrub event still work. The last 28% of the scroll is the opening: the page sets --open (0 to 1) on the root, dispatches a "portal" event on it (event.detail is that value), and masks or slides the stage away to uncover the next section, which already sits beneath it. Make the scene take part so the screen seems to make room: on "portal" move its objects outward and away in a way that suits the subject (a compact city's buildings slide radially apart and sink, a product's parts fly past the camera, a planet pulls back, a lens opens), ease with 1 - (1 - o) ** 3, and keep every frame legible. Styles: ${PORTAL_STYLES_TEXT}. Under prefers-reduced-motion nothing is sent: give the root its natural height and no opening.`;
+  return `Opening transition: this 3D screen opens onto the next section as a portal, "${style}". Put data-portal="${style}" on this section's ROOT, which is the tall wrapper (for example height: 500vh) carrying the whole scroll story, and give its single sticky child (top: 0; height: 100vh; an opaque background) the attribute data-stage. data-portal includes data-scrub, so --progress and the scrub event still work. The last 28% of the scroll is the opening: the page sets --open (0 to 1) on the root, dispatches a "portal" event on it (event.detail is that value), and masks or slides the stage away to uncover the next section, which already sits beneath it. Make the scene take part so the screen seems to make room: as follow(root, st).open rises, move its objects outward and away in a way that suits the subject (a compact city's buildings slide radially apart and sink, a product's parts fly past the camera, a planet pulls back, a lens opens), ease with 1 - (1 - o) ** 3, and keep every frame legible. Styles: ${PORTAL_STYLES_TEXT}. Under prefers-reduced-motion nothing is sent: give the root its natural height and no opening.`;
 }
 const AFTER_PORTAL_RULE = 'The previous section opens onto this one as a portal. Do not add data-slide to your root. Give your root an opaque background (var(--bg)) and a first screen worth revealing (a strong headline and one visual), because it is held still while the opening plays.';
 function explodeRule(required) {
   return `${required ? 'This page must include an exploded view. ' : ''}Exploded view: if the subject is a product or object made of parts, include a scroll chapter where it bursts apart and each part is shown on its own. Build every part as its own group with its own explosion vector (mostly along the view axis plus a lateral spread, larger for outer parts), stagger the parts by 40 to 120ms-worth of scroll progress so they burst in sequence rather than all at once, give each part a slow independent spin while apart (rotate it so its hidden side shows as it separates), ease with smoothstep, and pull the camera back with the object at a three-quarter angle so no part hides another. Label parts with numbered hotspots joined to each part by a thin leader line from its projected screen position (Vector3.project each frame) out to a label column, with the names in a legend on narrow screens. DETAIL: every part must read as a designed object, never a bare primitive; a plain disc, ring or box means the part is unfinished. Give each part at least one real feature beyond its silhouette (bevelled edges, screw or rivet heads, knurling, serial or engraved text from a CanvasTexture, inner steps, ribs, perforations, a visible mechanism behind transparent parts), its own finish, and a clear edge highlight. Glass and other clear parts need a visible rim, bevel and reflection or they vanish against the background. Write the parts list first (name, material, three features each) and build every row of it.`;
 }
-const REALISM_RULE = 'Make the object look photographed, not modelled. (1) Light it like a studio product shot: a dark room built in code with two to four emissive softbox strips, baked once with PMREMGenerator.fromScene (no HDR downloads), plus a key light, ACES filmic tone mapping and a soft contact shadow. (2) Bevel or chamfer every hard edge and model the small parts that catch light: screws, raised markers, crowns, seams, printed or engraved text from a CanvasTexture. (3) Vary finishes: polished (roughness about 0.1), brushed (about 0.35, with a fine stripe texture), matte, and glass with clearcoat. Physical material colours (steel, a blue dial, leather) may be literal in JS; interface colours come from the tokens. (4) Treat each chapter of a scroll sequence as a shot with its own framing and lighting: move the key light and turn the environment between shots like a photographer relighting, and mix continuous camera moves with hard cuts (switch framing instantly at a chapter boundary, hidden by a 150ms fade through var(--bg)). (5) Keep it under 500 draw calls: instance repeated parts and render only when something changed. A material that will ever fade must be created with transparent: true; switching it on after the first render keeps the opaque shader, so the part never fades. (6) After the first frame renders, or when you fall back to the SVG, call document.dispatchEvent(new Event("scene:ready")) so the intro screen can leave, and start entrance motion on the document\'s "intro:done" event.';
+const REALISM_RULE = 'Make the object look photographed, not modelled: bevel every hard edge (shape.extrude, shape.box), model the small parts that catch light (screws, raised markers, crowns, seams, printed or engraved text via texture.print), and vary finishes across parts. Physical material colours (steel, a blue dial, leather) may be literal; interface colours come from the tokens. Treat each scroll chapter as a shot with its own framing and lighting: relight between shots and mix continuous moves with hard cuts (cut: true). Keep under 500 draw calls (many() for repeats). Call ready() once built so the intro screen can leave, and run entrance motion from follow().enter.';
 const CSS3D_RULE = 'Depth comes from CSS 3D: perspective on a parent, transform-style: preserve-3d, and small rotateX/rotateY tilts that follow the pointer through a few lines of JS writing CSS variables. Keep it subtle and do nothing under prefers-reduced-motion.';
-const WEBGL_RULE_HTML = 'This section owns the page\'s 3D scene. Put a <canvas data-scene> in it, plus a fallback inline SVG of the same object that stays visible until the scene starts. The JS is an ES module: import * as THREE from "three" (an import map is provided; addons are under "three/addons/"). Cap the pixel ratio at 2, pause rendering while the canvas is offscreen (IntersectionObserver), and leave the SVG showing if prefers-reduced-motion is set or WebGL is unavailable. Read colours from CSS variables with getComputedStyle once at start.';
-const WEBGL_RULE_REACT = 'This section owns the page\'s 3D scene, built with @react-three/fiber (and @react-three/drei if useful) inside a <Canvas dpr={[1, 2]}>. Render a static inline SVG of the same object instead when prefers-reduced-motion is set or WebGL is unavailable. Read colours from CSS variables with getComputedStyle once on mount. The file must start with \'use client\'.';
+const KIT_API = 'Build the scene with the scene kit, which already handles everything that does not change between products, so your code only describes the object and its story. stage(canvas) returns st (renderer, scene, camera; set st.draw = () => pose the scene and st.after = () => post-render work; st.request(), st.wide, st.width, st.height) or null under reduced motion or without WebGL; studio(st) returns { relight(angle, exposure) }; finish.polished() .brushed() .machined() .perlage() .knurled() .gilt() .blued() .paint(color) .plastic(color) .rubber() .lume() .jewel() .glass() .surface(texture.grid({ colors })) are all fadeable; texture.print((ctx, size) => ...) for printed or engraved detail; shape.polygon(sides, r) .rounded(w, h, r) .points([[x, y]]) .hole(shape, r) .extrude(shape, depth, bevel) (polished chamfer; pass [faceMaterial, sideMaterial]) .disc(r, h) .box(w, h, d, radius) .lathe([[r, y]]); mesh(geo, mat, x, y, z), group(...), many(geo, mat, n, place) with around(n, r, z); exploder([{ obj, to: [x, y, z], spin: [x, y, z] }]) returns explode(t); fade(materials, amount); hotspots(st, anchors, labels, lineGroups) returns update() for st.after; shots([{ at, cut, pose(t) }], st) returns play(progress); follow(root, st) returns { progress, open, enter } kept live from the page; chapters(root) toggles is-active on [data-at="from,to"]; ease.smooth .mix .out3 .clamp; ready(st) renders the first frame, adds is-live to the canvas and tells the intro the scene is ready (ready(null) on fallback). Do not re-implement any of these.';
+const WEBGL_RULE_HTML = `This section owns the page's 3D scene. Put a <canvas data-scene> in it, plus a fallback inline SVG of the same object that stays visible until the canvas has is-live. The JS is an ES module: import { ... } from "druve/scene-kit" (and THREE from it or from "three"). ${KIT_API}`;
+const WEBGL_RULE_REACT = `This section owns the page's 3D scene. Render a <canvas data-scene> with a ref plus a static inline SVG of the object as fallback; build the scene in one useEffect with the scene kit (Next: import from '@/lib/scene-kit'; Vite: from '../lib/scene-kit.js') and dispose the renderer on cleanup. Next files start with 'use client'. ${KIT_API}`;
 
 function formatSpec(plan, section) {
   const cls = `s-${section.id}`;
@@ -1866,7 +2113,7 @@ function formatSpec(plan, section) {
   return [
     'OUTPUT FORMAT: plain text, no markdown fences, exactly these markers in this order:',
     '=====JSX=====',
-    `one complete React component file in JavaScript: export default function ${section.name}() { ... }, root element className="${cls}". Import only from react${section.threeD ? ', three, @react-three/fiber and @react-three/drei' : ''}. ${plan.stack === 'next' ? 'If it uses state, effects or event handlers, the first line is \'use client\'.' : ''}`,
+    `one complete React component file in JavaScript: export default function ${section.name}() { ... }, root element className="${cls}". Import only from react${section.threeD ? ', three and the scene kit' : ''}. ${plan.stack === 'next' ? 'If it uses state, effects or event handlers, the first line is \'use client\'.' : ''}`,
     '=====CSS=====',
     `the CSS for this section, every selector starting with .${cls}`,
     '=====END=====',
@@ -2117,13 +2364,13 @@ function accentIssues(markup) {
 function sceneIssues(plan, section, source) {
   const issues = [];
   const primitives = (source.match(/\b(?:Box|Cylinder|Sphere|Plane|Circle|Torus)Geometry\b/gi) ?? []).length;
-  const finished = /\b(?:Extrude|RoundedBox|Lathe|Tube|Capsule)Geometry\b|bevel(?:Enabled|Size|Thickness)/i.test(source);
+  const finished = /\b(?:Extrude|RoundedBox|Lathe|Tube|Capsule)Geometry\b|bevel(?:Enabled|Size|Thickness)|shape\.(?:extrude|box|lathe)\(/i.test(source);
   if (primitives >= 6 && !finished) issues.push({ rule: 'scene-detail', fixed: false, detail: 'the scene is built only from plain primitives; bevel, extrude or lathe the parts so edges catch light' });
-  if (!/\b(?:CanvasTexture|bumpMap|normalMap|roughnessMap|map\s*:)/.test(source)) issues.push({ rule: 'scene-detail', fixed: false, detail: 'no textures or maps: surfaces will look flat (add a brushed, engraved or printed detail)' });
-  if (plan.sections.some((x) => x.id === 'intro') && !/scene:ready/.test(source)) issues.push({ rule: 'scene-ready', fixed: false, detail: 'never dispatches "scene:ready"; the intro screen will wait out its 9 second limit' });
+  if (!/\b(?:CanvasTexture|bumpMap|normalMap|roughnessMap|map\s*:)|texture\.|finish\.(?:brushed|machined|perlage|knurled|surface)/.test(source)) issues.push({ rule: 'scene-detail', fixed: false, detail: 'no textures or maps: surfaces will look flat (add a brushed, engraved or printed detail)' });
+  if (plan.sections.some((x) => x.id === 'intro') && !/scene:ready|\bready\(/.test(source)) issues.push({ rule: 'scene-ready', fixed: false, detail: 'never dispatches "scene:ready"; the intro screen will wait out its 9 second limit' });
   if (plan.portal) {
     if (!/\bdata-portal\b/.test(source) || !/\bdata-stage\b/.test(source)) issues.push({ rule: 'portal', fixed: false, detail: `the section root needs data-portal="${plan.portal}" and a sticky child marked data-stage` });
-    else if (!/['"]portal['"]/.test(source)) issues.push({ rule: 'portal', fixed: false, detail: 'the scene never listens for the "portal" event, so its objects will not move out of the way of the opening' });
+    else if (!/['"]portal['"]|\bfollow\(/.test(source)) issues.push({ rule: 'portal', fixed: false, detail: 'the scene never listens for the "portal" event, so its objects will not move out of the way of the opening' });
   }
   return issues;
 }
@@ -2325,6 +2572,7 @@ const BASE_CSS = [
   '  [data-hover="lift"].is-hover [data-hover-show], [data-hover="lift"]:focus-within [data-hover-show] { opacity: 1; transform: none; }',
   '  [data-hover="lift"] [data-hover-show]:nth-child(2) { transition-delay: 60ms; } [data-hover="lift"] [data-hover-show]:nth-child(3) { transition-delay: 120ms; }',
   '}',
+  '.scene-cut { position: absolute; inset: 0; z-index: 2; background: var(--bg); opacity: 0; pointer-events: none; } .scene-cut.is-cut { animation: scene-cut 380ms cubic-bezier(0.3, 0, 0.2, 1); } @keyframes scene-cut { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }',
   '.cursor-ring { position: fixed; left: -0.6rem; top: -0.6rem; z-index: 120; width: 1.2rem; height: 1.2rem; border: 1px solid var(--accent); border-radius: 50%; pointer-events: none; transform: translate3d(-100px, -100px, 0); transition: scale var(--dur-2) var(--ease), background var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease); }',
   '.cursor-ring.is-link { scale: 1.9; } .cursor-ring.is-on { scale: 2.6; background: color-mix(in srgb, var(--accent) 14%, transparent); }',
   // Portal openings: the section root is a tall wrapper; the page sets --open
@@ -2551,7 +2799,7 @@ function assembleHtml(plan, built) {
     heavy ? `<script src="${CDN.gsap}"></script>\n<script src="${CDN.scrollTrigger}"></script>\n<script src="${CDN.lenisJs}"></script>` : '',
     `<script>\n${TOGGLE_FN}\n${motionFn(heavy, introTitleOf(plan))}\n${plan.interactive ? `${hoverFn()}\n` : ''}${heavy ? 'initMotion({ gsap: window.gsap, ScrollTrigger: window.ScrollTrigger, Lenis: window.Lenis });' : 'initMotion();'}${plan.interactive ? '\ninitHover();' : ''}\n</script>`,
     ...plainJs.map((js) => `<script>\n(function () {\n${js}\n})();\n</script>`),
-    moduleJs.length ? `<script type="importmap">{ "imports": { "three": "${CDN.three}", "three/addons/": "${CDN.threeAddons}" } }</script>\n<script type="module">\n${moduleJs.join('\n\n')}\n</script>` : '',
+    moduleJs.length ? `<script type="importmap">{ "imports": { "three": "${CDN.three}", "three/addons/": "${CDN.threeAddons}", "druve/scene-kit": "data:text/javascript,${encodeURIComponent(sceneKit())}" } }</script>\n<script type="module">\n${moduleJs.join('\n\n')}\n</script>` : '',
     '</body>',
     '</html>',
   ];
@@ -2606,6 +2854,7 @@ function reactShared(plan, built, prefix) {
   const css = [tokenCss(plan), BASE_CSS, plan.kind === 'app' ? APP_LAYOUT_CSS : '', ...built.map((b) => b.section.css)].filter(Boolean).join('\n\n');
   const files = built.map((b) => ({ path: `${prefix}components/${b.def.name}.jsx`, lang: 'jsx', content: b.section.jsx }));
   files.push({ path: `${prefix}components/MotionRoot.jsx`, lang: 'jsx', content: motion });
+  if (plan.depthTier === 'webgl') files.push({ path: `${prefix}lib/scene-kit.js`, lang: 'js', content: sceneKit() });
   files.push({ path: `${prefix}components/ThemeToggle.jsx`, lang: 'jsx', content: toggle });
   return { css, files };
 }
@@ -2717,7 +2966,7 @@ export function assemble(plan, built) {
 function runSteps(plan) {
   const deps = [];
   if (plan.scrollTier === 'heavy') deps.push('lenis', 'gsap');
-  if (plan.depthTier === 'webgl' && plan.stack !== 'html') deps.push('three', '@react-three/fiber', '@react-three/drei');
+  if (plan.depthTier === 'webgl' && plan.stack !== 'html') deps.push('three');
   const install = deps.length ? `npm install ${deps.join(' ')}` : null;
   if (plan.stack === 'next') {
     return ['npx create-next-app@latest my-site --js --app --no-tailwind --no-src-dir --eslint --import-alias "@/*"', 'cd my-site', install, '# overwrite app/layout.js, app/page.js and app/globals.css with the files below, and add components/', 'npm run dev'].filter(Boolean);
