@@ -1,0 +1,27 @@
+=====HTML=====
+<section class="s-features" id="craft">
+  <div class="wrap">
+    <p class="s-features__kicker" data-reveal>[ Method ]</p>
+    <h2 data-reveal="mask">Built to be <span data-accent>opened</span></h2>
+    <ul class="s-features__grid">
+      <li class="s-features__tile" data-hover="tilt"><h3>Gasket mount</h3><p>The plate floats on silicone, so every key lands soft.</p></li>
+      <li class="s-features__tile" data-hover="reveal"><div class="s-features__plan" data-hover-layer></div><h3>Hot-swap</h3><p>Pull any switch with your fingers; no solder.</p></li>
+      <li class="s-features__tile" data-hover="lift"><h3>Firmware</h3><p>Remap any key in a browser tab.</p><p data-hover-show>Layers, macros and the knob, all yours.</p><a data-hover-show href="#how">See how it works</a></li>
+    </ul>
+    <a class="s-features__cta" href="#how" data-hover="magnet">Reserve one</a>
+  </div>
+</section>
+=====CSS=====
+.s-features { padding-block: var(--space-8); background: var(--bg); }
+.s-features__kicker { font-size: var(--step--1); letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); }
+.s-features h2 { font-size: var(--step-3); max-width: 16ch; }
+.s-features [data-accent] { color: var(--accent); }
+.s-features__grid { list-style: none; padding: 0; margin: var(--space-7) 0; display: grid; gap: var(--space-5); }
+.s-features__tile { padding: var(--space-6) var(--space-5); background: var(--surface); border: 1px solid var(--line); min-height: 14rem; overflow: hidden; }
+.s-features__tile h3 { font-size: var(--step-1); }
+.s-features__tile p { color: var(--muted); }
+.s-features__plan { background: linear-gradient(var(--accent) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(90deg, var(--accent) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem; }
+.s-features__cta { display: inline-block; padding: var(--space-3) var(--space-6); background: var(--accent); color: var(--accent-ink); text-decoration: none; letter-spacing: 0.16em; text-transform: uppercase; font-size: var(--step--1); }
+@media (min-width: 48rem) { .s-features__grid { grid-template-columns: repeat(3, 1fr); } }
+=====JS=====
+=====END=====

@@ -1,0 +1,21 @@
+=====HTML=====
+<section class="s-how" id="how" data-slide>
+  <div class="wrap">
+    <h2 data-reveal="mask">From box to <span data-accent>desk</span></h2>
+    <ol class="s-how__steps">
+      <li data-reveal><span>01</span><h3>Unbox</h3><p>Plug in the braided cable.</p></li>
+      <li data-reveal><span>02</span><h3>Tune</h3><p>Swap switches to taste.</p></li>
+      <li data-reveal><span>03</span><h3>Type</h3><p>It just works.</p></li>
+    </ol>
+  </div>
+</section>
+=====CSS=====
+.s-how { padding-block: var(--space-8); background: var(--surface); }
+.s-how h2 { font-size: var(--step-3); max-width: 18ch; }
+.s-how [data-accent] { color: var(--accent); }
+.s-how__steps { list-style: none; padding: 0; margin: var(--space-7) 0 0; display: grid; gap: var(--space-5); }
+.s-how__steps span { color: var(--accent); font-size: var(--step--1); letter-spacing: 0.2em; }
+.s-how__steps p { color: var(--muted); }
+@media (min-width: 48rem) { .s-how__steps { grid-template-columns: repeat(3, 1fr); } }
+=====JS=====
+=====END=====
