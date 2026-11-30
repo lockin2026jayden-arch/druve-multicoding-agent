@@ -1902,19 +1902,43 @@ const FINISH_SHADER = {
     "void main() { vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb * gain + lift * (1.0 - c.rgb); float l = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = mix(vec3(l), col, sat);\n" +
     "  vec2 d = vUv - 0.5; col *= 1.0 - vignette * smoothstep(0.25, 0.85, length(d * vec2(1.15, 1.0)) * 1.4); col += (hash(vUv * 900.0) - 0.5) * grain; gl_FragColor = vec4(col, c.a); }",
 };
-// Bloom works on the scene's linear light, where polished metal reflecting a
-// softbox is far brighter than 1, so the threshold sits high and only real
-// light sources bloom: glow materials (LEDs, emissive strips) are raised by
-// glow (in brightness) to clear it, while ordinary reflections stay crisp.
-export function post(st, { bloom = 0.22, threshold = 3.5, radius = 0.45, glow = 6, lift = [0, 0, 0], gain = [1, 1, 1], sat = 1, vignette = 0.3, grain = 0.03 } = {}) {
+// Selective bloom: only light sources glow, in their own colour. A second
+// pass renders the scene with every non-glow surface black (so polished metal
+// reflecting a softbox never blooms and nothing gets a white haze), blurs it,
+// and adds it to the normal render. Then a gentle grade, vignette and grain.
+// lift raises the blacks: keep it at 0 unless the world is hazy on purpose.
+const MIX_SHADER = {
+  uniforms: { baseTexture: { value: null }, bloomTexture: { value: null }, amount: { value: 1 } },
+  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform sampler2D baseTexture, bloomTexture; uniform float amount; varying vec2 vUv; void main() { vec4 b = texture2D(baseTexture, vUv); gl_FragColor = vec4(b.rgb + texture2D(bloomTexture, vUv).rgb * amount, b.a); }",
+};
+export function post(st, { bloom = 0.7, radius = 0.5, lift = [0, 0, 0], gain = [1, 1, 1], sat = 1, vignette = 0.24, grain = 0.022 } = {}) {
   if (!st) return null;
-  st.scene.traverse((o) => { const ms = o.material ? [].concat(o.material) : []; ms.forEach((m) => { if (m.userData.glow && !m.userData.raised) { m.color.multiplyScalar(glow); m.userData.raised = true; } }); });
-  const composer = new EffectComposer(st.renderer), bloomPass = new UnrealBloomPass(new THREE.Vector2(st.width, st.height), bloom, radius, threshold), finish = new ShaderPass(FINISH_SHADER);
+  const r = st.renderer, black = new THREE.MeshBasicMaterial({ color: 0x000000 }), saved = new Map();
+  let glows = false;
+  st.scene.traverse((o) => { [].concat(o.material || []).forEach((m) => { if (m.userData.glow) glows = true; }); });
+  const composer = new EffectComposer(r), finish = new ShaderPass(FINISH_SHADER);
   Object.assign(finish.uniforms, { lift: { value: new THREE.Vector3(...lift) }, gain: { value: new THREE.Vector3(...gain) } });
   finish.uniforms.sat.value = sat; finish.uniforms.vignette.value = vignette; finish.uniforms.grain.value = grain;
-  composer.addPass(new RenderPass(st.scene, st.camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()); composer.addPass(finish);
-  st.render = () => { finish.uniforms.time.value = (performance.now() / 1000) % 100; composer.render(); };
-  st.resize = (w, h) => { composer.setPixelRatio(st.renderer.getPixelRatio()); composer.setSize(w, h); };
+  composer.addPass(new RenderPass(st.scene, st.camera));
+  let glowPass = null, bloomPass = null;
+  if (glows && bloom > 0) {
+    glowPass = new EffectComposer(r); glowPass.renderToScreen = false;
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(st.width, st.height), 1, radius, 0);
+    glowPass.addPass(new RenderPass(st.scene, st.camera)); glowPass.addPass(bloomPass);
+    const mix = new ShaderPass(MIX_SHADER, "baseTexture");
+    mix.uniforms.bloomTexture.value = glowPass.renderTarget2.texture; mix.uniforms.amount.value = bloom;
+    composer.addPass(mix);
+  }
+  composer.addPass(new OutputPass()); composer.addPass(finish);
+  const darken = () => st.scene.traverse((o) => { if (o.isMesh && o.material && ![].concat(o.material).some((m) => m.userData.glow)) { saved.set(o, o.material); o.material = black; } });
+  const restore = () => { saved.forEach((m, o) => { o.material = m; }); saved.clear(); };
+  st.render = () => {
+    finish.uniforms.time.value = (performance.now() / 1000) % 100;
+    if (glowPass) { const fog = st.scene.fog; st.scene.fog = null; darken(); glowPass.render(); restore(); st.scene.fog = fog; }
+    composer.render();
+  };
+  st.resize = (w, h) => { [composer, glowPass].forEach((c) => { if (c) { c.setPixelRatio(r.getPixelRatio()); c.setSize(w, h); } }); };
   st.resize(st.width, st.height);
   return { composer, bloom: bloomPass, finish };
 }
@@ -1956,7 +1980,7 @@ export function atmosphere(st, { top = 0x1b1f27, bottom = 0x060709, fog = null, 
 // ("light" or "accent"), on a transparent background. colourways maps a name
 // to { materialKey: hex } over the materials passed in. Runs once, before ready().
 const SCREEN_ANGLES = { "three-quarter": { rot: [-0.95, 0, -0.42], zoom: 1, light: 0.8 }, top: { rot: [0, 0, 0], zoom: 1, light: 0.4 }, profile: { rot: [-1.38, 0, -0.16], zoom: 1, light: 1.2 }, detail: { rot: [-0.9, 0, -0.62], zoom: 0.45, light: 1, aim: [0.5, -0.2] } };
-export function screens(st, object, { materials = {}, colourways = {}, light, angles = {} } = {}) {
+export function screens(st, object, { materials = {}, colourways = {}, light, angles = {}, variants = {} } = {}) {
   const list = [...document.querySelectorAll("canvas[data-screen]")];
   if (!st || !list.length) return;
   const pose = (o) => [o, o.position.clone(), o.rotation.clone(), o.scale.clone()];
@@ -1968,7 +1992,7 @@ export function screens(st, object, { materials = {}, colourways = {}, light, an
     const fog = st.scene.fog, hidden = []; st.scene.fog = null;
     st.scene.traverse((o) => { if (o.userData.backdrop && o.visible) { o.visible = false; hidden.push(o); } });
     const named = Object.assign({}, SCREEN_ANGLES, angles);
-    cs.forEach((c) => screenshot({ st, object, c, named, scheme: colourways[c.dataset.colourway], materials, light }));
+    cs.forEach((c) => screenshot({ st, object, c, named, variant: variants[c.dataset.variant], scheme: colourways[c.dataset.colourway], materials, light }));
     apply(now); st.scene.fog = fog; hidden.forEach((o) => { o.visible = true; });
     cam.position.copy(keep.cam); cam.quaternion.copy(keep.q);
     r.setPixelRatio(keep.ratio); r.toneMappingExposure = keep.exposure; r.setSize(st.width, st.height, false);
@@ -1979,7 +2003,7 @@ export function screens(st, object, { materials = {}, colourways = {}, light, an
   // changes, and again (with a soft fade) when a tab changes its angle or colourway.
   const ro = new ResizeObserver((es) => shoot(es.map((e) => e.target).filter((c) => c.clientWidth > 1 && Math.abs(c.clientWidth * Math.min(devicePixelRatio, 2) - c.width) > 2)));
   const mo = new MutationObserver((ms) => { const cs = [...new Set(ms.map((m) => m.target))]; cs.forEach((c) => { c.classList.remove("is-fresh"); void c.offsetWidth; c.classList.add("is-fresh"); }); shoot(cs); });
-  list.forEach((c) => { ro.observe(c); mo.observe(c, { attributes: true, attributeFilter: ["data-screen", "data-colourway"] }); if (c.hasAttribute("data-orbit")) orbit(c, shoot); });
+  list.forEach((c) => { ro.observe(c); mo.observe(c, { attributes: true, attributeFilter: ["data-screen", "data-colourway", "data-variant"] }); if (c.hasAttribute("data-orbit")) orbit(c, shoot); });
 }
 // data-orbit: drag a product screen to turn the real model, with a little glide after release.
 function orbit(c, shoot) {
@@ -1993,23 +2017,36 @@ function orbit(c, shoot) {
   const end = () => { if (!last) return; last = null; c.style.cursor = "grab"; requestAnimationFrame(glide); };
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
 }
-function screenshot({ st, object, c, named, scheme, materials, light }) {
+function screenshot({ st, object, c, named, variant, scheme, materials, light }) {
   const r = st.renderer, cam = st.camera, a = named[c.dataset.screen] || named["three-quarter"], ratio = Math.min(devicePixelRatio, c.turn ? 1.5 : 2);
   c.width = Math.round((c.clientWidth || 640) * ratio); c.height = Math.round((c.clientHeight || 400) * ratio);
   r.setPixelRatio(1); r.setSize(c.width, c.height, false); r.toneMappingExposure = 1;
   cam.aspect = c.width / c.height; cam.updateProjectionMatrix();
+  if (variant) variant(true);
   const t = c.turn || { x: 0, z: 0 };
   object.position.set(0, 0, 0); object.rotation.set(a.rot[0] + t.x, a.rot[1], a.rot[2] + t.z); object.scale.setScalar(1); object.updateMatrixWorld(true);
   // Frame the posed object's real bounds with a little air, whatever the canvas shape.
-  const box = new THREE.Box3().setFromObject(object), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+  const box = visibleBox(object), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2), aim = a.aim || [0, 0];
   const fit = (Math.max(size.x / 2 / (tan * cam.aspect), size.y / 2 / tan) * 1.14 + size.z / 2) * a.zoom, x = mid.x + (aim[0] * size.x) / 2, y = mid.y + (aim[1] * size.y) / 2;
   cam.position.set(x, y, mid.z + fit); cam.lookAt(x, y, mid.z); cam.updateMatrixWorld();
   if (light) light.relight(a.light);
   const undo = recolour(materials, scheme);
   r.render(st.scene, cam);
+  if (variant) variant(false);
   c.getContext("2d").drawImage(r.domElement, 0, 0, c.width, c.height);
   undo(); c.classList.add("is-live");
+}
+// Bounds of what is actually shown, so a variant that hides parts is framed tightly.
+function visibleBox(object) {
+  const box = new THREE.Box3(), part = new THREE.Box3();
+  if (!object.traverseVisible) return box.setFromObject(object);
+  object.traverseVisible((o) => {
+    if (!o.geometry) return;
+    if (o.isInstancedMesh) { o.computeBoundingBox(); part.copy(o.boundingBox); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); part.copy(o.geometry.boundingBox); }
+    box.union(part.applyMatrix4(o.matrixWorld));
+  });
+  return box;
 }
 function recolour(materials, scheme) {
   const was = [];
@@ -2381,7 +2418,7 @@ export function buildPlan(rawText) {
   return {
     ok: true,
     plan: {
-      request, title, subject, kind, register, stack, scrollTier, depthTier, interactive, explode, physics, portal, screens: screensOn, ribbons,
+      request, title, subject, kind, register, stack, scrollTier, depthTier, interactive, explode, physics, portal, screens: screensOn, ribbons, liquid: /\b(liquid|glass)[- ]?(glass )?(cursor|hover|pointer)\b|\bliquid glass\b/i.test(request),
       paletteId, paletteLabel: palette.label, darkFirst: Boolean(palette.darkFirst), tokens, fontsId, fonts: FONT_PAIRS[fontsId],
       accent: accentHex, sections, notes, continued: Boolean(prior),
     },
@@ -2396,6 +2433,8 @@ const BUILD_RULES = [
   'Place type deliberately: one shared left edge (or one centre line) per section, one clear hierarchy per block (the heading, then class "lede" for one sentence; the class is provided, do not restyle its size), text on the quiet side of any visual rather than over it, no centred body paragraphs, and no more than two type sizes competing in view. Never put a kicker or eyebrow label above a heading (the heading carries its own weight), and never number sections or items (01, 02) unless the order itself is information the reader needs.',
   'Layout and rhythm: group by meaning with proximity before adding containers; tight spacing inside a group, generous between groups, and more space above a heading than below it, all from --space-1 to --space-8. Body copy stays between 45 and 75 characters a line; display type never exceeds 6rem. Let structure follow the content: no rows of same-size cards of icon, heading and text, no big-number stat strips, no nested cards.',
   'Surface craft: emphasis comes from weight or size, never gradient text; never a coloured bar down one side of a box (use a full hairline border or a tint); every shadow has an offset and a soft blur (never a hard zero-blur block or a zero-offset coloured halo); glass and blur only as a specific effect, not decoration; monospace only for code, data or measurement; figures in tables, prices and specs use font-variant-numeric: tabular-nums.',
+  'Clarity: every visual must make its claim legible at a glance. If a drawing could be mistaken for something else (a grid of squares that reads as a chart, an abstract shape that reads as a logo), show the real object, a labelled close-up or nothing. At most four choices in a group and one primary action per screen. Nothing fixed or sticky may cover content except the site navigation: no floating call-to-action bars.',
+  'Type exactness: display lines at line-height 1.0 to 1.15 with letter-spacing no tighter than -0.04em; body copy at 1rem or more, line-height 1.5 to 1.7, letter-spacing 0 and 45 to 75 characters a line; uppercase labels tracked +0.04em to +0.14em and never longer than a few words; one scale step between adjacent roles at least (do not set 15, 16 and 17px side by side).',
   'Controls are real and finished: every clickable thing has hover, focus-visible, active and (where it applies) disabled states, names its action in plain words, and gives feedback within 100ms.',
   'Write the least code that does the job: no comments, no wrapper elements without a purpose, no utility classes, no unused rules.',
   'Root the section in one element with class "s-{id}" and start every CSS selector with ".s-{id}".',
@@ -2407,8 +2446,8 @@ const BUILD_RULES = [
 ];
 
 const FEEL_RULE = 'Scroll should feel different where the content changes. Put data-feel="heavy" on a cinematic or 3D stretch (weighty, slow inertia) and data-feel="quick" on lists and reference content (snappy); everything else glides. Put data-slide on this section\'s root to make it slide up over the previous section like a new page turning over it (give the root an opaque background; the page handles stacking and shading). data-reveal="mask" makes a heading rise out of a clipped line instead of fading in.';
-const INTERACTIVE_RULE = 'Interaction is the default, not an extra. Give this section one or two hover moments through data-hover on real elements, chosen to fit what they show: "trail" (the liquid-glass cursor drop swells inside it: only on the hero stage, because the glass lives on the landing screen alone), "reveal" (a decorative [data-hover-layer] child, such as a blueprint, schematic or alternate state, shows only under the cursor as a spotlight), "tilt" (the element leans toward the cursor: product tiles and panels), "magnet" (the element drifts toward the cursor: buttons and links that should feel alive), "lift" ([data-hover-show] children rise in on hover or focus: tiles that hold secondary detail). The page sets --mx and --my (cursor in px inside the element) and --px and --py (-1 to 1), adds the class is-hover and dispatches a "hover" event, so custom effects are a few lines of CSS or JS. Hover only adds: everything stays readable and reachable by touch and keyboard, and nothing essential lives only on hover. Never put data-reveal on an element that also has data-hover="tilt" or "magnet" (wrap it instead). The liquid-glass cursor drop is automatic on the landing screen (the first section, or an element marked data-liquid); do not build a cursor or a cursor label, and below the hero use reveal, tilt, magnet or lift instead of trail.';
-const ZOOM_DRAW_RULE = 'Scroll can expand, track, zoom and draw. data-expand on a large image, reel or panel opens it from a framed card to the full width as it reaches the middle of the screen. data-track on a section pins it while its [data-track-row] child (a horizontal flex row wider than the screen) slides sideways: use it for a timeline, a collection or chapters. data-zoom="0.85,1,0.85" on an image, panel or work sample scales it through those values as it crosses the screen (zoom in toward the middle of the viewport, then back out); use it on featured work. A small hand-drawn flourish or underline: put data-draw on its <svg>, with pathLength="1" on each stroke in drawing order; the strokes draw one after another as it scrolls past. Keep it a quiet background detail: no data-draw-camera, and none in the section right after a portal. The page itself adds a ribbon behind chosen sections, so do not draw a big line.';
+const INTERACTIVE_RULE = 'Interaction is the default, not an extra. Give this section one or two hover moments through data-hover on real elements, chosen to fit what they show: "trail" (the liquid-glass cursor drop swells inside it: only on the hero stage, because the glass lives on the landing screen alone), "reveal" (a decorative [data-hover-layer] child, such as a blueprint, schematic or alternate state, shows only under the cursor as a spotlight), "tilt" (the element leans toward the cursor: product tiles and panels), "magnet" (the element drifts toward the cursor: buttons and links that should feel alive), "lift" ([data-hover-show] children rise in on hover or focus: tiles that hold secondary detail). The page sets --mx and --my (cursor in px inside the element) and --px and --py (-1 to 1), adds the class is-hover and dispatches a "hover" event, so custom effects are a few lines of CSS or JS. Hover only adds: everything stays readable and reachable by touch and keyboard, and nothing essential lives only on hover. Never put data-reveal on an element that also has data-hover="tilt" or "magnet" (wrap it instead). Keep the system cursor: do not build a custom cursor or cursor label (the page adds a glass cursor only when the brief asks for one), and below the hero use reveal, tilt, magnet or lift instead of trail.';
+const ZOOM_DRAW_RULE = 'Scroll can reel, expand, track, zoom and draw. data-reel on a section makes a pinned product film: inside it a [data-reel-stage] holds one wrapper of two or more [data-reel-row] rows (each a flex row of large items wider than the screen); scrolling down snaps the stage from a framed card to the full screen, slides the first row left as if the camera moves right, drops to the next row and slides it the other way; the section gets --reel (0 to 1) so a heading or control can fade out partway. Use it for a collection, its variants and close-ups (for example products on their stands in one row, then close-ups of the same products in the next). data-expand on a large image, reel or panel opens it from a framed card to the full width as it reaches the middle of the screen. data-track on a section pins it while its [data-track-row] child (a horizontal flex row wider than the screen) slides sideways: use it for a timeline, a collection or chapters. data-zoom="0.85,1,0.85" on an image, panel or work sample scales it through those values as it crosses the screen (zoom in toward the middle of the viewport, then back out); use it on featured work. A small hand-drawn flourish or underline: put data-draw on its <svg>, with pathLength="1" on each stroke in drawing order; the strokes draw one after another as it scrolls past. Keep it a quiet background detail: no data-draw-camera, and none in the section right after a portal. The page itself adds a ribbon behind chosen sections, so do not draw a big line.';
 const HEAVY_RULE = 'This page has smooth scrolling. You may also add data-parallax="0.1" to "0.4" on decorative layers, and data-pin on one tall wrapper whose content should hold while the page scrolls. Do not import or initialise Lenis or GSAP; the page does.';
 const SCRUB_RULE = 'For a scroll-driven sequence (an object that turns, comes apart or changes as the visitor scrolls), put data-scrub on a tall wrapper (for example height: 400vh) whose child is position: sticky; top: 0; height: 100vh. The page sets the CSS variable --progress (0 to 1) on that wrapper as it scrolls past and dispatches a "scrub" event on it with event.detail set to the same number; read the starting value from el.style.getPropertyValue("--progress"). Map progress to state and never read scroll position yourself. Under prefers-reduced-motion no progress is sent, so give the wrapper its natural height there and show the finished state.';
  // Applies to any 3D object, not just the one this page was first built for.
@@ -2426,9 +2465,9 @@ const AFTER_PORTAL_RULE = 'The previous section opens onto this one as a portal.
 function explodeRule(required) {
   return `${required ? 'This page must include an exploded view. ' : ''}Exploded view: if the subject is a product or object made of parts, include a scroll chapter where it bursts apart and each part is shown on its own. Build every part as its own group with its own explosion vector (mostly along the view axis plus a lateral spread, larger for outer parts), stagger the parts so they burst in sequence rather than all at once (exploder), give each part a slow independent spin while apart so its hidden side shows, and finish the burst by 60% of its chapter so labels have time on screen. On load build the object one part at a time with explode(1 - follow().enter). Frame the exploded shot so the object fills at most 60% of the width, then label it with callouts(): the labels sit in columns OUTSIDE the silhouette and each leader line leaves its part from the outer edge, so no label or line ever covers the product. Show numbers only on narrow screens, with the names in a legend. The assembled object must look like the finished product (a closed case, no hardware showing through gaps); the inside appears only in the burst. DETAIL: every part must read as a designed object, never a bare primitive; a plain disc, ring or box means the part is unfinished. Give each part at least one real feature beyond its silhouette (bevelled edges, screw or rivet heads, knurling, serial or engraved text, inner steps, ribs, perforations, chips, connectors, a visible mechanism behind transparent parts), its own finish, and a clear edge highlight. Glass and other clear parts need a visible rim, bevel and reflection or they vanish against the background. Write the parts list first (name, material, three features each) and build every row of it.`;
 }
-const REALISM_RULE = 'Make the object look photographed, not modelled, and never leave it in a void: after building it call atmosphere(st, { top, bottom }) for a graded backdrop and haze in the page palette, ground(st, { at }) so it sits on a floor with real soft shadows and a contact shadow (at is the floor height below the object, up is "y" or "z" to match how your object stands), and post(st, { bloom, gain, lift, vignette, grain }) for bloom on true highlights only, a colour grade toward the palette, a vignette and fine grain. Then: bevel every hard edge (shape.extrude, shape.box), model the small parts that catch light (screws, raised markers, crowns, seams, printed or engraved text via texture.print), and vary finishes across parts. Physical material colours (steel, a blue dial, leather) may be literal; interface colours come from the tokens. Treat each scroll chapter as a shot with its own framing and lighting: relight between shots and mix continuous moves with hard cuts (cut: true). Keep under 500 draw calls (many() for repeats). Call ready() once built so the intro screen can leave, and run entrance motion from follow().enter.';
+const REALISM_RULE = 'Make the object look photographed, not modelled, and never leave it in a void: after building it call atmosphere(st, { top, bottom }) for a graded backdrop and haze in the page palette, ground(st, { at }) so it sits on a floor with real soft shadows and a contact shadow (at is the floor height below the object, up is "y" or "z" to match how your object stands), and post(st, { bloom, gain, vignette, grain }) for selective bloom on light sources only, a gentle grade, a vignette and fine grain (leave lift at 0: raised blacks read as a white haze over the colours). Then: bevel every hard edge (shape.extrude, shape.box), model the small parts that catch light (screws, raised markers, crowns, seams, printed or engraved text via texture.print), and vary finishes across parts. Physical material colours (steel, a blue dial, leather) may be literal; interface colours come from the tokens. Treat each scroll chapter as a shot with its own framing and lighting: relight between shots and mix continuous moves with hard cuts (cut: true). Keep under 500 draw calls (many() for repeats). Call ready() once built so the intro screen can leave, and run entrance motion from follow().enter.';
 const CSS3D_RULE = 'Depth comes from CSS 3D: perspective on a parent, transform-style: preserve-3d, and small rotateX/rotateY tilts that follow the pointer through a few lines of JS writing CSS variables. Keep it subtle and do nothing under prefers-reduced-motion.';
-const KIT_API = 'Build the scene with the scene kit, which already handles everything that does not change between products, so your code only describes the object and its story. stage(canvas) returns st (renderer, scene, camera; set st.draw = () => pose the scene and st.after = () => post-render work; st.request(), st.wide, st.width, st.height) or null under reduced motion or without WebGL; studio(st) returns { relight(angle, exposure) }; finish.polished() .brushed() .machined() .perlage() .knurled() .gilt() .blued() .paint(color) .plastic(color) .rubber() .lume() .jewel() .glass() .surface(texture.grid({ colors })) are all fadeable; texture.print((ctx, size) => ...) for printed or engraved detail; shape.polygon(sides, r) .rounded(w, h, r) .points([[x, y]]) .hole(shape, r) .slots(shape, [[x, y, w, h]], r) (rounded openings: switch plates, grilles, vents) .cut(shape, w, h, r) .extrude(shape, depth, bevel) (a bevel of 0.05 or more is a rounded fillet, smaller is a crisp chamfer: give outer shells a fillet of 0.08 to 0.14 so their edges read as machined, not cut; pass [faceMaterial, sideMaterial]) .disc(r, h) .box(w, h, d, radius) .cap(w, d, h, { taper, radius, dish }) (a sculpted keycap or button with a dished top, toward +z) .lathe([[r, y]]); mesh(geo, mat, x, y, z), group(...), many(geo, mat, n, place) with around(n, r, z); exploder([{ obj, to: [x, y, z], spin: [x, y, z] }]) returns explode(t); fade(materials, amount); callouts(st, parts, labelElements, lineGroups) returns update() for st.after: it puts the labels in columns outside the silhouette of the object and starts each leader line on the outer edge of its part, so nothing covers the product; atlas(labels, { color }) and decals(atlas, indices, place) print a different label on each instanced part (keycap legends: pass [primary, secondary] for two-line cells); texture.rainbow(span) with finish.glow(texture or colour) for LED and underglow strips, where span is the width of the object so one wide band of colour sweeps across it rather than thin repeating streaks (scroll it with map.offset.x; add a slightly larger copy with finish.glow(texture, { halo: true }) for soft light spill); physics(bodies [{ obj, r }], { bounds, gravity, bounce }).step(dt, pointer) returns energy, pointer(st) is the cursor in the scene, live(st, tick) runs frames only while tick returns energy above 0.02; shots([{ at, cut, pose(t) }], st) returns play(progress); follow(root, st) returns { progress, open, enter } kept live from the page; chapters(root) toggles is-active on [data-at="from,to"]; atmosphere(st, { top, bottom, near, far }) adds a graded backdrop dome and fog; ground(st, { at, up, opacity }) adds a shadow-catching floor and a contact shadow and turns shadows on; post(st, { bloom, threshold, glow, lift, gain, sat, vignette, grain }) renders through bloom (only true light sources bloom: finish.glow materials are raised by glow to clear the high threshold), a colour grade, a vignette and grain; screens(st, object, { materials, colourways, light }) renders a still of the object into every canvas[data-screen] on the page from a named angle and colourway, re-renders it when its data-screen or data-colourway changes (data-choose groups change those), takes angles: { name: { rot: [x, y, z], zoom, light } } to add or override views for objects that stand differently, and lets the visitor drag a canvas[data-orbit] to turn the model; ease.smooth .mix .out3 .clamp; ready(st) renders the first frame, adds is-live to the canvas and tells the intro the scene is ready (ready(null) on fallback). Do not re-implement any of these. Structure the scene code as small named functions of 30 lines or fewer (for example layout(), makeParts(), direct()), and pass one options object to any function that needs more than three inputs, so a reviewer can audit it quickly.';
+const KIT_API = 'Build the scene with the scene kit, which already handles everything that does not change between products, so your code only describes the object and its story. stage(canvas) returns st (renderer, scene, camera; set st.draw = () => pose the scene and st.after = () => post-render work; st.request(), st.wide, st.width, st.height) or null under reduced motion or without WebGL; studio(st) returns { relight(angle, exposure) }; finish.polished() .brushed() .machined() .perlage() .knurled() .gilt() .blued() .paint(color) .plastic(color) .rubber() .lume() .jewel() .glass() .surface(texture.grid({ colors })) are all fadeable; texture.print((ctx, size) => ...) for printed or engraved detail; shape.polygon(sides, r) .rounded(w, h, r) .points([[x, y]]) .hole(shape, r) .slots(shape, [[x, y, w, h]], r) (rounded openings: switch plates, grilles, vents) .cut(shape, w, h, r) .extrude(shape, depth, bevel) (a bevel of 0.05 or more is a rounded fillet, smaller is a crisp chamfer: give outer shells a fillet of 0.08 to 0.14 so their edges read as machined, not cut; pass [faceMaterial, sideMaterial]) .disc(r, h) .box(w, h, d, radius) .cap(w, d, h, { taper, radius, dish }) (a sculpted keycap or button with a dished top, toward +z) .lathe([[r, y]]); mesh(geo, mat, x, y, z), group(...), many(geo, mat, n, place) with around(n, r, z); exploder([{ obj, to: [x, y, z], spin: [x, y, z] }]) returns explode(t); fade(materials, amount); callouts(st, parts, labelElements, lineGroups) returns update() for st.after: it puts the labels in columns outside the silhouette of the object and starts each leader line on the outer edge of its part, so nothing covers the product; atlas(labels, { color }) and decals(atlas, indices, place) print a different label on each instanced part (keycap legends: pass [primary, secondary] for two-line cells); texture.rainbow(span) with finish.glow(texture or colour) for LED and underglow strips, where span is the width of the object so one wide band of colour sweeps across it rather than thin repeating streaks (scroll it with map.offset.x; add a slightly larger copy with finish.glow(texture, { halo: true }) for soft light spill); physics(bodies [{ obj, r }], { bounds, gravity, bounce }).step(dt, pointer) returns energy, pointer(st) is the cursor in the scene, live(st, tick) runs frames only while tick returns energy above 0.02; shots([{ at, cut, pose(t) }], st) returns play(progress); follow(root, st) returns { progress, open, enter } kept live from the page; chapters(root) toggles is-active on [data-at="from,to"]; atmosphere(st, { top, bottom, near, far }) adds a graded backdrop dome and fog; ground(st, { at, up, opacity }) adds a shadow-catching floor and a contact shadow and turns shadows on; post(st, { bloom, radius, gain, sat, vignette, grain }) renders through selective bloom (only finish.glow materials glow, in their own colour; metal and paint never haze), a colour grade, a vignette and grain; screens(st, object, { materials, colourways, light }) renders a still of the object into every canvas[data-screen] on the page from a named angle and colourway, re-renders it when its data-screen or data-colourway changes (data-choose groups change those), takes angles: { name: { rot: [x, y, z], zoom, light, aim: [x, y] } } to add or override views for objects that stand differently, and variants: { name: (on) => ... } that show or hide parts for a canvas marked data-variant="name" (for example a head-only watch without its bracelet), and lets the visitor drag a canvas[data-orbit] to turn the model; ease.smooth .mix .out3 .clamp; ready(st) renders the first frame, adds is-live to the canvas and tells the intro the scene is ready (ready(null) on fallback). Do not re-implement any of these. Structure the scene code as small named functions of 30 lines or fewer (for example layout(), makeParts(), direct()), and pass one options object to any function that needs more than three inputs, so a reviewer can audit it quickly.';
 const WEBGL_RULE_HTML = `This section owns the page's 3D scene. Put a <canvas data-scene> in it, plus a fallback inline SVG of the same object that stays visible until the canvas has is-live. The JS is an ES module: import { ... } from "druve/scene-kit" (and THREE from it or from "three"). ${KIT_API}`;
 const WEBGL_RULE_REACT = `This section owns the page's 3D scene. Render a <canvas data-scene> with a ref plus a static inline SVG of the object as fallback; build the scene in one useEffect with the scene kit (Next: import from '@/lib/scene-kit'; Vite: from '../lib/scene-kit.js') and dispose the renderer on cleanup. Next files start with 'use client'. ${KIT_API}`;
 
@@ -2754,6 +2793,11 @@ export function lintSection(plan, section, parsed) {
     const accent = stripAccentDeclarations(out.css);
     out.css = accent.css;
     if (accent.n) issues.push({ rule: 'accent-type', fixed: true, detail: `removed ${accent.n} size, offset or spacing declaration(s) from [data-accent]; the page aligns the accent face from measured font metrics` });
+    let tracked = 0;
+    out.css = out.css.replace(/letter-spacing\s*:\s*(-\d*\.?\d+)em/g, (m, v) => (parseFloat(v) < -0.04 ? (tracked++, 'letter-spacing: -0.04em') : m));
+    out.css = out.css.replace(/([^{}]*\b(?:p|li|\.lede|dd)\s*)\{([^}]*)\}/g, (m, sel, body) => (/letter-spacing\s*:\s*0?\.(?:0[5-9]|[1-9])\d*em/.test(body) && !/uppercase/.test(body) ? (tracked++, `${sel}{${body.replace(/\s*letter-spacing\s*:[^;]+;?/, '')}}`) : m));
+    if (tracked) issues.push({ rule: 'type', fixed: true, detail: `corrected ${tracked} letter-spacing value(s): display no tighter than -0.04em, body text untracked` });
+    if (/(^|})[^{}]*\{[^}]*position\s*:\s*fixed[^}]*\}/.test(out.css.replace(/[^{}]*(?:nav|menu)[^{}]*\{[^}]*\}/g, ''))) issues.push({ rule: 'clarity', fixed: false, detail: 'a fixed element outside the navigation covers content as the page scrolls; drop it or make it part of the flow' });
     const gradientText = (out.css.match(/(?:-webkit-)?background-clip\s*:\s*text\s*;?/g) ?? []).length;
     if (gradientText) {
       out.css = out.css.replace(/(?:-webkit-)?background-clip\s*:\s*text\s*;?/g, '').replace(/(?:-webkit-)?text-fill-color\s*:\s*transparent\s*;?/g, '');
@@ -3003,6 +3047,10 @@ const BASE_CSS = [
   '.split-a { opacity: 0; transition: opacity 0.9s var(--ease) calc(var(--i, 0) * 55ms + 120ms); }',
   '.is-split-in .split-w > span { translate: none; } .is-split-in .split-a { opacity: 1; }',
   '@media (prefers-reduced-motion: reduce) { .split-w > span { translate: none; transition: none; } .split-a { opacity: 1; transition: none; } .btn > span { transition: none; } .btn:hover > span { translate: none; } [data-slides] > * { scale: none; opacity: 1; } }',
+  // Reels: without the scroll engine (reduced motion) each row is a plain sideways scroller.
+  '[data-reel-row] { display: flex; gap: var(--space-5); overflow-x: auto; scroll-snap-type: x mandatory; }',
+  '[data-reel-row] > * { flex: none; scroll-snap-align: center; }',
+  '.is-reel [data-reel-stage] { height: 100vh; overflow: hidden; will-change: clip-path, scale; } .is-reel [data-reel-row] { height: 100vh; overflow: visible; align-items: center; will-change: transform; }',
   // A product screen that was just re-rendered settles in from a soft blur.
   'canvas[data-screen].is-fresh { animation: screen-in var(--dur-3) var(--ease); }',
   '@keyframes screen-in { from { opacity: 0.35; filter: blur(8px); scale: 0.985; } }',
@@ -3145,6 +3193,11 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
     '  document.querySelectorAll("[data-expand]").forEach(function (el) { gsap.fromTo(el, { clipPath: "inset(10% 14% round 28px)" }, { clipPath: "inset(0% 0% round 0px)", ease: "none", scrollTrigger: { trigger: el, start: "top 90%", end: "center 55%", scrub: true } }); });',
     // data-track: the section pins while its [data-track-row] slides sideways.
     '  document.querySelectorAll("[data-track]").forEach(function (el) { var row = el.querySelector("[data-track-row]"); if (!row) return; var far = function () { return Math.max(0, row.scrollWidth - el.clientWidth); }; gsap.to(row, { x: function () { return -far(); }, ease: "none", scrollTrigger: { trigger: el, start: "top top", end: function () { return "+=" + far(); }, pin: true, scrub: true, invalidateOnRefresh: true } }); });',
+    // data-reel: a pinned scroll sequence. The [data-reel-stage] snaps from a
+    // framed card to the full screen (a sudden zoom in), the first
+    // [data-reel-row] travels left as the camera moves right, the view drops to
+    // the next row, which travels the other way, and so on.
+    '  document.querySelectorAll("[data-reel]").forEach(function (el) { var rows = Array.prototype.slice.call(el.querySelectorAll("[data-reel-row]")), stage = el.querySelector("[data-reel-stage]") || el, wrap = rows[0] && rows[0].parentNode; if (!rows.length) return; el.classList.add("is-reel"); var far = function (r) { return Math.max(0, r.scrollWidth - window.innerWidth); }, total = function () { return rows.reduce(function (n, r) { return n + far(r); }, 0) + window.innerHeight * (rows.length + 0.4); }; rows.forEach(function (r, i) { if (i % 2) gsap.set(r, { x: function () { return -far(r); } }); }); var tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "top top", end: function () { return "+=" + total(); }, pin: true, scrub: 0.6, invalidateOnRefresh: true, onUpdate: function (self) { el.style.setProperty("--reel", self.progress.toFixed(3)); } } }); tl.fromTo(stage, { clipPath: "inset(14% 12% round 32px)", scale: 0.9 }, { clipPath: "inset(0% 0% round 0px)", scale: 1, duration: 0.25, ease: "power3.out" }); rows.forEach(function (r, i) { if (i) tl.to(wrap, { y: function () { return -window.innerHeight * i; }, duration: 0.45, ease: "power2.inOut" }); tl.to(r, { x: function () { return i % 2 ? 0 : -far(r); }, duration: function () { return Math.max(0.6, far(r) / window.innerWidth); } }); }); });',
     // data-zoom="0.85,1,0.85": scale through those values as the element crosses
     // the screen (featured-work images zooming in and out).
     '  document.querySelectorAll("[data-zoom]").forEach(function (el) { var v = el.getAttribute("data-zoom").split(",").map(parseFloat); if (v.length < 2 || v.some(isNaN)) return; var tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } }); tl.fromTo(el, { "--zoom": v[0] }, { "--zoom": v[1], ease: "none", duration: 1 }); for (var i = 2; i < v.length; i++) tl.to(el, { "--zoom": v[i], ease: "none", duration: 1 }); });',
@@ -3185,8 +3238,8 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
 // page beneath it, plus the data-hover effects (trail, reveal, tilt, magnet,
 // lift). It runs only for a fine pointer without reduced motion; elsewhere the
 // page shows everything statically.
-const HOVER_ENGINE = String.raw`function initHover() {
-  var unchoose = initUi(), none = function () { unchoose(); };
+const HOVER_ENGINE = String.raw`function initHover(opts) {
+  var unchoose = initUi(), none = function () { unchoose(); }, glass = !!(opts && opts.glass);
   if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return none;
   var doc = document, NS = "http://www.w3.org/2000/svg";
   var add = function (el, cls) { if (cls) el.setAttribute("class", cls); el.setAttribute("aria-hidden", "true"); doc.body.appendChild(el); return el; };
@@ -3196,7 +3249,9 @@ const HOVER_ENGINE = String.raw`function initHover() {
   // map (it magnifies the centre and bends hardest at the rim, like a bead of
   // glass), split per colour channel; CSS adds the gloss, rim and shadow. Over
   // something clickable it swells and blurs the background a little more.
+  // Only when the brief asked for a glass cursor; otherwise the system cursor stays.
   var defs = add(doc.createElementNS(NS, "svg"));
+  if (!glass) doc.body.removeChild(defs);
   defs.setAttribute("width", "0"); defs.setAttribute("height", "0"); defs.style.position = "absolute";
   defs.innerHTML = '<filter id="liquid-glass" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="' + lensMap() + '" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/><feGaussianBlur in="SourceGraphic" stdDeviation="0.004" result="soft"/><feDisplacementMap in="soft" in2="map" scale="0.3" xChannelSelector="R" yChannelSelector="G" result="dr"/><feDisplacementMap in="soft" in2="map" scale="0.34" xChannelSelector="R" yChannelSelector="G" result="dg"/><feDisplacementMap in="soft" in2="map" scale="0.38" xChannelSelector="R" yChannelSelector="G" result="db"/><feColorMatrix in="dr" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/><feColorMatrix in="dg" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/><feColorMatrix in="db" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="b"/><feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/></filter>';
   function lensMap() {
@@ -3211,12 +3266,12 @@ const HOVER_ENGINE = String.raw`function initHover() {
     return c.toDataURL ? c.toDataURL() : "";
   }
   var maps = defs.querySelectorAll ? defs.querySelectorAll("feDisplacementMap") : [], blur = defs.querySelector ? defs.querySelector("feGaussianBlur") : null;
-  var drop = add(doc.createElement("div"), "liquid-lens"), bead = add(doc.createElement("div"), "liquid-lens is-bead");
+  var drop = glass ? add(doc.createElement("div"), "liquid-lens") : doc.createElement("div"), bead = glass ? add(doc.createElement("div"), "liquid-lens is-bead") : doc.createElement("div");
   if (!(window.CSS && CSS.supports && CSS.supports("backdrop-filter", "url(#liquid-glass)"))) { drop.classList.add("is-frost"); bead.classList.add("is-frost"); }
 
   // The glass lives on the landing screen only: the element marked
   // data-liquid, else the first section. Elsewhere the cursor is the system one.
-  var zone = doc.querySelector && (doc.querySelector("[data-liquid]") || doc.querySelector("main > header, main > section, header, section")), live = false;
+  var zone = glass && doc.querySelector && (doc.querySelector("[data-liquid]") || doc.querySelector("main > header, main > section, header, section")), live = false;
   var mx = 0, my = 0, run = 0, size = 0, swell = 1, target = 1, cur = null, kind = "", busy = false;
   var a = { x: 0, y: 0, vx: 0, vy: 0 }, b = { x: 0, y: 0, vx: 0, vy: 0 };
   var spring = function (p, tx, ty, k, damp) { p.vx = (p.vx + (tx - p.x) * k) * damp; p.vy = (p.vy + (ty - p.y) * k) * damp; p.x += p.vx; p.y += p.vy; };
@@ -3260,14 +3315,13 @@ const HOVER_ENGINE = String.raw`function initHover() {
     if (t !== cur) { leave(); if (t) enter(t); }
     var click = !!(el && el.closest("a, button, summary, input, label, [data-hover], [role=tab], [role=radio]"));
     target = kind === "trail" ? 1.45 : click ? 1.3 : 1;
-    disperse(click);
-    if (!run) run = requestAnimationFrame(tick);
+    if (glass) { disperse(click); if (!run) run = requestAnimationFrame(tick); }
     if (!cur) return;
     var r = cur.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, px = (x / r.width) * 2 - 1, py = (y / r.height) * 2 - 1;
     cur.style.setProperty("--mx", x + "px"); cur.style.setProperty("--my", y + "px"); cur.style.setProperty("--px", px.toFixed(3)); cur.style.setProperty("--py", py.toFixed(3));
     if (kind === "magnet") cur.style.translate = (px * 10).toFixed(1) + "px " + (py * 8).toFixed(1) + "px";
   };
-  var out = function (e) { if (!e.relatedTarget) { leave(); live = false; target = 1; if (!run) run = requestAnimationFrame(tick); } };
+  var out = function (e) { if (!e.relatedTarget) { leave(); live = false; target = 1; if (glass && !run) run = requestAnimationFrame(tick); } };
   // Scrolling moves the page under a still pointer: leave the landing screen and the drop shrinks away.
   var scrolled = function () {
     if (!live || !zone || !doc.elementFromPoint) return;
@@ -3443,7 +3497,7 @@ function assembleHtml(plan, built) {
     body,
     `<button class="theme-toggle" type="button" aria-label="Switch light or dark theme" onclick="toggleTheme()">${TOGGLE_ICON}</button>`,
     heavy ? `<script src="${CDN.gsap}"></script>\n<script src="${CDN.scrollTrigger}"></script>\n<script src="${CDN.lenisJs}"></script>` : '',
-    `<script>\n${TOGGLE_FN}\n${motionFn(heavy, introTitleOf(plan), plan.ribbons ?? [])}\n${plan.interactive ? `${hoverFn()}\n` : ''}${heavy ? 'initMotion({ gsap: window.gsap, ScrollTrigger: window.ScrollTrigger, Lenis: window.Lenis });' : 'initMotion();'}${plan.interactive ? '\ninitHover();' : ''}\n</script>`,
+    `<script>\n${TOGGLE_FN}\n${motionFn(heavy, introTitleOf(plan), plan.ribbons ?? [])}\n${plan.interactive ? `${hoverFn()}\n` : ''}${heavy ? 'initMotion({ gsap: window.gsap, ScrollTrigger: window.ScrollTrigger, Lenis: window.Lenis });' : 'initMotion();'}${plan.interactive ? `\ninitHover({ glass: ${Boolean(plan.liquid)} });` : ''}\n</script>`,
     ...plainJs.map((js) => `<script>\n(function () {\n${js}\n})();\n</script>`),
     moduleJs.length ? `<script type="importmap">{ "imports": { "three": "${CDN.three}", "three/addons/": "${CDN.threeAddons}", "druve/scene-kit": "data:text/javascript,${encodeURIComponent(sceneKit())}" } }</script>\n<script type="module">\n${moduleJs.join('\n\n')}\n</script>` : '',
     '</body>',
@@ -3468,14 +3522,14 @@ function reactShared(plan, built, prefix) {
       ? [
         '    let cleanup = () => {};',
         '    let cancelled = false;',
-        plan.interactive ? '    const stopHover = initHover();' : '    const stopHover = () => {};',
+        plan.interactive ? `    const stopHover = initHover({ glass: ${Boolean(plan.liquid)} });` : '    const stopHover = () => {};',
         "    Promise.all([import('lenis'), import('gsap'), import('gsap/ScrollTrigger')]).then(([l, g, st]) => {",
         '      if (!cancelled) cleanup = initMotion({ Lenis: l.default, gsap: g.gsap, ScrollTrigger: st.ScrollTrigger });',
         '    });',
         '    return () => { cancelled = true; cleanup(); stopHover(); };',
       ].join('\n')
       : plan.interactive
-        ? '    const stopMotion = initMotion();\n    const stopHover = initHover();\n    return () => { stopMotion(); stopHover(); };'
+        ? `    const stopMotion = initMotion();\n    const stopHover = initHover({ glass: ${Boolean(plan.liquid)} });\n    return () => { stopMotion(); stopHover(); };`
         : '    return initMotion();',
     '  }, []);',
     '  return null;',
@@ -3644,7 +3698,7 @@ function decisionLines(plan) {
     ...(plan.scrollTier === 'heavy' && plan.depthTier === 'webgl' ? [`- **Exploded view:** ${plan.explode ? 'requested, so the scene must burst into labelled, individually detailed parts' : 'offered when the subject is made of parts'}`] : []),
     ...(plan.ribbons?.length ? [`- **Ribbon:** a thick, smooth line in the accent colour draws itself behind the type of ${plan.ribbons.map((c) => c.slice(2)).join(' and ')} as they scroll through`] : []),
     ...(plan.screens ? ['- **Product configurator:** the showcase renders the real 3D model, which the visitor drags to turn, with finish and view pickers and per-finish specs'] : []),
-    ...(plan.interactive ? ['- **Interaction:** liquid-glass cursor drop on the landing screen, plus hover moments (trail, reveal, tilt, magnet, lift); touch and keyboard see everything'] : []),
+    ...(plan.interactive ? [`- **Interaction:** ${plan.liquid ? 'a liquid-glass cursor drop on the landing screen, plus ' : ''}hover moments (reveal, tilt, magnet, lift), finished buttons, accordions and sliders; touch and keyboard see everything`] : []),
     `- **Sections:** ${plan.sections.map((s) => s.id).join(' → ')}`,
     ...plan.notes.map((n) => `- **Note:** ${n}`),
   ];

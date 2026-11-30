@@ -69,8 +69,6 @@
       </div>
     </div>
   </div>
-
-  <a class="s-hero__bar" href="#register">Place your interest</a>
 </header>
 =====CSS=====
 .s-hero__nav { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); background: linear-gradient(var(--bg), transparent); }
@@ -108,8 +106,6 @@
 .s-hero__link { display: inline-block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--accent); text-decoration: none; font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; }
 .s-hero__legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-1) var(--space-5); justify-content: start; font-size: var(--step--1); letter-spacing: 0.08em; color: var(--muted); }
 .s-hero__legend b { font-weight: 400; color: var(--ink); margin-right: var(--space-2); }
-.s-hero__bar { position: fixed; left: var(--space-4); right: 4.25rem; bottom: var(--space-4); z-index: 45; padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; font-size: var(--step--1); font-weight: 700; letter-spacing: 0.14em; white-space: nowrap; text-transform: uppercase; color: var(--accent-ink); background: var(--accent); border-radius: var(--radius-s); transition: filter var(--dur-1) var(--ease); }
-.s-hero__bar:hover { filter: brightness(1.08); }
 @media (min-width: 64rem) {
   .s-hero__nav { display: grid; grid-template-columns: repeat(2, 1fr) auto repeat(2, 1fr); gap: var(--space-5); }
   .s-hero__mark { grid-column: 3; grid-row: 1; padding-left: 0.3em; }
@@ -126,7 +122,6 @@
   .s-hero__fallback { inset: 0 6% 0 auto; margin: auto 0; height: 76%; }
   .s-hero__chapter { inset: 50% auto auto max(var(--space-6), calc((100vw - var(--container)) / 2)); width: 31rem; translate: 0 -50%; }
   .s-hero__chapter--low { inset: auto auto 6rem max(var(--space-6), calc((100vw - var(--container)) / 2)); translate: none; }
-  .s-hero__bar { left: 50%; right: auto; width: 20rem; padding-block: var(--space-2); translate: -50% 0; font-weight: 400; letter-spacing: 0.1em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .s-hero__spots, .s-hero__lines, .s-hero__canvas, .s-hero__cut { display: none; }
@@ -349,7 +344,7 @@ async function start(renderer) {
   const st = { renderer, scene, camera, width: canvas.clientWidth || 1, height: canvas.clientHeight || 1 };
   atmosphere(st, { top: 0x1a1d23, bottom: 0x040506, near: 40, far: 160 });
   ground(st, { at: -2.35, size: 30, opacity: 0.5, contact: 0.6 });
-  post(st, { bloom: 0.16, threshold: 5, gain: [1.03, 1.0, 0.96], lift: [0.008, 0.009, 0.016], vignette: 0.32, grain: 0.03 });
+  post(st, { bloom: 0.16, threshold: 5, gain: [1.03, 1.0, 0.96], vignette: 0.32, grain: 0.03 });
 
   let wide = false, visible = true, w = 1, h = 1;
   const size = () => {
@@ -444,7 +439,8 @@ async function start(renderer) {
   screens(st, watch, {
     materials: { dial, flange, satin },
     colourways: { midnight: { dial: 0x232c4a, flange: 0x070b1c }, glacier: { dial: 0xd6d0e6, flange: 0x6f6b8c, satin: 0xdadce3 } },
-    angles: { "three-quarter": { rot: [0.12, -0.55, 0], zoom: 1.02, light: 0.9 }, front: { rot: [0, 0, 0], zoom: 0.9, light: 0.5 }, side: { rot: [0.05, -1.25, 0], zoom: 0.9, light: 1.4 } },
+    angles: { "three-quarter": { rot: [0.12, -0.55, 0], zoom: 1.02, light: 0.9 }, front: { rot: [0, 0, 0], zoom: 0.9, light: 0.5 }, head: { rot: [0.08, -0.32, 0], zoom: 0.92, light: 0.7 }, "macro-case": { rot: [0.22, -0.9, 0.05], zoom: 0.42, light: 1.2, aim: [0, 0.04] }, "macro-dial": { rot: [0, -0.08, 0], zoom: 0.3, light: 0.5, aim: [0.1, 0.12] }, "macro-bracelet": { rot: [0.18, -0.4, 0], zoom: 0.42, light: 0.9, aim: [0.04, 0.46] }, side: { rot: [0.05, -1.25, 0], zoom: 0.9, light: 1.4 } },
+    variants: { head: (on) => bands.forEach((b) => { b.visible = !on; }) },
     light: { relight: (a) => { scene.environmentRotation.y = a * 3; key.position.set(Math.sin(a * 3) * 6, 5, Math.cos(a * 3) * 6); } },
   });
   canvas.classList.add("is-live");

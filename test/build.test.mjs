@@ -350,7 +350,7 @@ test('the liquid-glass drop refracts through a lens, stretches as it moves, sett
   assert.ok(p.interactive);
   const { scripts, html } = pageScripts(p);
   const script = scripts.find((s) => s.includes('function initHover'));
-  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits'].map((f) => script.match(new RegExp(`function ${f}\\((?:opts)?\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
   assert.match(html, /\.liquid-lens \{[^}]*backdrop-filter: url\(#liquid-glass\)/, 'the drop refracts the page through an SVG backdrop filter');
   assert.match(html, /\.liquid-lens \{[^}]*inset 2px 3px 6px rgba\(255,255,255/, 'with a glossy rim');
   assert.match(html, /\.liquid-lens::before \{[^}]*radial-gradient/, 'and a specular highlight');
@@ -370,7 +370,7 @@ test('the liquid-glass drop refracts through a lens, stretches as it moves, sett
       document: { body, documentElement: fakeEl(), querySelector: (sel) => (sel === '[data-liquid]' ? zone : null), createElement: make, createElementNS: () => fakeEl(), addEventListener: (t, fn) => { handlers[t] = fn; }, removeEventListener(t) { delete handlers[t]; } },
       CustomEvent: FakeEvent, requestAnimationFrame: (fn) => { frames.push(fn); return frames.length; }, cancelAnimationFrame() {},
     };
-    vm.runInNewContext(`${src}\nvar stop = initHover();`, ctx);
+    vm.runInNewContext(`${src}\nvar stop = initHover({ glass: true });`, ctx);
     const step = (n = 1) => { for (let i = 0; i < n; i++) { const fn = frames.shift(); if (fn) fn(); } };
     const parts = (cls) => body.children.filter((c) => (c.getAttribute('class') || '').split(' ')[0] === cls);
     return { ctx, handlers, body, frames, calls, step, part: (cls) => parts(cls)[0], parts };
@@ -622,8 +622,9 @@ test('interaction is the default for landing pages, optional elsewhere, and can 
   assert.doesNotMatch(B.buildSectionPrompt(off, off.sections[0]), /Interaction is the default/);
   assert.doesNotMatch(pageScripts(off).html, /initHover/);
   const html = pageScripts(landing).html;
-  assert.match(html, /function initHover\(\)/);
-  assert.match(html, /\ninitHover\(\);/);
+  assert.match(html, /function initHover\(opts\)/);
+  assert.match(html, /\ninitHover\(\{ glass: false \}\);/, 'the glass cursor is opt-in');
+  assert.match(pageScripts(plan('a landing page for a bakery with a liquid glass cursor')).html, /\ninitHover\(\{ glass: true \}\);/, 'and on when the brief asks for it');
   assert.match(html, /\.liquid-lens \{/);
   assert.match(html, /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)/, 'hover-only hiding is gated, so touch visitors see everything');
 });
@@ -743,6 +744,10 @@ test('type pairing follows the rule: geometric caps with a casual hand, serifs w
   assert.doesNotMatch(slop.section.html, /kicker/, 'kickers are removed');
   assert.doesNotMatch(slop.section.css, /background-clip/, 'gradient text is removed');
   assert.equal(slop.issues.filter((i) => i.rule === 'slop' && !i.fixed).length, 2, 'side stripes and hard shadows are flagged');
+  const typed = B.lintSection(p, p.sections[0], { html: '<section class="s-hero"><h1>Hi</h1><p>x</p></section>', css: '.s-hero h1 { letter-spacing: -0.08em; } .s-hero p { letter-spacing: 0.08em; color: var(--muted); } .s-hero__bar { position: fixed; bottom: 0; } .s-hero__nav { position: fixed; top: 0; }', js: '' });
+  assert.match(typed.section.css, /h1 \{ letter-spacing: -0\.04em; \}/, 'display tracking is clamped');
+  assert.doesNotMatch(typed.section.css, /p \{[^}]*letter-spacing/, 'body text is untracked');
+  assert.ok(typed.issues.some((i) => i.rule === 'clarity'), 'a floating bar is flagged, the nav is not');
   const out = B.lintSection(p, p.sections[0], { html: '<section class="s-hero"></section>', css: '.s-hero [data-accent="note"] { rotate: 0deg; scale: 2; color: var(--ink); }', js: '' });
   assert.doesNotMatch(out.section.css, /rotate|scale/, 'sections cannot undo the tilt or size of a note');
 });

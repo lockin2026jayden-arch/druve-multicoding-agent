@@ -100,6 +100,29 @@ out, with one model call per section.
     leaks in. A scene that skips it is flagged. The Keyform showcase is now one large screen and
     two smaller ones, captioned with the finish name and one spec line, with no kicker or numbering.
   - `examples/ninefold-atelier/` was removed at your request.
+- Round 7: "Bloom is too bright with a white tint; the glass cursor looks unnatural; 'Finished
+  twice' reads as a graph; add a head-only option; remove the interest bar; a sudden zoom-in
+  product film like Agrumea":
+  - The white tint was two things: the grade's lift raised every black, and glow materials were
+    multiplied six-fold to clear a bloom threshold, which turned them white. Bloom is now
+    selective: a second pass renders only glow materials (everything else black), so lights glow
+    in their own colour and metal and paint never haze. Lift defaults to 0.
+  - The glass cursor is opt-in (only when the brief asks for a glass or liquid cursor).
+  - New `data-reel`: a pinned product film. The stage snaps from a framed card to full screen,
+    the first row slides left as the camera moves right, the view drops to the next row, which
+    slides the other way; `--reel` lets a heading fade out. Oktav's colourways are now a reel:
+    three watches on their bracelets, then three head-only close-ups, with an "On the bracelet /
+    Watch head only" toggle.
+  - `screens()` gained `variants` (show or hide parts per canvas, here the bracelet) and frames
+    only visible parts.
+  - "Finished twice" now shows three macro renders of the real watch (brushed case flank beside
+    the polished bevel, the stamped dial, the bracelet links), each labelled with what was done
+    by machine and by hand, instead of a CSS grid that read as a chart.
+  - Typeset, layout and critique guidance became rules and checks: a clarity rule (every visual
+    states its claim at a glance; at most four choices per group; no floating bars over
+    content), exact type ranges, display tracking clamped at -0.04em, tracking stripped from body
+    text, and a flag for fixed elements outside the navigation. Oktav's "Place your interest"
+    bar is gone.
 - Round 6: "Study nine reference sites; the line and mirror feel forced; more realism and finished
   UI; the agent should be general, not product-only". See
   [../research/reference-study-9-sites.md](../research/reference-study-9-sites.md).

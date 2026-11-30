@@ -78,7 +78,7 @@ function build(st) {
   st.scene.add(board);
   atmosphere(st, { top: 0x1b1f27, bottom: 0x050608, near: 80, far: 300 });
   ground(st, { at: -5.4, size: 70, opacity: 0.55 });
-  post(st, { bloom: 0.4, threshold: 3, gain: [1.03, 1, 0.97], lift: [0.008, 0.01, 0.018], vignette: 0.34, grain: 0.035 });
+  post(st, { bloom: 0.85, radius: 0.55, gain: [1.02, 1, 0.98], vignette: 0.28, grain: 0.025 });
   screens(st, board, { materials: mats, light, colourways: {
     light: { dark: 0x2c4660, pale: 0xdfe6ec, body: 0xc4ccd4, trim: 0xe3e8ec },
     accent: { dark: 0x2a1d19, pale: 0xd8643a, body: 0x17110f, trim: 0x3a2a24 },
