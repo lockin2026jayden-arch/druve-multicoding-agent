@@ -3035,6 +3035,8 @@ const BASE_CSS = [
   '@media (prefers-reduced-motion: reduce) { .s-intro { display: none; } }',
   '@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }',
 ].join('\n');
+// The mirror portal's glint ring ships only on pages that use the mirror.
+const baseCss = (plan) => (plan.portal === 'mirror' ? BASE_CSS : BASE_CSS.split('\n').filter((l) => !l.startsWith('.portal-ring')).join('\n'));
 
 const APP_LAYOUT_CSS = '.app-layout { display: grid; gap: var(--space-5); padding: var(--space-5); min-height: 100vh; } @media (min-width: 64rem) { .app-layout { grid-template-columns: 16rem minmax(0, 1fr) 22rem; align-items: start; } }';
 
@@ -3418,7 +3420,7 @@ function fontLink(fonts) {
 
 function assembleHtml(plan, built) {
   const heavy = plan.scrollTier === 'heavy';
-  const css = [tokenCss(plan), BASE_CSS, plan.kind === 'app' ? APP_LAYOUT_CSS : '', ...built.map((b) => b.section.css)].filter(Boolean).join('\n\n');
+  const css = [tokenCss(plan), baseCss(plan), plan.kind === 'app' ? APP_LAYOUT_CSS : '', ...built.map((b) => b.section.css)].filter(Boolean).join('\n\n');
   const markup = built.map((b) => b.section.html).join('\n\n');
   const body = plan.kind === 'app' ? `<div class="app-layout">\n${markup}\n</div>` : `<main>\n${markup}\n</main>`;
   const plainJs = built.filter((b) => !b.def.threeD && b.section.js).map((b) => b.section.js);
@@ -3495,7 +3497,7 @@ function reactShared(plan, built, prefix) {
     '  );',
     '}',
   ].filter((l) => l !== '').join('\n');
-  const css = [tokenCss(plan), BASE_CSS, plan.kind === 'app' ? APP_LAYOUT_CSS : '', ...built.map((b) => b.section.css)].filter(Boolean).join('\n\n');
+  const css = [tokenCss(plan), baseCss(plan), plan.kind === 'app' ? APP_LAYOUT_CSS : '', ...built.map((b) => b.section.css)].filter(Boolean).join('\n\n');
   const files = built.map((b) => ({ path: `${prefix}components/${b.def.name}.jsx`, lang: 'jsx', content: b.section.jsx }));
   files.push({ path: `${prefix}components/MotionRoot.jsx`, lang: 'jsx', content: motion });
   if (plan.depthTier === 'webgl') files.push({ path: `${prefix}lib/scene-kit.js`, lang: 'js', content: sceneKit() });

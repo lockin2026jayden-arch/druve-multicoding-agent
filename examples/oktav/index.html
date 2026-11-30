@@ -99,7 +99,6 @@ canvas[data-screen].is-fresh { animation: screen-in var(--dur-3) var(--ease); }
 .ribbon-body { stroke: var(--accent); stroke-width: clamp(18px, 2.4vw, 34px); }
 .ribbon-shine { stroke: color-mix(in srgb, #fff 55%, var(--accent)); stroke-width: clamp(3px, 0.4vw, 6px); opacity: 0.55; translate: 0 -0.35%; }
 [data-portal="frame"] > [data-stage] { will-change: clip-path, scale; transform-origin: 50% 50%; }
-.portal-ring { position: fixed; left: 50%; top: 50%; z-index: 5; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, #fff 80%, var(--accent)), 0 0 28px 6px color-mix(in srgb, var(--accent) 55%, transparent); opacity: 0; will-change: transform, opacity; }
 [data-portal="wipe-x"] > [data-stage] { translate: calc(var(--open, 0) * -100%) 0; }
 [data-portal="wipe-y"] > [data-stage] { translate: 0 calc(var(--open, 0) * -100%); }
 [data-slide] { position: relative; background: var(--bg); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: 0 -1px 0 var(--line), 0 -1.5rem 3rem rgb(0 0 0 / 0.28); }
