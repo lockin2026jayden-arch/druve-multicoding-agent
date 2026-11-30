@@ -2,8 +2,8 @@
 
 ## 1. Owner's standing rules
 
-- "Do not build, change, or alter anything in the current watch website." `examples/oktav/` and
-  `examples/ninefold-atelier/` are frozen references.
+- "Do not build, change, or alter anything in the current watch website." `examples/oktav/` is a
+  frozen reference.
 - "Do not forget your objective is to optimize the agent for Druve, not to build a good website
   right now." Feedback on any example becomes an agent change.
 - The agent is a pure Druve agent (text in, text out), run on the buyer's own API key. Keep

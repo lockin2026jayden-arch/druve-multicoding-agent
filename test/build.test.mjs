@@ -262,6 +262,13 @@ const pageScripts = (plan) => {
   return { html, scripts: [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]) };
 };
 
+const city = () => plan('a cinematic 3D landing page for a compact city planner');
+function pageKit() {
+  const p = plan('a cinematic 3D landing page for a camera brand');
+  const html = B.assemble(p, p.sections.map((def) => ({ def, section: { html: `<section class="s-${def.id}"></section>`, css: '', js: def.threeD ? 'import { ready } from "druve/scene-kit"; ready(null);' : '' } })))[0].content;
+  return html.match(/"druve\/scene-kit": "data:text\/javascript,([^"]+)"/)[1];
+}
+
 test('data-scrub publishes scroll progress to section code, only on heavy pages', () => {
   const heavy = plan('a cinematic landing page for a watch brand');
   const hero = heavy.sections.find((s) => s.id === 'hero');
@@ -269,7 +276,7 @@ test('data-scrub publishes scroll progress to section code, only on heavy pages'
   assert.match(B.buildSectionPrompt(heavy, hero), /data-feel="heavy"/);
   assert.match(B.buildSectionPrompt(heavy, hero), /data-slide/);
   const native = plan('a landing page for a bakery called Crumb');
-  assert.doesNotMatch(B.buildSectionPrompt(native, native.sections[0]), /data-scrub|data-feel|data-slide/);
+  assert.doesNotMatch(B.buildSectionPrompt(native, native.sections[0]), /data-scrub|data-feel|data-slide(?![rs])/);
 
   const motion = pageScripts(heavy).scripts.find((s) => s.includes('function initMotion'));
   const triggers = [];
@@ -338,59 +345,164 @@ test('a portal opens the screen onto the next section and hands the scroll over 
   assert.deepEqual(root.events.filter((e) => e.type === 'portal').map((e) => e.detail), [0, 0, 0.5, 1, 0], 'the scene hears every opening value, starting with the initial one');
 });
 
-test('hover effects drive CSS variables and classes, and do nothing on touch or reduced motion', () => {
+test('the liquid-glass drop refracts through a lens, stretches as it moves, settles round and sleeps, on the landing screen only', () => {
   const p = plan('a landing page for a bakery called Crumb');
   assert.ok(p.interactive);
-  const { scripts } = pageScripts(p);
-  const src = scripts.find((s) => s.includes('function initHover')).match(/function initHover\(\) \{[\s\S]*?\n\}/)[0];
+  const { scripts, html } = pageScripts(p);
+  const script = scripts.find((s) => s.includes('function initHover'));
+  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  assert.match(html, /\.liquid-lens \{[^}]*backdrop-filter: url\(#liquid-glass\)/, 'the drop refracts the page through an SVG backdrop filter');
+  assert.match(html, /\.liquid-lens \{[^}]*inset 2px 3px 6px rgba\(255,255,255/, 'with a glossy rim');
+  assert.match(html, /\.liquid-lens::before \{[^}]*radial-gradient/, 'and a specular highlight');
+  assert.match(html, /\.liquid-lens\.is-frost \{[^}]*blur\(6px\)/, 'frosted glass where SVG backdrop filters are unsupported');
+  assert.match(src, /feImage href=/, 'the refraction comes from a lens map, not noise');
+  assert.doesNotMatch(src + html, /cursor-marquee|data-cursor-icon/, 'no play-button label cursor');
+  assert.match(html, /\[data-zoom\] \{ scale: var\(--zoom, 1\); \}/, 'scroll zoom uses the scale property, so it composes with tilt');
 
-  const world = (media) => {
-    const handlers = {};
-    const body = fakeEl();
+  const world = (media, { svgBackdrop = true } = {}) => {
+    const handlers = {}, frames = [], calls = [];
+    const body = fakeEl(), zone = fakeEl();
+    zone.contains = (el) => el.outside !== true;
+    const make = () => { const el = fakeEl(); el.getContext = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => (calls.push(k), { addColorStop() {} })), set: (t, k, v) => ((t[k] = v), true) }); return el; };
+    const win = { matchMedia: (q) => ({ matches: media(q) }), devicePixelRatio: 2, innerWidth: 1440, innerHeight: 900, addEventListener(type, fn) { if (type === 'scroll') win.scroll = fn; }, removeEventListener() {}, CSS: { supports: () => svgBackdrop } };
     const ctx = {
-      window: { matchMedia: (q) => ({ matches: media(q) }) },
-      document: { body, documentElement: fakeEl(), createElement: () => fakeEl(), addEventListener: (t, fn) => { handlers[t] = fn; }, removeEventListener(t) { delete handlers[t]; } },
-      CustomEvent: FakeEvent, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+      window: win, CSS: win.CSS,
+      document: { body, documentElement: fakeEl(), querySelector: (sel) => (sel === '[data-liquid]' ? zone : null), createElement: make, createElementNS: () => fakeEl(), addEventListener: (t, fn) => { handlers[t] = fn; }, removeEventListener(t) { delete handlers[t]; } },
+      CustomEvent: FakeEvent, requestAnimationFrame: (fn) => { frames.push(fn); return frames.length; }, cancelAnimationFrame() {},
     };
     vm.runInNewContext(`${src}\nvar stop = initHover();`, ctx);
-    return { ctx, handlers, body };
+    const step = (n = 1) => { for (let i = 0; i < n; i++) { const fn = frames.shift(); if (fn) fn(); } };
+    const parts = (cls) => body.children.filter((c) => (c.getAttribute('class') || '').split(' ')[0] === cls);
+    return { ctx, handlers, body, frames, calls, step, part: (cls) => parts(cls)[0], parts };
   };
+  const fine = (q) => q.includes('hover: hover') || q.includes('pointer: fine');
+  const stretch = (el) => { const m = el.style.transform.match(/scale\(([\d.]+),([\d.]+)\)/); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
 
   const touch = world((q) => !q.includes('hover: hover'));
   assert.deepEqual(Object.keys(touch.handlers), [], 'a touch device gets no listeners');
-  assert.equal(touch.body.children.length, 0, 'and no cursor ring');
-  const still = world((q) => q.includes('reduce'));
-  assert.deepEqual(Object.keys(still.handlers), [], 'reduced motion gets no listeners');
+  assert.equal(touch.body.children.length, 0, 'and nothing on the page');
+  assert.deepEqual(Object.keys(world((q) => q.includes('reduce')).handlers), [], 'reduced motion gets nothing');
 
-  const { handlers, body, ctx } = world((q) => q.includes('hover: hover') || q.includes('pointer: fine'));
-  assert.equal(body.children[0].className, 'cursor-ring', 'a fine pointer gets the ring');
-  const tilt = fakeEl({ 'data-hover': 'tilt' });
-  const magnet = fakeEl({ 'data-hover': 'magnet' });
-  const trail = fakeEl({ 'data-hover': 'trail' });
-  const other = fakeEl();
-  const move = (target, x = 150, y = 75, t = 100) => handlers.pointermove({ clientX: x, clientY: y, timeStamp: t, target });
+  const w = world(fine);
+  const [drop, bead] = w.parts('liquid-lens');
+  assert.ok(drop && bead && bead.getAttribute('class').includes('is-bead'), 'a fine pointer gets a drop and a trailing bead');
+  assert.ok(!drop.classes.has('is-frost'));
+  assert.ok(world(fine, { svgBackdrop: false }).part('liquid-lens').classes.has('is-frost'), 'frosted fallback without SVG backdrop filters');
 
+  const plainEl = fakeEl();
+  const sweep = (wd, target, n = 16, x0 = 300) => { for (let i = 0; i < n; i++) { wd.handlers.pointermove({ clientX: x0 + i * 30, clientY: 450, target }); wd.step(); } };
+  sweep(w, plainEl);
+  assert.equal(drop.style.visibility, 'visible');
+  const [along, across] = stretch(drop);
+  assert.ok(along > across * 1.15, `moving, the drop stretches along its path (${along} by ${across})`);
+  assert.ok(Math.abs(stretch(bead)[0]) > 0.05, 'and the bead trails behind it');
+  w.step(400);
+  const [sx, sy] = stretch(drop);
+  assert.ok(Math.abs(sx - sy) < 0.01 && sx > 0.9, `at rest it settles into a round drop (${sx} by ${sy})`);
+  assert.ok(stretch(bead)[0] < 0.05, 'the bead merges back in');
+  assert.equal(w.frames.length, 0, 'and the loop sleeps until the next move');
+
+  const off = world(fine), below = fakeEl();
+  below.outside = true;
+  sweep(off, below);
+  assert.notEqual(off.part('liquid-lens').style.visibility, 'visible', 'outside the landing screen there is no glass');
+  sweep(off, plainEl, 4);
+  sweep(off, below, 4);
+  off.step(400);
+  assert.equal(off.part('liquid-lens').style.visibility, 'hidden', 'leaving the landing screen shrinks it away');
+
+  const sc = world(fine), gone = fakeEl();
+  gone.outside = true;
+  sweep(sc, plainEl); sc.step(400);
+  sc.ctx.document.elementFromPoint = () => gone;
+  sc.ctx.window.scroll();
+  sc.step(400);
+  assert.equal(sc.part('liquid-lens').style.visibility, 'hidden', 'scrolling the landing screen away under a still pointer shrinks it too');
+
+  const t = world(fine), link = fakeEl();
+  link.closest = (sel) => (sel.includes('a,') ? link : null);
+  sweep(t, link); t.step(400);
+  sweep(w, plainEl); w.step(400);
+  assert.ok(stretch(t.part('liquid-lens'))[0] > stretch(drop)[0] * 1.2, 'over something clickable the drop swells');
+
+  const tilt = fakeEl({ 'data-hover': 'tilt' }), magnet = fakeEl({ 'data-hover': 'magnet' });
+  const move = (target, x = 150, y = 75) => w.handlers.pointermove({ clientX: x, clientY: y, target });
   move(tilt);
   assert.ok(tilt.classes.has('is-hover'));
   assert.equal(tilt.style.props['--px'], '-0.500');
   assert.equal(tilt.style.props['--py'], '-0.500');
-  assert.equal(tilt.style.props['--mx'], '50px');
   move(magnet, 250, 125);
   assert.ok(!tilt.classes.has('is-hover'), 'leaving an element clears it');
   assert.equal(tilt.style.props['--px'], undefined);
   assert.deepEqual(tilt.events.map((e) => e.detail), [true, false]);
-  assert.equal(magnet.style.translate, '5.0px 4.0px', 'a magnet leans toward the pointer through the translate property');
-  move(trail, 150, 75, 200);
-  move(trail, 160, 80, 240);
-  const layer = trail.children.find((c) => c.className === 'hover-trail');
-  assert.ok(layer, 'a trail layer is created on first hover');
-  assert.equal(layer.children.length, 2, 'dots are spawned, throttled by time');
-  move(trail, 170, 85, 245);
-  assert.equal(layer.children.length, 2, 'a move within 30ms adds nothing');
-  move(other);
-  assert.ok(!trail.classes.has('is-hover'));
-  ctx.stop();
-  assert.equal(body.children.length, 0, 'cleanup removes the ring');
+  assert.equal(magnet.style.translate, '5.0px 4.0px', 'a magnet leans toward the pointer');
+  w.ctx.stop();
+  assert.equal(w.body.children.length, 0, 'cleanup removes everything it added');
+});
+
+test('data-choose is a real radio group: it writes attributes onto its targets and shows the matching panel', () => {
+  const script = pageScripts(plan('a landing page for a bakery called Crumb')).scripts.find((s) => s.includes('function initUi'));
+  const src = ['initUi', 'initAccordions', 'initSliders', 'initSplits'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  const opt = (v) => { const el = fakeEl({ 'data-value': v }); el.focus = () => { focused = el; }; el.closest = (sel) => (sel === '[data-value]' ? el : null); return el; };
+  let focused = null;
+  const opts = ['', 'light', 'accent'].map(opt);
+  const handlers = {};
+  const group = fakeEl({ 'data-choose': 'colourway', 'data-for': 'canvas[data-screen]' });
+  group.querySelectorAll = () => opts;
+  group.addEventListener = (type, fn) => { handlers[type] = fn; };
+  group.closest = () => section;
+  const panels = ['colourway:', 'colourway:light', 'colourway:accent'].map((w) => fakeEl({ 'data-when': w }));
+  const section = { querySelectorAll: () => panels };
+  const screens = [fakeEl({ 'data-screen': 'top' }), fakeEl({ 'data-screen': 'detail' })];
+  const doc = { activeElement: null, querySelectorAll: (sel) => (sel === '[data-choose]' ? [group] : sel === 'canvas[data-screen]' ? screens : []) };
+  const ctx = { document: doc, CustomEvent: FakeEvent };
+  vm.runInNewContext(`${src}\nvar stop = initUi();`, ctx);
+  assert.equal(group.attrs.role, 'radiogroup');
+  assert.deepEqual(opts.map((o) => o.attrs['aria-checked']), ['true', 'false', 'false'], 'the first option starts chosen');
+  assert.deepEqual(opts.map((o) => o.tabIndex), [0, -1, -1], 'roving focus');
+  assert.deepEqual(panels.map((x) => x.hidden), [false, true, true]);
+  handlers.click({ target: opts[1] });
+  assert.deepEqual(screens.map((c) => c.attrs['data-colourway']), ['light', 'light'], 'a click writes the value onto every target');
+  assert.deepEqual(panels.map((x) => x.hidden), [true, false, true], 'and shows only the matching panel');
+  doc.activeElement = opts[1];
+  let prevented = false;
+  handlers.keydown({ key: 'ArrowRight', preventDefault: () => { prevented = true; } });
+  assert.ok(prevented && focused === opts[2], 'arrow keys move the choice and the focus');
+  assert.equal(screens[0].attrs['data-colourway'], 'accent');
+  assert.equal(group.events.at(-1).detail.value, 'accent', 'and announce it with a "choose" event');
+});
+
+test('accordions open and close with an animated height, and buttons roll their label', () => {
+  const { scripts, html } = pageScripts(plan('a landing page for a bakery called Crumb'));
+  const src = scripts.find((s) => s.includes('function initAccordions')).match(/function initAccordions\(\) \{[\s\S]*?\n\}/)[0];
+  const anims = [];
+  const body = { scrollHeight: 120, animate: (frames) => { const a = { frames, cancel() {} }; anims.push(a); return a; } };
+  let click = null;
+  const sum = { nextElementSibling: body, addEventListener: (t, fn) => { click = fn; }, removeEventListener() {} };
+  const d = fakeEl(); d.open = false; d.querySelector = () => sum;
+  vm.runInNewContext(`${src}\nvar stop = initAccordions();`, { document: { querySelectorAll: () => [d] } });
+  click({ preventDefault() {} });
+  assert.ok(d.open && d.classes.has('is-open'), 'a click opens it at once');
+  assert.equal(JSON.stringify(anims[0].frames.height), '["0px","120px"]', 'and grows the answer from nothing to its height');
+  click({ preventDefault() {} });
+  assert.equal(JSON.stringify(anims[1].frames.height), '["120px","0px"]', 'a second click shrinks it');
+  assert.ok(d.open, 'and keeps it open until the animation ends');
+  anims[1].onfinish();
+  assert.ok(!d.open);
+  assert.match(html, /\.btn > span \{[^}]*text-shadow: 0 2\.4em currentColor/, 'a button label rolls up to a fresh copy');
+  assert.match(html, /\.btn:active \{ scale: 0\.96; \}/, 'and presses in');
+  assert.match(html, /\[data-slides\] > \* \{[^}]*scale: calc\(1 - var\(--d, 0\) \* 0\.08\)/, 'slides ease down as they leave the centre');
+});
+
+test('a trail below the landing screen becomes a tilt, because the glass only runs on the landing screen', () => {
+  const p = plan('a landing page for a bakery called Crumb');
+  const landing = p.sections.find((d) => d.id !== 'intro'), later = p.sections.filter((d) => d.id !== 'intro')[1];
+  const html = '<section><div data-hover="trail">x</div></section>';
+  const below = B.lintSection(p, later, { html, css: '', js: '' });
+  assert.match(below.section.html, /data-hover="tilt"/);
+  assert.ok(below.issues.some((i) => i.rule === 'hover-landing'));
+  const hero = B.lintSection(p, landing, { html, css: '', js: '' });
+  assert.match(hero.section.html, /data-hover="trail"/, 'the landing screen keeps its trail');
 });
 
 test('the build lint strips what makes mixed type sit badly, and flags what it cannot fix', () => {
@@ -430,7 +542,7 @@ test('a 3D section is checked for unfinished parts, a missing ready signal and a
   assert.ok(bare.issues.some((i) => /only from plain primitives/.test(i.detail)));
   assert.ok(bare.issues.some((i) => /no textures/.test(i.detail)));
   assert.ok(rules.includes('scene-ready'));
-  assert.ok(bare.issues.some((i) => i.rule === 'portal' && /data-portal="doors-x"/.test(i.detail)));
+  assert.ok(bare.issues.some((i) => i.rule === 'portal' && /data-portal="frame"/.test(i.detail)));
 
   const wired = B.lintSection(p, scene, {
     html: '<section class="s-hero" data-portal="doors-x"><div data-stage></div></section>', css: '',
@@ -455,7 +567,7 @@ test('accent faces are sized from measured metrics so they sit on the heading na
   }
   const wide = plan('a cinematic landing page for a watch brand');
   const html = pageScripts(wide).html;
-  assert.match(html, /--accent-scale: 1\.65;/);
+  assert.match(html, /--accent-scale: 0\.8;/, 'the watch pair is Syncopate with a casual hand, at its floor size');
   assert.match(html, /--display-case: uppercase;/, 'a wide display face is set in capitals with open tracking');
   assert.match(html, /--step-5: clamp\(2\.2rem/, 'and its largest sizes are brought down');
   const narrow = pageScripts(plan('a landing page for a bakery called Crumb')).html;
@@ -465,18 +577,15 @@ test('accent faces are sized from measured metrics so they sit on the heading na
 });
 
 test('3D pages carry the portal, exploded-view and interaction standards, chosen to fit the subject', () => {
-  assert.equal(B.portalFor('a compact 3D city'), 'doors-x');
-  assert.equal(B.portalFor('a camera lens showcase'), 'iris');
-  assert.equal(B.portalFor('a rocket launch'), 'wipe-y');
-  assert.equal(B.portalFor('a road trip'), 'wipe-x');
-  assert.equal(B.portalFor('a watch'), 'doors-y');
-  assert.equal(B.portalFor('a city with an iris opening'), 'iris', 'an explicit word wins over the subject');
+  for (const subject of ['a compact 3D city', 'a camera lens showcase', 'a rocket launch', 'a road trip', 'a watch']) assert.equal(B.portalFor(subject), 'frame', `${subject}: the hand-over is a calm framed card unless the brief asks for more`);
+  assert.equal(B.portalFor('a city with an iris opening'), 'iris', 'a named style is honoured');
+  assert.equal(B.portalFor('a city that opens like doors'), 'doors-x');
 
   const city = plan('a cinematic 3D landing page for a compact city planner');
-  assert.equal(city.portal, 'doors-x');
+  assert.equal(city.portal, 'frame');
   const scene = city.sections.find((s) => s.threeD);
   const prompt = B.buildSectionPrompt(city, scene);
-  assert.match(prompt, /data-portal="doors-x"/);
+  assert.match(prompt, /data-portal="frame"/);
   assert.match(prompt, /data-stage/);
   assert.match(prompt, /buildings slide radially apart/);
   assert.match(prompt, /Exploded view: if the subject is a product/);
@@ -511,12 +620,60 @@ test('interaction is the default for landing pages, optional elsewhere, and can 
   const off = plan('a landing page for a bakery, no cursor effects');
   assert.ok(!off.interactive);
   assert.doesNotMatch(B.buildSectionPrompt(off, off.sections[0]), /Interaction is the default/);
-  assert.doesNotMatch(pageScripts(off).html, /initHover|cursor-ring"/);
+  assert.doesNotMatch(pageScripts(off).html, /initHover/);
   const html = pageScripts(landing).html;
   assert.match(html, /function initHover\(\)/);
   assert.match(html, /\ninitHover\(\);/);
-  assert.match(html, /\.cursor-ring \{/);
+  assert.match(html, /\.liquid-lens \{/);
   assert.match(html, /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)/, 'hover-only hiding is gated, so touch visitors see everything');
+});
+
+test('a 3D page with a showcase gets product screens rendered from the real model', () => {
+  const p = plan('a cinematic 3D landing page for a mechanical keyboard called Keyform, with an exploded view and a showcase of featured builds');
+  assert.equal(p.screens, true);
+  assert.equal(plan('a cinematic 3D landing page for a camera brand').screens, false, 'no showcase, no screens');
+  const hero = p.sections.find((d) => d.threeD), show = p.sections.find((d) => d.id === 'showcase');
+  assert.match(B.buildSectionPrompt(p, hero), /screens\(st, object, \{ materials, colourways, light \}\)/);
+  assert.match(B.buildSectionPrompt(p, show), /data-screen="three-quarter" data-colourway="" data-orbit/);
+  assert.match(B.buildSectionPrompt(p, show), /data-choose="colourway" data-for="#colourways canvas\[data-screen\]"/);
+  assert.match(B.buildSectionPrompt(p, p.sections.find((d) => d.id === "features")), /one natural thing to click/);
+  assert.doesNotMatch(B.buildSectionPrompt(p, show), /CSS drawings?\b[^.]*allowed/);
+  assert.match(B.renderPlan(p), /Product configurator/);
+  const lint = B.lintSection(p, hero, { html: '<header class="s-hero" data-portal="mirror"><div data-stage></div></header>', css: '', js: 'import { ready, follow } from "druve/scene-kit"; follow(); ready(null);' });
+  assert.ok(lint.issues.some((i) => i.rule === 'screens'), 'a scene that never renders the screens is flagged');
+
+  const html = B.assemble(p, p.sections.map((def) => ({ def, section: { html: `<section class="s-${def.id}"></section>`, css: '', js: def.threeD ? 'import { ready } from "druve/scene-kit"; ready(null);' : '' } })))[0].content;
+  const src = decodeURIComponent(html.match(/"druve\/scene-kit": "data:text\/javascript,([^"]+)"/)[1]);
+  const body = src.replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const v3 = () => ({ x: 0, y: 0, z: 0, set(a, b, c) { Object.assign(this, { x: a, y: b, z: c }); return this; }, copy(o) { return this.set(o.x, o.y, o.z); }, clone() { return v3().copy(this); }, setScalar(k) { return this.set(k, k, k); } });
+  const drawn = [], canvases = ['three-quarter', 'detail'].map((angle, i) => ({ dataset: { screen: angle, colourway: i ? 'light' : '' }, clientWidth: 400, clientHeight: 300, classes: new Set(), classList: { add(c) { this.owner.classes.add(c); } }, getContext: () => ({ drawImage: (...a) => drawn.push(a) }) }));
+  canvases.forEach((c) => { c.classList.owner = c; });
+  const caps = { color: { hex: 0x111111, getHex() { return this.hex; }, setHex(h) { this.hex = h; } } };
+  const renders = [];
+  const ctx = {
+    devicePixelRatio: 2, document: { querySelectorAll: () => canvases },
+    THREE: { Box3: class { setFromObject() { return this; } getCenter(v) { return v.set(0, 0, 0); } getSize(v) { return v.set(16, 6, 2); } }, Vector3: class { set(x, y, z) { Object.assign(this, { x, y, z }); return this; } }, MathUtils: { degToRad: (d) => (d * Math.PI) / 180 } },
+    RoundedBoxGeometry() {}, out: null,
+  };
+  vm.runInNewContext(`${body}\nout = { screens };`, ctx);
+  const obj = { position: v3(), rotation: v3(), scale: v3().setScalar(1), updateMatrixWorld() {}, traverse(fn) { fn(this); } };
+  obj.position.set(4, -1, 0);
+  const cam = { fov: 24, aspect: 2, position: v3(), quaternion: v3(), updateProjectionMatrix() {}, lookAt() {}, updateMatrixWorld() {} };
+  let size = null;
+  const zs = [];
+  const st = { width: 1440, height: 900, camera: cam, scene: { traverse() {} }, request() { this.asked = true; }, renderer: { domElement: 'gl', toneMappingExposure: 0.7, getPixelRatio: () => 2, setPixelRatio() {}, setSize(w, h) { size = [w, h]; }, render: () => { renders.push(caps.color.hex); zs.push(cam.position.z); } } };
+  ctx.out.screens(st, obj, { materials: { caps }, colourways: { light: { caps: 0xeeeeee } } });
+  assert.equal(drawn.length, 2, 'one still per canvas');
+  assert.ok(zs[0] > 8 / Math.tan((12 * Math.PI) / 180) / (4 / 3), `the three-quarter camera backs off far enough to frame the whole object (${zs[0]})`);
+  assert.ok(zs[1] < zs[0], 'and the detail shot moves in');
+  assert.deepEqual(canvases.map((c) => [c.width, c.height]), [[800, 600], [800, 600]], 'at device resolution');
+  assert.deepEqual(renders, [0x111111, 0xeeeeee], 'the light colourway is applied for its screen only');
+  assert.equal(caps.color.hex, 0x111111, 'and the original finish comes back');
+  assert.ok(canvases.every((c) => c.classes.has('is-live')));
+  assert.deepEqual([obj.position.x, obj.position.y, st.renderer.toneMappingExposure, ...size], [4, -1, 0.7, 1440, 900], 'the hero gets its pose, exposure and size back');
+  assert.ok(st.asked, 'and is redrawn');
+  assert.match(src, /rainbow: \(span = 1\)/, 'the underglow takes the object span, so one wide band runs across it');
+  assert.match(src, /bevelSegments: bevel >= 0\.05 \? 6 : 2/, 'large bevels are rounded fillets');
 });
 
 test('the scene kit ships with 3D pages only, in every stack, and its sequencing maths holds', () => {
@@ -564,6 +721,180 @@ test('the scene kit ships with 3D pages only, in every stack, and its sequencing
   fade([glass, steel], 0);
   assert.equal(glass.opacity, 0.14, 'fading back restores each material to its own opacity');
   assert.equal(ease.smooth(0, 1, 0.5), 0.5);
+});
+
+test('type pairing follows the rule: geometric caps with a casual hand, serifs with a formal script', () => {
+  const formal = ['Monsieur La Doulaise', 'Oooh Baby'];
+  for (const [id, f] of Object.entries(B.FONT_PAIRS)) {
+    if (f.display === 'Syncopate' && !f.pinned) assert.ok(!formal.includes(f.accent), `${id}: Syncopate beside a formal script looked wrong`);
+  }
+  const html = pageScripts(plan('a landing page for a bakery called Crumb')).html;
+  assert.match(html, /\[data-accent="note"\] \{ display: block;/, 'the note variant puts the accent on its own line');
+  assert.match(html, /color: var\(--accent\); \}/, 'accent words carry the accent colour by default');
+  assert.doesNotMatch(html, /\.kicker \{/, 'no eyebrow label class: the heading carries its own weight');
+  assert.match(html, /scrollbar-color:/, 'browser surfaces are themed');
+  assert.match(html, /\.lede \{ max-width: 34ch/);
+  const p = plan('a landing page for a bakery called Crumb');
+  const prompt = B.buildSectionPrompt(p, p.sections[0]);
+  assert.match(prompt, /five words or fewer take that inline accent/);
+  assert.match(prompt, /Never put a kicker or eyebrow label above a heading/);
+  assert.match(prompt, /never gradient text/);
+  const slop = B.lintSection(p, p.sections[0], { html: '<section class="s-hero"><p class="kicker">Hello</p><p class="s-hero__kicker">[ 01 ]</p><h1>Hi</h1></section>', css: '.s-hero h1 { background: var(--accent); -webkit-background-clip: text; background-clip: text; } .s-hero div { border-left: 4px solid var(--accent); box-shadow: 4px 4px 0 var(--ink); }', js: '' });
+  assert.doesNotMatch(slop.section.html, /kicker/, 'kickers are removed');
+  assert.doesNotMatch(slop.section.css, /background-clip/, 'gradient text is removed');
+  assert.equal(slop.issues.filter((i) => i.rule === 'slop' && !i.fixed).length, 2, 'side stripes and hard shadows are flagged');
+  const out = B.lintSection(p, p.sections[0], { html: '<section class="s-hero"></section>', css: '.s-hero [data-accent="note"] { rotate: 0deg; scale: 2; color: var(--ink); }', js: '' });
+  assert.doesNotMatch(out.section.css, /rotate|scale/, 'sections cannot undo the tilt or size of a note');
+});
+
+test('callouts sit outside the silhouette and leader lines start on the outer edge of their part', () => {
+  const kctx = { THREE: {}, out: null };
+  vm.runInNewContext(`${decodeURIComponent(pageKit()).replace(/^import .*$/gm, '').replace(/^export \{ THREE \};$/m, '').replace(/^export /gm, '')}\nout = { placeCallouts };`, kctx);
+  const placeCallouts = kctx.out.placeCallouts;
+  const box = (minX, maxX, minY, maxY) => ({ minX, maxX, minY, maxY });
+  // Five stacked layers of the same footprint, as in an exploded keyboard.
+  const layers = [0, 1, 2, 3, 4].map((i) => box(400, 1000, 120 + i * 110, 200 + i * 110));
+  const spots = placeCallouts(layers, 1440, 900);
+  const left = spots.filter((o) => o.side === 'left'), right = spots.filter((o) => o.side === 'right');
+  assert.ok(left.length >= 2 && right.length >= 2, 'stacked parts alternate sides');
+  for (const o of left) { assert.ok(o.lx < 400, 'a left label sits left of the whole object'); assert.equal(o.ax, 400, 'its line leaves from the left edge of its part'); }
+  for (const o of right) { assert.ok(o.lx > 1000, 'a right label sits right of the whole object'); assert.equal(o.ax, 1000); }
+  for (const col of [left, right]) {
+    const ys = col.map((o) => o.ly).sort((a, b) => a - b);
+    ys.slice(1).forEach((y, i) => assert.ok(y - ys[i] >= 48, 'labels in a column never overlap'));
+    assert.ok(Math.max(...ys) <= 900 - 24 && Math.min(...ys) >= 24 - 0.001, 'and stay on screen');
+  }
+  // Off-centre parts choose the near side, whatever their index.
+  const mixed = placeCallouts([box(400, 600, 100, 200), box(840, 1040, 300, 400), box(600, 800, 500, 600)], 1440, 900);
+  assert.equal(mixed[0].side, 'left');
+  assert.equal(mixed[1].side, 'right');
+  // An object pressed against the right edge leaves no room there: every label goes left, on screen.
+  const edge = placeCallouts(layers.map((b) => ({ ...b, minX: 800, maxX: 1400 })), 1440, 900);
+  assert.ok(edge.every((o) => o.side === 'left' && o.lx < 800 && o.lx > 0), 'labels move to the side that has room');
+  const crowded = placeCallouts(layers.map((b) => ({ ...b, minX: 80, maxX: 1400 })), 1440, 900);
+  assert.ok(crowded.every((o) => o.lx >= 24 && o.lx <= 1416), 'with no room anywhere they still stay on screen');
+  // A column too low on the screen is shifted up, not off the page.
+  const low = placeCallouts([0, 1, 2, 3].map((i) => box(500, 700, 800 + i * 20, 850 + i * 20)), 1440, 900);
+  assert.ok(Math.max(...low.map((o) => o.ly)) <= 876);
+});
+
+test('physics: bodies stay in the box, collide without overlapping, and settle', () => {
+  const body = (x, y, z = 0, r = 0.5) => ({ obj: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 } }, r });
+  const ctx = { THREE: {}, out: null };
+  const kit = decodeURIComponent(pageKit());
+  vm.runInNewContext(`${kit.replace(/^import .*$/gm, '').replace(/^export \{ THREE \};$/m, '').replace(/^export /gm, '')}\nout = { physics };`, ctx);
+  const { physics } = ctx.out;
+  const bodies = [body(-1, 2), body(1, 2), body(0, 3), body(0.2, 0)];
+  const sim = physics(bodies, { bounds: [4, 3, 3], gravity: -9, bounce: 0.5, damp: 0.6 });
+  let energy = 1;
+  for (let i = 0; i < 900 && energy > 0.0005; i++) energy = sim.step(1 / 60, null);
+  assert.ok(energy < 0.01, 'a closed box with drag comes to rest');
+  for (const b of bodies) {
+    const p = b.obj.position;
+    assert.ok(Math.abs(p.x) <= 3.5 + 1e-6 && p.y >= -2.5 - 1e-6 && Math.abs(p.z) <= 2.5 + 1e-6, 'every body stays inside the bounds');
+    assert.ok(Math.abs(p.y + 2.5) < 0.6 || bodies.some((o) => o !== b && Math.hypot(o.obj.position.x - p.x, o.obj.position.y - p.y) < 1.1), 'gravity put it on the floor or on another body');
+  }
+  for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
+    const a = bodies[i].obj.position, c = bodies[j].obj.position;
+    assert.ok(Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) >= 0.98, 'bodies do not interpenetrate');
+  }
+  const still = [body(0, -2.5)];
+  physics(still, { bounds: [4, 3, 3], gravity: 0, push: 30 }).step(1 / 60, { x: 0.3, y: -2.5, z: 0, active: true });
+  const pushed = physics([body(0, 0)], { gravity: 0, push: 30 });
+  pushed.step(1 / 60, { x: -0.3, y: 0, z: 0, active: true });
+  assert.ok(pushed.bodies[0].v.x > 0, 'a pointer on the left pushes a nearby body to the right');
+  const far = physics([body(0, 0)], { gravity: 0 });
+  far.step(1 / 60, { x: 9, y: 0, z: 0, active: true });
+  assert.equal(far.bodies[0].v.x, 0, 'a distant pointer does nothing');
+});
+
+test('mirror portal, zoom, ribbons and physics are in the engine', () => {
+  assert.equal(B.portalFor('an astronaut falling into a mirror'), 'mirror');
+  assert.equal(B.portalFor('a camera lens'), 'frame');
+  const p = plan('a cinematic 3D landing page about an astronaut falling into a mirror, with a showcase of the mission');
+  assert.equal(p.portal, 'mirror');
+  assert.match(B.buildSectionPrompt(p, p.sections.find((s) => s.threeD)), /falling into the glass/);
+  const { html } = pageScripts(p);
+  assert.doesNotMatch(html, /\[data-portal="mirror"\][^{]*\{[^}]*mask-image/, 'the mirror no longer repaints a full-screen mask every frame');
+  assert.match(html, /\.portal-ring \{[^}]*will-change: transform, opacity/, 'its glint is a ring that only moves by transform');
+  assert.match(html, /\[data-zoom\]/);
+  const later = p.sections.find((x) => x.id !== 'intro' && !x.threeD) ?? p.sections[2];
+  assert.match(B.buildSectionPrompt(p, later), /data-zoom="0\.85,1,0\.85"/);
+  assert.match(B.buildSectionPrompt(p, later), /no data-draw-camera/);
+  assert.deepEqual(p.ribbons, ['s-features', 's-cta'], 'a ribbon runs behind the section after the landing screen and the closing one');
+  assert.match(B.renderPlan(p), /Ribbon:/);
+  assert.deepEqual(plan('a landing page for a bakery called Crumb').ribbons, [], 'calm pages do not get one');
+  assert.match(html, /\.ribbon path \{[^}]*vector-effect: non-scaling-stroke/, 'the stroke keeps one thickness at any section size');
+  const ph = plan('a landing page with bouncing 3D objects and physics for a toy brand');
+  assert.ok(ph.physics);
+  assert.equal(ph.depthTier, 'webgl');
+  assert.match(B.buildSectionPrompt(ph, ph.sections.find((s) => s.threeD)), /physics\(bodies/);
+  assert.doesNotMatch(B.buildSectionPrompt(city(), city().sections.find((s) => s.threeD)), /Give the 3D objects physics/);
+
+  // Run the engine: the mirror opens through a circle clip with a settling zoom,
+  // and the bridge draws its line while pushing in only during the draw.
+  const motion = pageScripts(p).scripts.find((x) => x.includes('function initMotion'));
+  const stage = fakeEl(), next = fakeEl(), root = fakeEl({ 'data-portal': 'mirror' }), feat = fakeEl(), body = fakeEl();
+  root.querySelector = (sel) => (sel === '[data-stage]' ? stage : null);
+  root.nextElementSibling = next; root.offsetHeight = 4000;
+  const inserted = [];
+  feat.insertBefore = (el) => inserted.push(el);
+  const paths = [fakeEl(), fakeEl()];
+  const svgNode = () => { const el = fakeEl(); el.querySelectorAll = () => paths; return el; };
+  const make = () => fakeEl();
+  const triggers = [];
+  const ST = { update() {}, getAll: () => [], create(cfg) { triggers.push(cfg); return { progress: 0 }; } };
+  const gsap = { registerPlugin() {}, ticker: { add() {}, remove() {}, lagSmoothing() {} }, fromTo() {}, to() {}, timeline() { return { fromTo() { return this; }, to() { return this; } }; } };
+  function Lenis() { this.on = () => {}; this.raf = () => {}; this.destroy = () => {}; this.stop = () => {}; this.start = () => {}; this.options = {}; }
+  vm.runInNewContext(motion, {
+    window: { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, innerHeight: 800, innerWidth: 1280, scrollY: 0, gsap, ScrollTrigger: ST, Lenis },
+    document: { body, documentElement: fakeEl(), createElement: make, createElementNS: svgNode, querySelector: (sel) => (sel === '.s-features' ? feat : null), querySelectorAll: (sel) => (/data-portal|data-scrub/.test(sel) ? [root] : []), addEventListener() {}, dispatchEvent() {}, fonts: null },
+    CustomEvent: FakeEvent, Event: FakeEvent, getComputedStyle: () => ({ position: 'static' }), setTimeout, requestAnimationFrame: () => 0,
+  });
+  const ring = body.children.find((c) => c.className === 'portal-ring');
+  assert.ok(ring, 'the mirror adds its glint ring');
+  const update = triggers.find((t) => t.trigger === root).onUpdate;
+  update({ progress: 0.86 });
+  assert.match(next.style.clipPath, /^circle\([\d.]+px at 50% 400px\)$/, 'the next section opens through a circle at the middle of the screen');
+  assert.equal(next.style.zIndex, 4, 'above the scene while it opens');
+  assert.equal(next.style.scale, '1.0400', 'halfway through the opening the next section is 4% large');
+  assert.ok(Number(ring.style.opacity) > 0);
+  update({ progress: 1 });
+  assert.equal(next.style.scale, '1.0000', 'and has settled by the end');
+  assert.equal(next.style.clipPath, '', 'with no clip left');
+  update({ progress: 0.3 });
+  assert.equal(next.style.scale, '', 'scrolling back clears it');
+
+  assert.equal(inserted.length, 1, 'one ribbon, inserted behind the features type');
+  assert.equal(feat.style.position, 'relative');
+  assert.match(inserted[0].innerHTML, /<path class="ribbon-body" d="M -12 [\d.]+ C [\d., ]+ S [\d., ]+" pathLength="1"\/>/, 'a smooth cubic sweep across the section');
+  const draw = triggers.find((t) => t.trigger === feat).onUpdate;
+  draw({ progress: 0.5 });
+  assert.equal(paths[0].style.strokeDashoffset, '0.5000', 'half drawn halfway through the section');
+  draw({ progress: 1 });
+  assert.equal(paths[1].style.strokeDashoffset, '0.0000');
+  assert.equal(inserted[0].style.scale, undefined, 'no zoom, no pinning');
+});
+
+test('one giant scene function is flagged, short named functions are not', () => {
+  const p = plan('a cinematic 3D landing page for a camera brand');
+  const scene = p.sections.find((x) => x.threeD);
+  const body = Array.from({ length: 70 }, (_, i) => `  const v${i} = texture.print(draw${i});`).join('\n');
+  const wiring = 'callouts(st, parts, labels, lines); ready(st); shape.extrude(s); const m = texture.grid();';
+  const big = B.lintSection(p, scene, { html: '<section class="s-hero" data-portal="x"><div data-stage></div></section>', css: '', js: `function build(st) {\n${body}\n}\n${wiring}` });
+  assert.ok(big.issues.some((i) => i.rule === 'scene-structure' && /function build is 7\d lines/.test(i.detail)));
+  const small = B.lintSection(p, scene, { html: '<section class="s-hero" data-portal="x"><div data-stage></div></section>', css: '', js: `function a() {\n${body.split('\n').slice(0, 20).join('\n')}\n}\nconst b = () => {\n  return "}}} {{{";\n};\n// function huge() {\n${wiring}` });
+  assert.ok(!small.issues.some((i) => i.rule === 'scene-structure'), 'braces in strings and comments do not confuse it');
+  assert.match(B.buildSectionPrompt(p, scene), /small named functions of 30 lines or fewer/);
+});
+
+test('a scene that places its own labels is told to use callouts', () => {
+  const p = plan('a cinematic 3D landing page for a camera brand');
+  const scene = p.sections.find((x) => x.threeD);
+  const own = B.lintSection(p, scene, { html: '<section class="s-hero" data-portal="x"><div data-stage></div></section>', css: '', js: 'v.project(camera); label.style.transform = "translate(1px, 2px)"; ready(st);' });
+  assert.ok(own.issues.some((i) => i.rule === 'labels'));
+  const good = B.lintSection(p, scene, { html: '<section class="s-hero" data-portal="x"><div data-stage></div></section>', css: '', js: 'const place = callouts(st, parts, labels, lines); ready(st);' });
+  assert.ok(!good.issues.some((i) => i.rule === 'labels'));
 });
 
 // ------------------------------------------------------------ cost discipline
@@ -619,7 +950,7 @@ test('a heavy-scroll Next.js build wires Lenis and GSAP and the right install st
       assert.ok(paths.includes(f), `missing ${f}`);
     }
     const layout = filesOf(report).find((f) => f.path === 'app/layout.js').content;
-    assert.match(layout, /import \{ Syncopate, Manrope, Monsieur_La_Doulaise \} from 'next\/font\/google'/);
+    assert.match(layout, /import \{ Syncopate, Manrope, Shadows_Into_Light \} from 'next\/font\/google'/);
     assert.match(layout, /variable: '--font-accent-face'/);
     assert.match(layout, /d=true/, 'a watch page opens dark first');
     assert.match(layout, /import 'lenis\/dist\/lenis\.css'/);

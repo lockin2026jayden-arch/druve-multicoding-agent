@@ -9,7 +9,7 @@
     <path pathLength="1" stroke-width="1.2" d="M261 69c0-5 4-8 8-8s8 3 8 8-4 8-8 8-8-3-8-8z"/>
     <path pathLength="1" stroke-width="0.5" d="M40 160h240M40 156v8M280 156v8M296 50v96M292 50h8M292 146h8"/>
     <path pathLength="1" stroke-width="0.5" d="M269 61l18-22h22"/>
-    <text x="160" y="176" font-size="7" fill="currentColor" stroke="none" text-anchor="middle">40% LAYOUT / 1:2</text>
+    <text x="160" y="176" font-size="7" fill="currentColor" stroke="none" text-anchor="middle">60% LAYOUT / 1:2</text>
     <text x="287" y="35" font-size="7" fill="currentColor" stroke="none">KNOB</text>
   </svg>
 </div>

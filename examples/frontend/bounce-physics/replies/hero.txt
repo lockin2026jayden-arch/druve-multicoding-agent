@@ -1,0 +1,40 @@
+=====HTML=====
+<header class="s-hero">
+  <div class="s-hero__panel">
+    <canvas class="s-hero__canvas" data-scene aria-hidden="true"></canvas>
+    <svg class="s-hero__fallback" viewBox="0 0 200 100" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="A pile of rounded cubes"><rect x="40" y="50" width="40" height="40" rx="12"/><rect x="90" y="56" width="36" height="34" rx="12"/><rect x="70" y="14" width="40" height="40" rx="12"/></svg>
+    <div class="s-hero__copy"><p class="kicker">Bounce</p><h1>Toys that push <span data-accent>back</span></h1><p class="lede">Move your cursor through the pile.</p></div>
+  </div>
+</header>
+=====CSS=====
+.s-hero { padding: var(--space-4); background: var(--bg); }
+.s-hero__panel { position: relative; height: calc(100vh - 2rem); overflow: hidden; border-radius: var(--radius-l); background: radial-gradient(80% 70% at 50% 40%, var(--surface), var(--bg)); }
+.s-hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s var(--ease); }
+.s-hero__canvas.is-live { opacity: 1; }
+.s-hero__fallback { position: absolute; inset: 0; margin: auto; width: 14rem; color: var(--muted); }
+.s-hero__canvas.is-live ~ .s-hero__fallback { opacity: 0; }
+.s-hero__copy { position: absolute; left: var(--space-6); top: var(--space-6); max-width: 24rem; pointer-events: none; }
+.s-hero h1 { font-size: var(--step-3); max-width: 12ch; }
+=====JS=====
+import { stage, studio, finish, shape, mesh, physics, pointer, live, ready } from "druve/scene-kit";
+const root = document.querySelector(".s-hero");
+const st = stage(root.querySelector("[data-scene]"));
+if (st) build(st); else ready(null);
+
+function build(st) {
+  studio(st);
+  st.camera.position.set(0, 0, 16);
+  const mats = [finish.plastic(0x1a2bd6, 0.18), finish.plastic(0x0b0c10, 0.2), finish.plastic(0xeeeeee, 0.25)];
+  const geo = shape.box(1.1, 1.1, 1.1, 0.4);
+  const bodies = Array.from({ length: 22 }, (_, i) => {
+    const o = mesh(geo, mats[i % 3], (Math.random() - 0.5) * 8, 4 + Math.random() * 6, (Math.random() - 0.5) * 3);
+    o.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    st.scene.add(o);
+    return { obj: o, r: 0.62 };
+  });
+  const sim = physics(bodies, { bounds: [6.5, 3.3, 2.2], gravity: -14, bounce: 0.55, damp: 0.25 });
+  const ptr = pointer(st, 0);
+  live(st, (dt) => sim.step(dt, ptr));
+  ready(st);
+}
+=====END=====

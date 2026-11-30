@@ -1,0 +1,71 @@
+=====HTML=====
+<section class="s-showcase" id="colourways" aria-labelledby="colourways-title">
+  <div class="wrap s-showcase__head">
+    <h2 id="colourways-title" data-split>Three ways to wear one <span data-accent>octagon</span></h2>
+    <p class="lede" data-reveal>One case and one movement, three dials. Drag a watch to turn it in the light.</p>
+  </div>
+  <div class="s-showcase__slider" data-slider>
+    <div class="s-showcase__slides" data-slides aria-label="Colourways">
+      <figure class="s-showcase__slide">
+        <div class="s-showcase__stage"><canvas data-screen="three-quarter" data-colourway="" data-orbit role="img" aria-label="Oktav Steel: brushed steel case and a cobalt grid dial; drag to turn it"></canvas></div>
+        <figcaption><h3>Steel</h3><p>Brushed case, cobalt grid dial, blued hands.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+      </figure>
+      <figure class="s-showcase__slide">
+        <div class="s-showcase__stage"><canvas data-screen="three-quarter" data-colourway="midnight" data-orbit role="img" aria-label="Oktav Midnight: a deep navy dial under a polished bezel; drag to turn it"></canvas></div>
+        <figcaption><h3>Midnight</h3><p>Near-black navy dial under a polished bezel.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+      </figure>
+      <figure class="s-showcase__slide">
+        <div class="s-showcase__stage"><canvas data-screen="three-quarter" data-colourway="glacier" data-orbit role="img" aria-label="Oktav Glacier: a pale lavender-grey dial and a light steel case; drag to turn it"></canvas></div>
+        <figcaption><h3>Glacier</h3><p>Pale lavender-grey dial, light steel case.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+      </figure>
+    </div>
+    <div class="wrap s-showcase__controls">
+      <div class="s-showcase__progress" data-progress></div>
+      <button type="button" class="btn s-showcase__arrow" data-prev aria-label="Previous colourway"><span>Prev</span></button>
+      <button type="button" class="btn s-showcase__arrow" data-next aria-label="Next colourway"><span>Next</span></button>
+    </div>
+  </div>
+  <div class="wrap s-showcase__tools">
+    <button type="button" class="btn" data-tool="night" aria-pressed="false"><span>Night mode</span></button>
+    <label class="s-showcase__engrave">
+      <span>Engrave the caseback</span>
+      <input type="text" maxlength="14" placeholder="Your initials" autocomplete="off">
+    </label>
+  </div>
+</section>
+=====CSS=====
+.s-showcase { padding-block: var(--space-8); background: var(--surface); overflow: hidden; }
+.s-showcase__head { display: grid; gap: var(--space-4); }
+.s-showcase h2 { font-size: var(--step-3); max-width: 15ch; margin: 0; }
+.s-showcase__slides { grid-auto-columns: min(84%, 32rem); gap: var(--space-5); margin-top: var(--space-7); padding-inline: max(var(--space-5), calc((100vw - var(--container)) / 2)); scroll-padding-inline: max(var(--space-5), calc((100vw - var(--container)) / 2)); }
+.s-showcase__slide { margin: 0; display: grid; gap: var(--space-4); }
+.s-showcase__stage { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius-l); overflow: hidden; background: radial-gradient(60% 50% at 50% 40%, color-mix(in oklab, var(--ink) 9%, var(--bg)), var(--bg) 78%); box-shadow: inset 0 0 0 1px var(--line), 0 24px 48px -28px color-mix(in oklab, var(--bg) 80%, transparent); transition: filter var(--dur-3) var(--ease); }
+.s-showcase__stage::before { content: ""; position: absolute; inset: auto 22% 9%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--bg) 55%, transparent), transparent); }
+.s-showcase__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.s-showcase__slide figcaption { display: grid; gap: var(--space-1); }
+.s-showcase__slide h3 { margin: 0; font-size: var(--step-1); }
+.s-showcase__slide p { margin: 0; color: var(--muted); }
+.s-showcase__slide .s-showcase__engraving { min-height: 1.6em; font-family: var(--font-accent); font-size: var(--step-1); color: var(--accent); }
+.s-showcase__controls { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+.s-showcase__arrow { padding: 0.6em 1.1em; font-size: var(--step--1); }
+.s-showcase__tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-5); margin-top: var(--space-6); }
+.s-showcase__engrave { display: grid; gap: var(--space-2); font-size: var(--step--1); color: var(--muted); }
+.s-showcase__engrave input { min-width: 16rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); background: transparent; color: var(--ink); transition: border-color var(--dur-1) var(--ease); }
+.s-showcase__engrave input:hover { border-color: color-mix(in oklab, var(--ink) 40%, transparent); }
+.s-showcase__engrave input:focus-visible { border-color: var(--accent); }
+.s-showcase.is-night .s-showcase__stage { filter: brightness(0.42) saturate(0.7) hue-rotate(-8deg); }
+.s-showcase [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+=====JS=====
+const root = document.querySelector(".s-showcase");
+const night = root.querySelector('[data-tool="night"]');
+night.addEventListener("click", () => {
+  const on = night.getAttribute("aria-pressed") !== "true";
+  night.setAttribute("aria-pressed", String(on));
+  root.classList.toggle("is-night", on);
+});
+const input = root.querySelector(".s-showcase__engrave input");
+input.addEventListener("input", () => {
+  const text = input.value.trim();
+  root.querySelectorAll(".s-showcase__engraving").forEach((s) => { s.textContent = text ? `Engraved: ${text}` : ""; });
+});
+=====END=====

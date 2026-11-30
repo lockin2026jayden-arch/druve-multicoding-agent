@@ -1,0 +1,49 @@
+=====HTML=====
+<section class="s-faq" id="faq" aria-labelledby="faq-title" data-feel="quick">
+  <div class="wrap s-faq__grid">
+    <div class="s-faq__head">
+      <h2 id="faq-title" data-split>Before you sign your <span data-accent>name</span></h2>
+      <p class="lede" data-reveal>Still deciding? Write to the workshop and a watchmaker answers, not a script.</p>
+      <a class="btn" href="#register"><span>Ask the workshop</span></a>
+    </div>
+    <div class="s-faq__list">
+      <details data-accordion name="faq" data-reveal>
+        <summary>Is Oktav taking orders yet?</summary>
+        <div><p>Not yet. Registering interest holds your place in line; we write when your turn comes.</p></div>
+      </details>
+      <details data-accordion name="faq" data-reveal>
+        <summary>What movement is inside?</summary>
+        <div><p>A self-winding mechanical movement, decorated and regulated in our workshop. Its full specification is in the build record.</p></div>
+      </details>
+      <details data-accordion name="faq" data-reveal>
+        <summary>Can I engrave the caseback?</summary>
+        <div><p>Yes. Initials, a date or a short line, chosen when you confirm your reservation.</p></div>
+      </details>
+      <details data-accordion name="faq" data-reveal>
+        <summary>Will the bracelet fit my wrist?</summary>
+        <div><p>We size it before it ships from a measurement you send us, and include spare links.</p></div>
+      </details>
+      <details data-accordion name="faq" data-reveal>
+        <summary>How is the watch serviced?</summary>
+        <div><p>Send it back to us. The build record means whoever opens it knows exactly how it was put together.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+=====CSS=====
+.s-faq { padding-block: var(--space-8); background: var(--bg); }
+.s-faq__grid { display: grid; gap: var(--space-7); }
+.s-faq__head { display: grid; gap: var(--space-4); align-content: start; justify-items: start; }
+.s-faq h2 { font-size: var(--step-3); max-width: 13ch; margin: 0; }
+.s-faq__list { border-top: 1px solid var(--line); }
+.s-faq details { border-bottom: 1px solid var(--line); }
+.s-faq summary { padding-block: var(--space-5); font-size: var(--step-1); line-height: 1.3; transition: color var(--dur-1) var(--ease), padding var(--dur-2) var(--ease); }
+.s-faq summary:hover { color: var(--accent); padding-left: var(--space-2); }
+.s-faq summary::after { color: var(--accent); }
+.s-faq details > div p { margin: 0; max-width: 52ch; padding-bottom: var(--space-5); color: var(--muted); }
+@media (min-width: 48rem) {
+  .s-faq__grid { grid-template-columns: 2fr 3fr; gap: var(--space-8); }
+  .s-faq__head { position: sticky; top: var(--space-7); }
+}
+=====JS=====
+=====END=====

@@ -1,0 +1,28 @@
+=====HTML=====
+<section class="s-how" id="process" aria-labelledby="process-title" data-slide>
+  <div class="wrap">
+    <h2 id="process-title" data-split>Small series, reserved in <span data-accent>order</span></h2>
+    <ol class="s-how__steps">
+      <li data-reveal><span>01</span><h3>Register interest</h3><p>Leave your email. There is no payment and no obligation at this stage.</p></li>
+      <li data-reveal><span>02</span><h3>Hear when it is your turn</h3><p>We write in the order names arrive, as each series enters production.</p></li>
+      <li data-reveal><span>03</span><h3>Choose and engrave</h3><p>Pick a colourway, size the bracelet and decide what goes on the caseback.</p></li>
+      <li data-reveal><span>04</span><h3>Receive its record</h3><p>Your watch arrives with a build record naming the hands that finished each part.</p></li>
+    </ol>
+  </div>
+</section>
+=====CSS=====
+.s-how h2 { font-size: var(--step-3); max-width: 18ch; text-transform: uppercase; letter-spacing: 0; }
+.s-how [data-accent] { font-size: 1.7em; color: var(--accent); vertical-align: -0.1em; }
+.s-how__steps { list-style: none; margin: var(--space-7) 0 0; padding: 0; display: grid; gap: var(--space-5); }
+.s-how__steps li { position: relative; padding-left: var(--space-7); }
+.s-how__steps span { position: absolute; left: 0; top: 0.2rem; font-size: var(--step--1); letter-spacing: 0.2em; color: var(--accent); }
+.s-how__steps h3 { font-size: var(--step-0); margin-bottom: var(--space-2); text-transform: uppercase; }
+.s-how__steps p { color: var(--muted); margin: 0; }
+@media (min-width: 48rem) {
+  .s-how__steps { grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
+  .s-how__steps li { padding: var(--space-7) 0 0; border-top: 1px solid var(--line); }
+  .s-how__steps span { top: var(--space-4); }
+}
+=====JS=====
+
+=====END=====

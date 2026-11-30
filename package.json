@@ -9,7 +9,7 @@
     "review": "node tools/druve-review.mjs",
     "demo:mock": "node test/serve-mock.mjs"
   },
-  "description": "Druve agent: a coordinated codebase review team (orchestrator + debugger, planner, workflow organizer, worker, independent reviewer).",
+  "description": "Druve agent with two modes: build mode turns a plain-language request into a finished, interactive, 3D-capable frontend (HTML, Vite or Next.js), and review mode runs a coordinated codebase review team (orchestrator + debugger, planner, workflow organizer, worker, independent reviewer).",
   "dependencies": {
     "@druve/cli": "^0.6.0"
   },

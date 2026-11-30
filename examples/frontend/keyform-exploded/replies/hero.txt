@@ -1,53 +1,69 @@
 =====HTML=====
-<header class="s-hero" data-portal="doors-y" data-feel="heavy">
+<header class="s-hero" data-portal="frame" data-feel="heavy">
   <div class="s-hero__stage" data-stage>
     <canvas class="s-hero__canvas" data-scene aria-hidden="true"></canvas>
-    <svg class="s-hero__fallback" viewBox="0 0 320 140" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" role="img" aria-label="The Keyform keyboard: an aluminium case holding four rows of keys and a knob">
-      <path d="M20 20c0-6 4-10 10-10h260c6 0 10 4 10 10v100c0 6-4 10-10 10H30c-6 0-10-4-10-10z"/>
-      <path d="M36 28h220M36 54h220M36 80h220M36 106h220" stroke-dasharray="18 6"/>
-      <circle cx="276" cy="36" r="10"/>
+    <svg class="s-hero__fallback" viewBox="0 0 320 140" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" role="img" aria-label="The Keyform keyboard: a black 61-key board with white modifier keys and a glowing edge">
+      <path d="M20 24c0-6 4-10 10-10h260c6 0 10 4 10 10v92c0 6-4 10-10 10H30c-6 0-10-4-10-10z"/>
+      <path d="M36 30h248M36 54h248M36 78h248M36 102h248" stroke-dasharray="16 6"/>
     </svg>
     <svg class="s-hero__lines" aria-hidden="true"><g><line/><circle r="3"/></g><g><line/><circle r="3"/></g><g><line/><circle r="3"/></g><g><line/><circle r="3"/></g><g><line/><circle r="3"/></g></svg>
     <div class="s-hero__spots" aria-hidden="true">
-      <span><b>[01]</b> Doubleshot keycaps</span><span><b>[02]</b> Lubed linear switches</span><span><b>[03]</b> Brass plate</span><span><b>[04]</b> Hot-swap PCB</span><span><b>[05]</b> Milled aluminium case</span>
+      <span><b>[01]</b> <i>Doubleshot keycaps</i></span><span><b>[02]</b> <i>Linear switches</i></span><span><b>[03]</b> <i>Anodised plate</i></span><span><b>[04]</b> <i>Hot-swap PCB</i></span><span><b>[05]</b> <i>Milled case, RGB edge</i></span>
     </div>
-    <div class="s-hero__chapter" data-at="-1,0.2"><p class="s-hero__kicker">[ Keyform 40 ]</p><h1>Forty keys, nothing <span data-accent>missing</span></h1><p>A compact board milled from one block of aluminium. Scroll to take it apart.</p></div>
-    <div class="s-hero__chapter" data-at="0.23,0.4"><p class="s-hero__kicker">[ 01 ] Keycaps</p><h2>Legends that never <span data-accent>fade</span></h2><p>Two plastics moulded together, so the letters go all the way through.</p></div>
-    <div class="s-hero__chapter s-hero__chapter--low" data-at="0.43,0.72"><p class="s-hero__kicker">[ 02 ] Exploded</p><h2>Five layers, all <span data-accent>serviceable</span></h2></div>
+
+    <div class="s-hero__chapter" data-at="-1,0.2">
+      <h1>Sixty-one keys, one <span data-accent>edge</span></h1>
+      <p class="lede">A compact board with a glowing rim. Keep scrolling and we take it apart.</p>
+    </div>
+    <div class="s-hero__chapter" data-at="0.23,0.4">
+      <h2>Legends that go all the way <span data-accent>through</span></h2>
+      <p class="lede">Two plastics moulded as one, so the letters never wear off.</p>
+    </div>
+    <div class="s-hero__chapter s-hero__chapter--low" data-at="0.43,0.74">
+      <h2>Five layers, all <span data-accent>serviceable</span></h2>
+      <ol class="s-hero__legend">
+        <li><b>01</b> Keycaps</li><li><b>02</b> Switches</li><li><b>03</b> Plate</li><li><b>04</b> PCB</li><li><b>05</b> Case</li>
+      </ol>
+    </div>
   </div>
 </header>
 =====CSS=====
 .s-hero { height: 520vh; background: var(--bg); }
-.s-hero__stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: radial-gradient(70% 60% at 62% 50%, color-mix(in oklab, var(--surface) 80%, var(--accent) 8%), var(--bg) 78%); }
+.s-hero__stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: radial-gradient(70% 60% at 64% 52%, color-mix(in oklab, var(--surface) 82%, var(--accent) 9%), var(--bg) 80%); }
 .s-hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s var(--ease); }
 .s-hero__canvas.is-live { opacity: 1; }
 .s-hero__fallback { position: absolute; inset: 0; margin: auto; width: min(80vw, 34rem); height: auto; color: var(--muted); transition: opacity var(--dur-3) var(--ease); }
 .s-hero__canvas.is-live ~ .s-hero__fallback { opacity: 0; }
-.s-hero__lines { position: absolute; inset: 0; width: 100%; height: 100%; display: none; color: var(--muted); }
-.s-hero__lines line { stroke: currentColor; }
+.s-hero__lines { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--muted); }
+.s-hero__lines line { stroke: currentColor; stroke-width: 1; }
 .s-hero__lines circle { fill: var(--bg); stroke: var(--ink); }
-.s-hero__spots span { position: absolute; left: 0; top: 0; margin: -0.75em 0 0 0.6rem; font-size: var(--step--1); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.s-hero__spots span { position: absolute; left: 0; top: 0; margin-top: -0.75em; padding-inline: 0.7rem; font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.s-hero__spots span[data-side="left"] { text-align: right; }
 .s-hero__spots b { font-weight: 400; color: var(--muted); }
+.s-hero__spots i { font-style: normal; display: none; }
 .s-hero__spots, .s-hero__lines { opacity: 0; transition: opacity var(--dur-3) var(--ease); }
 .s-hero.is-exploded .s-hero__spots, .s-hero.is-exploded .s-hero__lines { opacity: 1; }
 .s-hero__chapter { position: absolute; inset: auto var(--space-5) var(--space-7); opacity: 0; transform: translateY(1.5rem); transition: opacity var(--dur-3) var(--ease), transform var(--dur-3) var(--ease); pointer-events: none; }
 .s-hero__chapter.is-active { opacity: 1; transform: none; pointer-events: auto; }
-.s-hero__chapter h1, .s-hero__chapter h2 { font-size: var(--step-3); max-width: 13ch; }
-.s-hero__chapter p { color: var(--muted); max-width: 32ch; }
-.s-hero__kicker { font-size: var(--step--1); letter-spacing: 0.24em; text-transform: uppercase; }
+.s-hero__chapter h1, .s-hero__chapter h2 { font-size: var(--step-3); max-width: 14ch; }
+.s-hero__chapter .lede { max-width: 30ch; }
+.s-hero__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--step--1); color: var(--muted); }
+.s-hero__legend b { font-weight: 400; color: var(--ink); margin-right: var(--space-2); }
 @media (min-width: 48rem) {
-  .s-hero__lines { display: block; }
-  .s-hero__chapter { inset: 50% auto auto max(var(--space-6), calc((100vw - var(--container)) / 2)); width: 30rem; translate: 0 -50%; }
-  .s-hero__chapter--low { inset: auto auto var(--space-7) max(var(--space-6), calc((100vw - var(--container)) / 2)); translate: none; }
+  .s-hero__spots i { display: inline; }
+  .s-hero__legend { display: none; }
+  .s-hero__chapter { inset: 50% auto auto max(var(--space-6), calc((100vw - var(--container)) / 2)); width: 28rem; translate: 0 -50%; }
+  .s-hero__chapter--low { inset: auto auto var(--space-7) max(var(--space-6), calc((100vw - var(--container)) / 2)); translate: none; width: 20rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .s-hero { height: auto; }
   .s-hero__stage { position: relative; height: auto; padding: var(--space-8) var(--space-5); display: grid; gap: var(--space-6); }
-  .s-hero__fallback, .s-hero__chapter, .s-hero__chapter--low { position: relative; inset: auto; translate: none; opacity: 1; transform: none; }
+  .s-hero__fallback, .s-hero__chapter, .s-hero__chapter--low { position: relative; inset: auto; translate: none; opacity: 1; transform: none; width: auto; }
   .s-hero__spots, .s-hero__lines, .s-hero__canvas { display: none; }
+  .s-hero__legend { display: flex; }
 }
 =====JS=====
-import { stage, studio, finish, texture, shape, mesh, group, many, exploder, hotspots, shots, follow, chapters, ease, ready, THREE } from "druve/scene-kit";
+import { stage, studio, finish, texture, shape, mesh, group, many, exploder, callouts, atlas, decals, shots, follow, chapters, screens, atmosphere, ground, post, ease, ready } from "druve/scene-kit";
 
 const root = document.querySelector(".s-hero");
 chapters(root);
@@ -55,79 +71,152 @@ const st = stage(root.querySelector("[data-scene]"));
 if (st) build(st); else ready(null);
 
 function build(st) {
-  const light = studio(st);
-  const view = follow(root, st);
-  const COLS = 12, ROWS = 4;
-  const slot = (c, r) => [(c - (COLS - 1) / 2) * 1.02, (r - (ROWS - 1) / 2) * 1.02];
-  const keysAt = [];
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!(r === 0 && c >= 3 && c <= 8) && !(r === 3 && c === 11)) keysAt.push(slot(c, r));
-  const accentAt = [slot(0, 3), slot(11, 1)];
-  const place = (list, z) => (t, i) => t.position.set(list[i][0], list[i][1], z);
-
-  const traces = texture.print((g, n) => {
-    g.fillStyle = "#14402c"; g.fillRect(0, 0, n, n);
-    g.strokeStyle = "#c9a54a"; g.lineWidth = 3;
-    for (let i = 0; i < 70; i++) { g.beginPath(); const x = Math.random() * n, y = Math.random() * n; g.moveTo(x, y); g.lineTo(x + 60, y); g.lineTo(x + 90, y + 30); g.stroke(); }
-    g.fillStyle = "#e7e2cf"; g.font = "700 28px Syncopate, sans-serif"; g.fillText("KEYFORM 40  REV C", 40, n - 40);
-  });
-  const legends = texture.print((g, n) => { g.fillStyle = "#2a2f38"; g.fillRect(0, 0, n, n); g.fillStyle = "#e9e4d6"; g.font = "700 300px Manrope, sans-serif"; g.textAlign = "center"; g.fillText("K", n / 2, n * 0.62); }, { size: 512 });
-
-  const caseG = group(
-    mesh(shape.extrude(shape.rounded(13.4, 5.4, 0.5), 1.0, 0.09), [finish.brushed(0x9aa0a8), finish.polished(0xc4c9d0)], 0, 0, -0.45),
-    mesh(shape.box(1.1, 0.34, 0.3, 0.06), finish.polished(), 4.6, 2.72, -0.3),
-    mesh(shape.box(0.5, 0.18, 0.16, 0.04), finish.rubber(), 4.6, 2.86, -0.3),
-  );
-  const pcb = group(mesh(shape.extrude(shape.rounded(12.6, 4.6, 0.2), 0.07, 0.01), [finish.surface({ map: traces, bump: traces }, { metalness: 0.3, roughness: 0.5 }), finish.gilt()], 0, 0, 0.12));
-  const plate = group(mesh(shape.extrude(shape.rounded(12.8, 4.8, 0.25), 0.07, 0.015), [finish.machined(0xc9a35a), finish.polished(0xe0c27a)], 0, 0, 0.3));
-  const switches = group(
-    many(shape.box(0.66, 0.66, 0.42, 0.05), finish.plastic(0x17181d, 0.5), keysAt.length, place(keysAt, 0.55)),
-    many(shape.box(0.2, 0.2, 0.3, 0.03), finish.plastic(0xc23b2e, 0.3), keysAt.length, place(keysAt, 0.84)),
-  );
-  const caps = group(
-    many(shape.box(0.92, 0.92, 0.44, 0.14), finish.surface({ map: legends, bump: legends }, { metalness: 0, roughness: 0.4 }), keysAt.length, place(keysAt, 1.12)),
-    many(shape.box(0.92, 0.92, 0.44, 0.14), finish.plastic(0xd9a441), 2, place(accentAt, 1.12)),
-    mesh(shape.box(6.0, 0.92, 0.44, 0.14), finish.plastic(0x2a2f38), slot(5.5, 0)[0], slot(5.5, 0)[1], 1.12),
-  );
-  const knob = group(mesh(shape.disc(0.42, 0.55), finish.knurled()), mesh(shape.disc(0.34, 0.04), finish.polished(), 0, 0, 0.29));
-  knob.position.set(...slot(11, 3), 1.05);
-  const feet = group(many(shape.box(1.4, 0.5, 0.16, 0.06), finish.rubber(), 2, (t, i) => t.position.set(i ? 5 : -5, 2, -1.03)));
-  const board = group(caseG, pcb, plate, switches, caps, knob, feet);
+  const keys = layout(), rainbow = texture.rainbow(16), light = studio(st);
+  const mats = { dark: finish.paint(0x15161a, 0.4), pale: finish.paint(0xe9e7e1, 0.44), body: finish.paint(0x0d0e11, 0.3), trim: finish.paint(0x1b1c21, 0.2) };
+  const parts = { caps: makeCaps(keys, mats), switches: makeSwitches(keys), plate: makePlate(keys), pcb: makePcb(keys), caseG: makeCase(rainbow, mats) };
+  const board = group(parts.caseG, parts.pcb, parts.plate, parts.switches, parts.caps);
   st.scene.add(board);
+  atmosphere(st, { top: 0x1b1f27, bottom: 0x050608, near: 80, far: 300 });
+  ground(st, { at: -5.4, size: 70, opacity: 0.55 });
+  post(st, { bloom: 0.4, threshold: 3, gain: [1.03, 1, 0.97], lift: [0.008, 0.01, 0.018], vignette: 0.34, grain: 0.035 });
+  screens(st, board, { materials: mats, light, colourways: {
+    light: { dark: 0x2c4660, pale: 0xdfe6ec, body: 0xc4ccd4, trim: 0xe3e8ec },
+    accent: { dark: 0x2a1d19, pale: 0xd8643a, body: 0x17110f, trim: 0x3a2a24 },
+  } });
+  direct({ st, board, parts, rainbow, light });
+  ready(st);
+}
 
+function layout() {
+  const k = (l, w = 1, pale = false) => ({ l, w, pale });
+  const alpha = (s) => [...s].map((c) => k(c));
+  const rows = [
+    [k("Esc", 1, true), ...[..."1234567890-="].map((c, i) => k([c, "F" + (i + 1)])), k("Bksp", 2, true)],
+    [k("Tab", 1.5, true), ...alpha("QWERTYUIOP[]"), k("\\", 1.5, true)],
+    [k("Caps", 1.75, true), ...alpha("ASDFGHJKL;'"), k("Enter", 2.25, true)],
+    [k("Shift", 2.25, true), ...alpha("ZXCVBNM,./"), k("Shift", 2.75, true)],
+    [k("Ctrl", 1.25, true), k("Win", 1.25, true), k("Alt", 1.25, true), k("", 6.25), k("Alt", 1.25, true), k("Fn", 1.25, true), k("Menu", 1.25, true), k("Ctrl", 1.25, true)],
+  ];
+  return rows.flatMap((row, r) => { let x = -7.5; return row.map((c) => { const key = { ...c, x: x + c.w / 2, y: 2 - r }; x += c.w; return key; }); });
+}
+
+function makeCaps(keys, mats) {
+  const capsOf = (list, mat) => group(...[...new Set(list.map((c) => c.w))].map((w) => {
+    const set = list.filter((c) => c.w === w);
+    return many(shape.cap(w - 0.06, 0.94, 0.52, { taper: 0.8, radius: 0.17, dish: 0.03 }), mat, set.length, (t, i) => t.position.set(set[i].x, set[i].y, 0));
+  }));
+  const legend = (list, ink) => {
+    const set = list.filter((c) => c.l !== ""), at = atlas(set.map((c) => c.l), { color: ink });
+    const d = decals(at, set.map((_, i) => i), (t, i) => t.position.set(set[i].x, set[i].y - 0.02, 0), { size: 0.64 });
+    d.position.z = 0.26;
+    return d;
+  };
+  const dark = keys.filter((c) => !c.pale), pale = keys.filter((c) => c.pale);
+  const caps = group(capsOf(dark, mats.dark), capsOf(pale, mats.pale), legend(dark, "#e4e0d6"), legend(pale, "#1b1c20"));
+  caps.position.z = 1.15;
+  return caps;
+}
+
+function makeSwitches(keys) {
+  const n = keys.length, stem = finish.plastic(0xc8362a, 0.28), pin = finish.gilt();
+  const at = (z, dx = 0) => (t, i) => t.position.set(keys[i].x + dx, keys[i].y, z);
+  const g = group(
+    many(shape.cap(0.62, 0.62, 0.2, { taper: 0.97, radius: 0.025, dish: 0 }), finish.plastic(0x1b1c21, 0.62), n, at(-0.1)),
+    many(shape.cap(0.6, 0.6, 0.2, { taper: 0.8, radius: 0.05, dish: 0 }), finish.glass(0.4), n, at(0.1)),
+    many(shape.box(0.19, 0.05, 0.22, 0.012), stem, n, at(0.3)),
+    many(shape.box(0.05, 0.19, 0.22, 0.012), stem, n, at(0.3)),
+    many(shape.disc(0.022, 0.16, 12), pin, n, at(-0.27, -0.14)),
+    many(shape.disc(0.022, 0.16, 12), pin, n, at(-0.27, 0.16)),
+  );
+  g.position.z = 0.42;
+  return g;
+}
+
+function stabsOf(keys) {
+  return keys.filter((k) => k.w >= 2).flatMap((k) => { const d = k.w >= 6 ? 2.5 : 0.62; return [[k.x - d, k.y - 0.04, 0.14, 0.34], [k.x + d, k.y - 0.04, 0.14, 0.34]]; });
+}
+
+function makePlate(keys) {
+  const stabs = stabsOf(keys), cut = [...keys.map((k) => [k.x, k.y, 0.58, 0.58]), ...stabs];
+  const screws = (t, i) => t.position.set([-6.9, 0, 6.9][i % 3], i < 3 ? 2.35 : -2.35, 0.04);
+  const g = group(
+    mesh(shape.extrude(shape.slots(shape.rounded(14.96, 5.36, 0.35), cut, 0.05), 0.06, 0.015), [finish.brushed(0xb4b9c1), finish.polished(0xd5d8dd)]),
+    many(shape.box(0.16, 0.36, 0.14, 0.02), finish.plastic(0x101114, 0.4), stabs.length, (t, i) => t.position.set(stabs[i][0], stabs[i][1], -0.05)),
+    many(shape.disc(0.09, 0.03, 24), finish.polished(), 6, screws),
+  );
+  g.position.z = 0.18;
+  return g;
+}
+
+function pcbArt(keys) {
+  const u = (x) => ((x + 7.4) / 14.8) * 2048, v = (y) => (1 - (y + 2.6) / 5.2) * 2048;
+  return texture.print((g) => {
+    g.fillStyle = "#103424"; g.fillRect(0, 0, 2048, 2048);
+    g.strokeStyle = "#1d6644"; g.lineWidth = 3; g.lineJoin = "round";
+    for (const k of keys) { g.beginPath(); g.moveTo(u(k.x - 0.14), v(k.y)); g.lineTo(u(k.x + 0.06), v(k.y - 0.2)); g.lineTo(u(k.x + 0.06), v(k.y - 0.4)); g.lineTo(u(k.x + 0.94), v(k.y - 0.4)); g.moveTo(u(k.x + 0.16), v(k.y + 0.1)); g.lineTo(u(k.x + 0.36), v(k.y + 0.3)); g.lineTo(u(k.x + 0.36), v(k.y + 0.6)); g.stroke(); }
+    g.strokeStyle = "#e6e2d0"; g.lineWidth = 2;
+    for (const k of keys) g.strokeRect(u(k.x - 0.36), v(k.y + 0.36), u(0.72) - u(0), v(-0.36) - v(0.36));
+    g.fillStyle = "#e6e2d0"; g.font = "600 26px Manrope, sans-serif"; g.fillText("KEYFORM 60  REV C", 36, 2010);
+  }, { size: 2048 });
+}
+
+function makePcb(keys) {
+  const art = pcbArt(keys), n = keys.length, at = (z, dx = 0, dy = 0) => (t, i) => t.position.set(keys[i].x + dx, keys[i].y + dy, z);
+  art.repeat.set(1 / 14.8, 1 / 5.2); art.offset.set(0.5, 0.5);
+  const pins = (t, i) => { const side = Math.floor(i / 8), k = (i % 8) * 0.1 - 0.35, p = [[k, -0.52], [k, 0.52], [-0.52, k], [0.52, k]][side]; t.position.set(-5 + p[0], 1.3 + p[1], 0.06); t.rotation.z = side >= 2 ? Math.PI / 2 : 0; };
+  const g = group(
+    mesh(shape.extrude(shape.rounded(14.8, 5.2, 0.3), 0.07, 0.01), [finish.surface({ map: art, bump: art }, { metalness: 0.15, roughness: 0.55 }), finish.gilt()]),
+    many(shape.disc(0.06, 0.016, 20), finish.gilt(), n, at(0.045, -0.14)),
+    many(shape.disc(0.06, 0.016, 20), finish.gilt(), n, at(0.045, 0.16)),
+    many(shape.box(0.2, 0.09, 0.06, 0.02), finish.plastic(0x0c0d0f, 0.4), n, at(0.06, 0.3, -0.32)),
+    mesh(shape.box(0.9, 0.9, 0.1, 0.03), finish.plastic(0x0b0c0e, 0.45), -5, 1.3, 0.08),
+    many(shape.box(0.04, 0.14, 0.02, 0.008), finish.polished(), 32, pins),
+    mesh(shape.box(0.92, 0.7, 0.32, 0.14), finish.polished(), 0, 2.3, 0.2),
+  );
+  g.position.z = -0.2;
+  return g;
+}
+
+function makeCase(rainbow, mats) {
+  const W = 15.8, D = 6.2;
+  return group(
+    mesh(shape.extrude(shape.cut(shape.rounded(W, D, 0.72), 15.0, 5.4, 0.42), 0.9, 0.12), [mats.body, mats.trim], 0, 0, 0.1),
+    mesh(shape.extrude(shape.cut(shape.rounded(W + 0.16, D + 0.16, 0.8), W - 0.5, D - 0.5, 0.52), 0.26, 0.02), finish.glow(rainbow), 0, 0, -0.62),
+    mesh(shape.extrude(shape.rounded(W, D, 0.72), 0.2, 0.08), mats.body, 0, 0, -0.9),
+    many(shape.box(1.5, 0.5, 0.16, 0.06), finish.rubber(), 2, (t, i) => t.position.set(i ? 6 : -6, 2.2, -1.06)),
+  );
+}
+
+function direct({ st, board, parts, rainbow, light }) {
+  const view = follow(root, st), { mix, out3, smooth } = ease;
   const explode = exploder([
-    { obj: knob, to: [0.8, 0.4, 4.4], spin: [0, 0, 3] },
-    { obj: caps, to: [0, 0, 3.4], spin: [0.12, 0, 0] },
-    { obj: switches, to: [0, 0, 2.3] },
-    { obj: plate, to: [0, 0, 1.4], spin: [-0.06, 0, 0] },
-    { obj: pcb, to: [0, 0, 0.6] },
-    { obj: feet, to: [0, 0, -1.4] },
+    { obj: parts.caps, to: [0.4, 0.7, 5.4], spin: [0.1, 0.06, 0.05] },
+    { obj: parts.switches, to: [0.2, 0.3, 3.5], spin: [0, 0, -0.04] },
+    { obj: parts.plate, to: [0, 0, 1.9], spin: [0.03, 0, 0] },
+    { obj: parts.pcb, to: [0, 0, -1.0] },
+    { obj: parts.caseG, to: [0, 0, -3.2] },
   ]);
-  const anchor = (obj, x, y, z) => { const a = new THREE.Object3D(); a.position.set(x, y, z); obj.add(a); return a; };
-  const anchors = [anchor(caps, 4.6, 1.6, 1.3), anchor(switches, -3.1, -0.5, 0.9), anchor(plate, -6.2, 2.1, 0.3), anchor(pcb, -5.6, -2.0, 0.12), anchor(caseG, 6.6, -2.4, -0.4)];
-  const lines = [...root.querySelectorAll(".s-hero__lines g")];
-  const labels = [...root.querySelectorAll(".s-hero__spots span")];
-  const label = hotspots(st, anchors, labels, lines);
-
-  const cam = (x, y, z, tx = 0, ty = 0) => { st.camera.position.set(x, y, z); st.camera.lookAt(tx, ty, 0); };
-  const { mix, out3, smooth } = ease;
+  const place = callouts(st, Object.values(parts), [...root.querySelectorAll(".s-hero__spots span")], [...root.querySelectorAll(".s-hero__lines g")]);
   let apart = 0;
+  const pose = ({ rot, pos, dist, look, glow, exposure = 1 }) => {
+    board.rotation.set(...rot); board.scale.setScalar(1); board.position.set(...pos);
+    st.camera.position.set(look[0], look[1], dist); st.camera.lookAt(look[2], look[3], 0); light.relight(glow, exposure);
+  };
+  const w = st.wide, shift = w ? 6.4 : 0;
   const play = shots([
-    { at: 0, pose: (t) => { apart = 0; board.rotation.set(-0.95, 0, mix(-0.32, -0.12, t)); board.position.set(st.wide ? 3 : 0, st.wide ? -0.4 : 1.2, 0); cam(0, 0, st.wide ? 25 : 38); light.relight(mix(0, 0.4, t), 1); } },
-    { at: 0.22, cut: true, pose: (t) => { apart = 0; board.rotation.set(-1.1, 0, -0.2); board.position.set(0, 0, 0); cam(mix(1.5, 4.5, t) - (st.wide ? 2.5 : 0), mix(-1.5, -0.6, t), st.wide ? 7.5 : 11, mix(1.5, 4, t), mix(-0.5, 0.4, t)); light.relight(mix(1.7, 2.1, t), 1.12); } },
-    { at: 0.42, cut: true, pose: (t) => { apart = smooth(0, 0.55, t); board.rotation.set(mix(-0.75, -0.6, t), 0, mix(-0.38, -0.28, t)); board.position.set(st.wide ? 1.4 : 0, st.wide ? -0.6 : 1, 0); cam(0, 0, st.wide ? 30 : 46); light.relight(mix(0.8, 1.1, t), 1.05); } },
+    { at: 0, pose: (t) => { apart = 0; pose({ rot: [-0.95, 0, mix(-0.5, -0.4, t)], pos: [w ? 4.6 : 0, w ? -1.4 : 1.6, 0], dist: w ? 41 : 56, look: [0, 0, 0, 0], glow: mix(0, 0.5, t) }); } },
+    { at: 0.22, cut: true, pose: (t) => { apart = 0; pose({ rot: [-1.1, 0, -0.18], pos: [0, 0, 0], dist: w ? 11 : 15, look: [mix(-3, 2, t) - shift + (w ? 0 : 1), mix(-2.2, -0.6, t), mix(-3, 2, t) - shift, mix(0.3, 0.8, t)], glow: mix(1.7, 2.1, t), exposure: 1.1 }); } },
+    { at: 0.42, cut: true, pose: (t) => { apart = smooth(0, 0.22, t); pose({ rot: [mix(-0.85, -0.7, t), 0, mix(-0.55, -0.4, t)], pos: [w ? 3.4 : 0, w ? -0.2 : 3.4, 0], dist: w ? 52 : 74, look: [0, 0, 0, 0], glow: mix(0.8, 1.1, t), exposure: 1.05 }); } },
   ], st);
-
   st.draw = () => {
     play(view.progress);
-    const fly = out3(view.open);
-    explode(apart);
-    if (view.open > 0) { apart = 1; explode(1); st.camera.position.z = mix(st.camera.position.z, 3, fly); board.rotation.z += fly * 0.6; }
-    const enter = out3(view.enter);
-    board.rotation.x -= (1 - enter) * 0.6;
-    st.renderer.toneMappingExposure *= 0.35 + 0.65 * enter;
+    explode(Math.max(apart, 1 - out3(view.enter)));
+    const settle = out3(view.open);
+    if (settle > 0) { st.camera.position.z += 9 * settle; board.rotation.z += 0.2 * settle; }
+    rainbow.offset.x = view.progress * 0.6;
+    st.renderer.toneMappingExposure *= 0.35 + 0.65 * out3(view.enter);
     root.classList.toggle("is-exploded", apart > 0.9 && view.open < 0.05);
   };
-  st.after = () => { if (root.classList.contains("is-exploded")) label(); };
-  ready(st);
+  st.after = () => { if (root.classList.contains("is-exploded")) place(); };
 }
 =====END=====

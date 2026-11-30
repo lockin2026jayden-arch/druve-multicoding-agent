@@ -1,0 +1,452 @@
+=====HTML=====
+<header class="s-hero">
+  <nav class="s-hero__nav" aria-label="Primary">
+    <a class="s-hero__mark" href="#top">Oktav</a>
+    <a class="s-hero__tab" href="#craft"><span>[01]</span> Craft</a>
+    <a class="s-hero__tab" href="#colourways"><span>[02]</span> Colourways</a>
+    <a class="s-hero__tab" href="#process"><span>[03]</span> Reserve</a>
+    <a class="s-hero__tab" href="#faq"><span>[04]</span> FAQ</a>
+    <button class="s-hero__menu" type="button" aria-expanded="false" aria-controls="s-hero-panel"><span>[+]</span> Menu</button>
+    <div class="s-hero__panel" id="s-hero-panel" hidden>
+      <a href="#craft">Craft</a>
+      <a href="#colourways">Colourways</a>
+      <a href="#process">Reserve</a>
+      <a href="#faq">Questions</a>
+    </div>
+  </nav>
+
+  <div class="s-hero__scrub" id="top" data-scrub data-portal="frame" data-feel="heavy">
+    <div class="s-hero__stage" data-stage>
+      <canvas class="s-hero__canvas" data-scene aria-hidden="true"></canvas>
+      <svg class="s-hero__fallback" viewBox="0 0 240 420" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="The Oktav watch: an octagonal steel case with a screwed bezel on an integrated bracelet">
+        <path stroke-width="1.6" d="M87 128l67 1 46 46-1 70-46 46-66-1-46-45 1-71z"/>
+        <path stroke-width="1" d="M120 146c35 0 64 28 64 64s-29 65-65 64-63-29-63-65 29-63 64-63z"/>
+        <path stroke-width="1" d="M92 128l4-28h48l5 28M96 100l3-30h42l4 30M99 70l3-30h36l3 30M92 292l4 28h48l5-28M96 320l3 30h42l4-30M99 350l3 30h36l3-30"/>
+        <path stroke-width="2" d="M120 210l-22-30M120 210l40-16"/>
+        <path stroke-width="0.9" d="M120 152v10M178 210h-10M120 268v-10M62 210h10M200 203h8v14h-8"/>
+      </svg>
+      <div class="s-hero__cut" aria-hidden="true"></div>
+
+      <svg class="s-hero__lines" aria-hidden="true">
+        <g><line/><circle r="3"/></g><g><line/><circle r="3"/></g><g><line/><circle r="3"/></g>
+        <g><line/><circle r="3"/></g><g><line/><circle r="3"/></g><g><line/><circle r="3"/></g>
+      </svg>
+      <div class="s-hero__spots" aria-hidden="true">
+        <span class="s-hero__spot"><b>[01]</b> <span>Sapphire crystal</span></span>
+        <span class="s-hero__spot"><b>[02]</b> <span>Screwed bezel</span></span>
+        <span class="s-hero__spot"><b>[03]</b> <span>Skeleton hands</span></span>
+        <span class="s-hero__spot"><b>[04]</b> <span>Grid dial</span></span>
+        <span class="s-hero__spot"><b>[05]</b> <span>Octagonal case</span></span>
+        <span class="s-hero__spot"><b>[06]</b> <span>Automatic movement</span></span>
+      </div>
+
+      <div class="s-hero__chapter is-active" data-at="-1,0.17">
+        <h1>Eight sides, one bar of <span data-accent>steel</span></h1>
+        <p>Oktav is a small watch studio. Keep scrolling and we will take the first watch apart, one part at a time.</p>
+      </div>
+      <div class="s-hero__chapter" data-at="0.21,0.37">
+        <h2>A grid you can <span data-accent>feel</span></h2>
+        <p>Hundreds of raised squares, stamped then polished at the edges, so the blue moves from ink to cobalt as your wrist turns.</p>
+      </div>
+      <div class="s-hero__chapter s-hero__chapter--low" data-at="0.41,0.6">
+        <h2>Six parts, <span data-accent>nothing</span> hidden</h2>
+        <ol class="s-hero__legend">
+          <li><b>01</b> Sapphire crystal</li>
+          <li><b>02</b> Screwed bezel</li>
+          <li><b>03</b> Skeleton hands</li>
+          <li><b>04</b> Grid dial</li>
+          <li><b>05</b> Octagonal case</li>
+          <li><b>06</b> Automatic movement</li>
+        </ol>
+      </div>
+      <div class="s-hero__chapter" data-at="0.63,0.79">
+        <h2>The engine behind the <span data-accent>dial</span></h2>
+        <p>A self-winding movement with polished bevels, ruby jewels and blued screws, decorated even where only the caseback sees it.</p>
+      </div>
+      <div class="s-hero__chapter" data-at="0.82,2">
+        <h2>Closed again by one pair of <span data-accent>hands</span></h2>
+        <a class="btn s-hero__link" href="#colourways"><span>See the colourways</span></a>
+      </div>
+    </div>
+  </div>
+
+  <a class="s-hero__bar" href="#register">Place your interest</a>
+</header>
+=====CSS=====
+.s-hero__nav { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); background: linear-gradient(var(--bg), transparent); }
+.s-hero__mark { font-family: var(--font-display); font-weight: 700; font-size: var(--step-1); letter-spacing: 0.3em; text-transform: uppercase; text-decoration: none; }
+.s-hero__tab { display: none; font-size: var(--step--1); letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; }
+.s-hero__tab span { color: var(--muted); margin-right: var(--space-2); }
+.s-hero__tab:hover { color: var(--accent); }
+.s-hero__menu { border: 0; background: none; padding: var(--space-2) 0; cursor: pointer; font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; }
+.s-hero__menu span { color: var(--muted); }
+.s-hero__panel { position: absolute; top: 100%; right: var(--space-5); display: grid; gap: var(--space-2); min-width: 14rem; padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.s-hero__panel[hidden] { display: none; }
+.s-hero__panel a { font-family: var(--font-display); font-size: var(--step-1); text-transform: uppercase; text-decoration: none; }
+.s-hero__scrub { position: relative; height: 760vh; }
+.s-hero__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: radial-gradient(70% 60% at 62% 48%, color-mix(in oklab, var(--surface) 75%, var(--accent) 8%), var(--bg) 75%); }
+.s-hero__stage::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, var(--bg) 72%); pointer-events: none; }
+.s-hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s var(--ease); }
+.s-hero__canvas.is-live { opacity: 1; }
+.s-hero__fallback { position: absolute; inset: 8% 0 auto; margin-inline: auto; height: 52%; width: auto; color: var(--muted); transition: opacity var(--dur-3) var(--ease); }
+.s-hero__canvas.is-live ~ .s-hero__fallback { opacity: 0; }
+.s-hero__cut { position: absolute; inset: 0; z-index: 2; background: var(--bg); opacity: 0; pointer-events: none; }
+.s-hero__cut.is-cut { animation: s-hero-cut 380ms cubic-bezier(0.3, 0, 0.2, 1); }
+.s-hero__lines { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; display: none; color: var(--muted); }
+.s-hero__lines line { stroke: currentColor; stroke-width: 1; }
+.s-hero__lines circle { fill: var(--bg); stroke: var(--ink); stroke-width: 1.2; }
+.s-hero__spot { position: absolute; left: 0; top: 0; z-index: 4; display: flex; gap: var(--space-2); margin: -0.75em 0 0 -0.4rem; font-size: var(--step--1); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.s-hero__spot b { font-weight: 400; color: var(--muted); }
+.s-hero__spot > span { display: none; }
+.s-hero__spots, .s-hero__lines { opacity: 0; transition: opacity var(--dur-3) var(--ease); }
+.s-hero.is-exploded .s-hero__spots, .s-hero.is-exploded .s-hero__lines { opacity: 1; }
+.s-hero__chapter { position: absolute; inset: auto var(--space-5) 5.5rem; z-index: 5; opacity: 0; transform: translateY(1.5rem); clip-path: inset(0 0 100% 0); transition: opacity var(--dur-3) var(--ease), transform var(--dur-3) var(--ease), clip-path var(--dur-3) var(--ease); pointer-events: none; }
+.s-hero__chapter.is-active { opacity: 1; transform: none; clip-path: inset(0 0 -10% 0); pointer-events: auto; }
+.s-hero__chapter h1, .s-hero__chapter h2 { font-size: var(--step-3); max-width: 13ch; text-transform: uppercase; letter-spacing: 0; }
+.s-hero__chapter [data-accent] { font-size: 1.75em; color: var(--accent); margin-inline: 0.05em; vertical-align: -0.12em; }
+.s-hero__chapter p { color: var(--muted); max-width: 34ch; }
+.s-hero__link { display: inline-block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--accent); text-decoration: none; font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; }
+.s-hero__legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-1) var(--space-5); justify-content: start; font-size: var(--step--1); letter-spacing: 0.08em; color: var(--muted); }
+.s-hero__legend b { font-weight: 400; color: var(--ink); margin-right: var(--space-2); }
+.s-hero__bar { position: fixed; left: var(--space-4); right: 4.25rem; bottom: var(--space-4); z-index: 45; padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; font-size: var(--step--1); font-weight: 700; letter-spacing: 0.14em; white-space: nowrap; text-transform: uppercase; color: var(--accent-ink); background: var(--accent); border-radius: var(--radius-s); transition: filter var(--dur-1) var(--ease); }
+.s-hero__bar:hover { filter: brightness(1.08); }
+@media (min-width: 64rem) {
+  .s-hero__nav { display: grid; grid-template-columns: repeat(2, 1fr) auto repeat(2, 1fr); gap: var(--space-5); }
+  .s-hero__mark { grid-column: 3; grid-row: 1; padding-left: 0.3em; }
+  .s-hero__tab { display: block; grid-row: 1; }
+  .s-hero__tab:nth-of-type(3), .s-hero__tab:nth-of-type(4) { justify-self: end; }
+  .s-hero__menu, .s-hero__panel { display: none; }
+}
+@media (min-width: 48rem) {
+  .s-hero__stage::after { display: none; }
+  .s-hero__lines { display: block; }
+  .s-hero__spot { margin-left: 0.6rem; }
+  .s-hero__spot > span { display: inline; }
+  .s-hero__legend { display: none; }
+  .s-hero__fallback { inset: 0 6% 0 auto; margin: auto 0; height: 76%; }
+  .s-hero__chapter { inset: 50% auto auto max(var(--space-6), calc((100vw - var(--container)) / 2)); width: 31rem; translate: 0 -50%; }
+  .s-hero__chapter--low { inset: auto auto 6rem max(var(--space-6), calc((100vw - var(--container)) / 2)); translate: none; }
+  .s-hero__bar { left: 50%; right: auto; width: 20rem; padding-block: var(--space-2); translate: -50% 0; font-weight: 400; letter-spacing: 0.1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-hero__spots, .s-hero__lines, .s-hero__canvas, .s-hero__cut { display: none; }
+  .s-hero__scrub { height: auto; }
+  .s-hero__stage { position: relative; height: auto; display: grid; gap: var(--space-7); padding: var(--space-8) var(--space-5); }
+  .s-hero__stage::after { display: none; }
+  .s-hero__fallback { position: relative; inset: auto; height: 22rem; margin: 0 auto; }
+  .s-hero__chapter, .s-hero__chapter--low { position: relative; inset: auto; width: auto; translate: none; opacity: 1; transform: none; clip-path: none; pointer-events: auto; }
+  .s-hero__legend { display: grid; }
+}
+=====JS=====
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { post, ground, atmosphere, screens } from "druve/scene-kit";
+
+const root = document.querySelector(".s-hero");
+const scrub = root.querySelector("[data-scrub]");
+const canvas = root.querySelector("[data-scene]");
+const cut = root.querySelector(".s-hero__cut");
+const chapters = [...root.querySelectorAll(".s-hero__chapter")];
+const spots = [...root.querySelectorAll(".s-hero__spot")];
+const marks = [...root.querySelectorAll(".s-hero__lines g")];
+const menu = root.querySelector(".s-hero__menu");
+const panel = root.querySelector(".s-hero__panel");
+const ready = () => document.dispatchEvent(new Event("scene:ready"));
+
+menu.addEventListener("click", () => {
+  const open = menu.getAttribute("aria-expanded") !== "true";
+  menu.setAttribute("aria-expanded", String(open));
+  menu.firstElementChild.textContent = open ? "[–]" : "[+]";
+  panel.hidden = !open;
+});
+panel.addEventListener("click", (e) => { if (e.target.closest("a")) menu.click(); });
+
+let progress = parseFloat(scrub.style.getPropertyValue("--progress")) || 0;
+let draw = () => {};
+let queued = false;
+const frame = () => {
+  queued = false;
+  chapters.forEach((c) => { const [a, b] = c.dataset.at.split(",").map(Number); c.classList.toggle("is-active", progress >= a && progress < b); });
+  draw();
+};
+const request = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+scrub.addEventListener("scrub", (e) => { progress = e.detail; request(); });
+let opening = 0;
+scrub.addEventListener("portal", (e) => { opening = e.detail; request(); });
+request();
+
+let renderer = null;
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (err) { renderer = null; }
+}
+if (renderer) { try { await start(renderer); } catch (err) { canvas.remove(); } }
+ready();
+
+async function start(renderer) {
+  const fonts = Promise.all([document.fonts.load("700 30px Syncopate"), document.fonts.load("54px 'Monsieur La Doulaise'")]);
+  await Promise.race([fonts, new Promise((r) => setTimeout(r, 1500))]);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
+
+  const studio = new THREE.Scene();
+  studio.background = new THREE.Color(0x030405);
+  const softbox = (w, h, x, y, z, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 1.05), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); };
+  softbox(12, 2.4, 0, 9, 1, 3.4);
+  softbox(2.4, 10, -8, 1, 4, 5.5);
+  softbox(0.7, 10, 8, 0, -3, 8);
+  softbox(7, 1, 2, -7, 5, 0.7);
+  softbox(2.5, 2.5, 6, 5, 6, 1.8);
+  softbox(9, 4, 0, 2, 11, 1.1);
+  softbox(14, 8, 0, 0, -10, 0.8);
+  softbox(4, 10, -9, 0, -5, 2.2);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(studio, 0.015).texture;
+  pmrem.dispose();
+  const key = new THREE.DirectionalLight(0xffffff, 1.3);
+  scene.add(key);
+
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  const tex = (n, paint, srgb, rep = 1) => {
+    const c = document.createElement("canvas"); c.width = c.height = n;
+    paint(c.getContext("2d"), n);
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep);
+    return t;
+  };
+  const brushed = tex(512, (g, n) => { g.fillStyle = "#8c8c8c"; g.fillRect(0, 0, n, n); for (let i = 0; i < 3000; i++) { const v = (95 + Math.random() * 100) | 0; g.fillStyle = `rgba(${v},${v},${v},0.4)`; g.fillRect(Math.random() * n, Math.random() * n, 40 + Math.random() * 260, 1); } }, false, 1.6);
+  const S = 1024, cell = 22;
+  const dialMap = tex(S, (g) => {
+    const grd = g.createRadialGradient(S * 0.4, S * 0.36, 0, S / 2, S / 2, S * 0.64);
+    grd.addColorStop(0, "#4a72d8"); grd.addColorStop(0.5, "#24469f"); grd.addColorStop(1, "#08133a");
+    g.fillStyle = grd; g.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; y += cell) for (let x = 0; x < S; x += cell) {
+      g.fillStyle = "rgba(255,255,255,0.16)"; g.fillRect(x + 3, y + 3, cell - 7, 2); g.fillRect(x + 3, y + 3, 2, cell - 7);
+      g.fillStyle = "rgba(0,0,25,0.42)"; g.fillRect(x + 3, y + cell - 5, cell - 5, 3); g.fillRect(x + cell - 5, y + 3, 3, cell - 5);
+    }
+    g.save(); g.translate(S / 2, S / 2); g.fillStyle = "rgba(236,241,255,0.9)";
+    for (let i = 0; i < 60; i++) { g.rotate(Math.PI / 30); g.fillRect(-1.5, -S * 0.488, 3, i % 5 === 4 ? 18 : 9); }
+    g.restore();
+    g.fillStyle = "rgba(240,244,255,0.94)"; g.textAlign = "center";
+    g.font = "700 30px Syncopate, sans-serif"; g.fillText("OKTAV", S / 2, S * 0.335);
+    g.font = "58px 'Monsieur La Doulaise', cursive"; g.fillText("Automatic", S / 2, S * 0.7);
+    g.font = "700 11px Syncopate, sans-serif"; g.fillText("SERIES 01", S / 2, S * 0.755);
+  }, true);
+  const dialBump = tex(S, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, S, S); g.fillStyle = "#fff"; for (let y = 0; y < S; y += cell) for (let x = 0; x < S; x += cell) g.fillRect(x + 3, y + 3, cell - 7, cell - 7); });
+  const perlage = tex(512, (g, n) => { g.fillStyle = "#777"; g.fillRect(0, 0, n, n); for (let y = 0; y < n + 30; y += 26) for (let x = 0; x < n + 30; x += 26) { const r = g.createRadialGradient(x - 5, y - 5, 0, x, y, 19); r.addColorStop(0, "#d0d0d0"); r.addColorStop(0.6, "#6a6a6a"); r.addColorStop(1, "#9a9a9a"); g.fillStyle = r; g.beginPath(); g.arc(x, y, 19, 0, 7); g.fill(); } }, false, 3);
+  const cotes = tex(512, (g, n) => { for (let x = 0; x < n; x += 40) { const l = g.createLinearGradient(x, 0, x + 40, 0); l.addColorStop(0, "#555"); l.addColorStop(0.5, "#d5d5d5"); l.addColorStop(1, "#555"); g.fillStyle = l; g.fillRect(x, 0, 40, n); } }, false, 2);
+  const knurl = tex(256, (g, n) => { for (let x = 0; x < n; x += 8) { g.fillStyle = x % 16 ? "#444" : "#ddd"; g.fillRect(x, 0, 8, n); } }, false, 4);
+
+  const STEEL = 0xcdd0d5;
+  const polished = new THREE.MeshStandardMaterial({ transparent: true, color: STEEL, metalness: 1, roughness: 0.07 });
+  const satin = new THREE.MeshStandardMaterial({ transparent: true, color: 0xc3c7cd, metalness: 1, roughness: 0.4, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.25 });
+  const crownM = new THREE.MeshStandardMaterial({ transparent: true, color: STEEL, metalness: 1, roughness: 0.3, bumpMap: knurl, bumpScale: 2 });
+  const rubber = new THREE.MeshStandardMaterial({ transparent: true, color: 0x07080a, metalness: 0, roughness: 0.65 });
+  const dial = new THREE.MeshStandardMaterial({ transparent: true, map: dialMap, bumpMap: dialBump, bumpScale: 1.5, metalness: 0.45, roughness: 0.34 });
+  const flange = new THREE.MeshStandardMaterial({ transparent: true, color: 0x0b1840, metalness: 0.4, roughness: 0.45, side: THREE.DoubleSide });
+  const lume = new THREE.MeshStandardMaterial({ transparent: true, color: 0xe9f2ec, metalness: 0, roughness: 0.55 });
+  const glass = new THREE.MeshPhysicalMaterial({ transparent: true, opacity: 0.14, roughness: 0, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, ior: 1.77, envMapIntensity: 2.4, depthWrite: false });
+  const plateM = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 1, roughness: 0.42, roughnessMap: perlage, bumpMap: perlage, bumpScale: 0.6 });
+  const bridgeM = new THREE.MeshStandardMaterial({ color: 0xd3d6da, metalness: 1, roughness: 0.32, roughnessMap: cotes, bumpMap: cotes, bumpScale: 0.5 });
+  const gilt = new THREE.MeshStandardMaterial({ color: 0xd9b46a, metalness: 1, roughness: 0.22 });
+  const blued = new THREE.MeshStandardMaterial({ color: 0x1d2f7a, metalness: 1, roughness: 0.2 });
+  const ruby = new THREE.MeshPhysicalMaterial({ color: 0xa3122f, metalness: 0, roughness: 0.04, clearcoat: 1 });
+  const fading = [polished, satin, crownM, rubber, dial, flange, lume];
+
+  const oct = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i * Math.PI) / 4; s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } return s; };
+  const ring = (s, r) => { const h = new THREE.Path(); h.absarc(0, 0, r, 0, Math.PI * 2, true); s.holes.push(h); return s; };
+  const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => s[i ? "lineTo" : "moveTo"](x, y)); return s; };
+  const ext = (shape, depth, bevel) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 96 }).translate(0, 0, -depth / 2);
+  const disc = (r, h, seg = 96) => new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2);
+  const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+  const G = (...kids) => { const g = new THREE.Group(); kids.forEach((k) => g.add(k)); return g; };
+  const many = (geo, mat, n, place) => {
+    const im = new THREE.InstancedMesh(geo, mat, n); const t = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { t.position.set(0, 0, 0); t.rotation.set(0, 0, 0); t.scale.set(1, 1, 1); place(t, i); t.updateMatrix(); im.setMatrixAt(i, t.matrix); }
+    return im;
+  };
+  const around = (n, r, z, off = Math.PI / 8) => (t, i) => { const a = off + (i * Math.PI * 2) / n; t.position.set(Math.cos(a) * r, Math.sin(a) * r, z); t.rotation.z = a; };
+
+  const watch = new THREE.Group();
+  scene.add(watch);
+  const layers = [];
+  const layer = (obj, z, out) => { obj.position.z = z; obj.userData = { z, out }; layers.push(obj); watch.add(obj); return obj; };
+
+  const lug = ext(poly([[-1.05, 0], [1.05, 0], [0.9, 0.46], [-0.9, 0.46]]), 0.3, 0.035);
+  const caseG = layer(G(
+    M(ext(ring(oct(1.48), 1.1), 0.4, 0.045), [polished, satin]),
+    M(lug, [polished, satin], 0, 1.12, -0.03),
+    M(lug, [polished, satin], 0, -1.12, -0.03).rotateZ(Math.PI),
+    M(new THREE.CylinderGeometry(0.085, 0.1, 0.12, 6).rotateZ(Math.PI / 2), polished, 1.42, 0, 0),
+    M(new THREE.CylinderGeometry(0.15, 0.15, 0.17, 48).rotateZ(Math.PI / 2), crownM, 1.56, 0, 0),
+    M(new THREE.CylinderGeometry(0.11, 0.15, 0.02, 48).rotateZ(Math.PI / 2), polished, 1.655, 0, 0),
+  ), 0, 0);
+  layer(M(ext(ring(oct(1.37), 1.1), 0.03, 0), rubber), 0.26, 1.35);
+  const bezel = layer(G(
+    M(ext(ring(oct(1.34), 1.05), 0.07, 0.05), [satin, polished]),
+    many(new THREE.CylinderGeometry(0.058, 0.064, 0.035, 6).rotateX(Math.PI / 2), polished, 8, around(8, 1.19, 0.1)),
+    many(new THREE.BoxGeometry(0.075, 0.012, 0.01), rubber, 8, around(8, 1.19, 0.12)),
+  ), 0.33, 1.95);
+  const dialG = layer(G(
+    M(new THREE.CircleGeometry(1.0, 128), dial),
+    M(new THREE.CylinderGeometry(1.05, 0.99, 0.1, 128, 1, true).rotateX(Math.PI / 2), flange, 0, 0, 0.05),
+    many(new RoundedBoxGeometry(0.07, 0.22, 0.045, 2, 0.014), polished, 13, (t, i) => { const k = Math.max(0, i - 1), a = (k * Math.PI) / 6; t.position.set(Math.sin(a) * 0.76 + (i < 2 ? (i ? 0.05 : -0.05) : 0), Math.cos(a) * 0.76, 0.025); t.rotation.z = -a; }),
+    many(new THREE.BoxGeometry(0.024, 0.15, 0.01), lume, 13, (t, i) => { const k = Math.max(0, i - 1), a = (k * Math.PI) / 6; t.position.set(Math.sin(a) * 0.76 + (i < 2 ? (i ? 0.05 : -0.05) : 0), Math.cos(a) * 0.76, 0.05); t.rotation.z = -a; }),
+  ), 0.22, 0.6);
+  const blade = (len, w, from) => poly([[-w / 2, from], [w / 2, from], [w * 0.42, len * 0.9], [0, len], [-w * 0.42, len * 0.9]]);
+  const hand = (len, w, z, turn) => { const g = G(M(ext(blade(len, w, -0.12), 0.01, 0.008), polished), M(ext(blade(len * 0.8, w * 0.46, 0.12), 0.006, 0), lume, 0, 0, 0.012)); g.position.z = z; g.rotation.z = -turn * Math.PI * 2; return g; };
+  const seconds = G(M(new THREE.BoxGeometry(0.012, 0.98, 0.006).translate(0, 0.33, 0), polished), M(disc(0.04, 0.006, 32), polished, 0, -0.15, 0));
+  seconds.position.z = 0.115; seconds.rotation.z = -(35 / 60) * Math.PI * 2;
+  const hands = layer(G(hand(0.5, 0.09, 0.07, 10.15 / 12), hand(0.78, 0.07, 0.09, 10 / 60), seconds, M(disc(0.032, 0.03, 32), polished, 0, 0, 0.125)), 0.2, 1.2);
+  const crystal = layer(M(disc(1.07, 0.04), glass), 0.44, 2.7);
+
+  const rounded = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.absarc(w / 2 - r, -h / 2 + r, r, -Math.PI / 2, 0); s.lineTo(w / 2, h / 2 - r); s.absarc(w / 2 - r, h / 2 - r, r, 0, Math.PI / 2); s.lineTo(-w / 2 + r, h / 2); s.absarc(-w / 2 + r, h / 2 - r, r, Math.PI / 2, Math.PI); s.lineTo(-w / 2, -h / 2 + r); s.absarc(-w / 2 + r, -h / 2 + r, r, Math.PI, Math.PI * 1.5); return s; };
+  const gear = (r, x, y, n) => { const g = G(M(disc(r, 0.025, 64), gilt), many(new THREE.BoxGeometry(0.035, 0.045, 0.025), gilt, n, around(n, r, 0, 0))); g.position.set(x, y, -0.07); return g; };
+  const gears = [gear(0.3, -0.38, 0.28, 30), gear(0.18, 0.22, 0.46, 20), gear(0.22, 0.36, -0.2, 24)];
+  const spring = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 60 }, (_, i) => { const a = i * 0.42, r = 0.04 + i * 0.0026; return new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0); })), 120, 0.0035, 5);
+  const balance = G(M(new THREE.TorusGeometry(0.24, 0.022, 12, 64), gilt), many(new THREE.BoxGeometry(0.47, 0.018, 0.012), gilt, 2, (t, i) => { t.rotation.z = i * Math.PI / 2; }), M(spring, blued, 0, 0, -0.025));
+  balance.position.set(-0.34, -0.42, -0.1);
+  const bridges = G(
+    M(ext(rounded(1.15, 0.32, 0.15), 0.05, 0.012), [bridgeM, polished], 0.05, 0.58, -0.1).rotateZ(-0.15),
+    M(ext(rounded(0.9, 0.3, 0.14), 0.05, 0.012), [bridgeM, polished], 0.45, 0.05, -0.1).rotateZ(1.2),
+    M(ext(rounded(0.62, 0.2, 0.1), 0.05, 0.012), [bridgeM, polished], -0.18, -0.4, -0.13).rotateZ(0.6),
+  );
+  const pins = [[-0.38, 0.28], [0.22, 0.46], [0.36, -0.2], [-0.34, -0.42], [0.62, 0.42], [-0.05, 0.6]];
+  const rotor = G(
+    M(new THREE.CylinderGeometry(0.94, 0.94, 0.03, 96, 1, false, 0, Math.PI).rotateX(Math.PI / 2), bridgeM),
+    M(new THREE.TorusGeometry(0.93, 0.03, 10, 96, Math.PI).rotateZ(Math.PI / 2), gilt),
+    M(disc(0.1, 0.05, 48), polished),
+  );
+  rotor.position.z = -0.17;
+  const mov = layer(G(
+    M(disc(0.98, 0.08), plateM), ...gears, balance, bridges, rotor,
+    many(new THREE.SphereGeometry(0.026, 16, 10), ruby, pins.length, (t, i) => t.position.set(pins[i][0], pins[i][1], -0.16)),
+    many(disc(0.032, 0.015, 24), blued, 4, (t, i) => t.position.set([0.55, -0.42, 0.62, -0.02][i], [0.66, 0.5, -0.1, -0.52][i], -0.14)),
+  ), -0.05, -1.1);
+  layer(G(
+    M(ext(ring(oct(1.3), 0.74), 0.06, 0.02), [polished, satin]),
+    M(disc(0.75, 0.02), glass),
+    many(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 6).rotateX(Math.PI / 2), polished, 8, around(8, 1.04, -0.04)),
+  ), -0.29, -2.5);
+
+  const rows = 9, R = 1.7;
+  const at = (t, k, side, x, sc) => { const th = (k + 0.5) * 0.2; t.position.set(x * (1 - k * 0.022), side * R * Math.sin(th), -0.04 - R * (1 - Math.cos(th))); t.rotation.x = -side * th; t.scale.set(sc * (1 - k * 0.022), 1, 1); };
+  const band = (side) => {
+    const g = G(
+      many(new RoundedBoxGeometry(0.44, 0.27, 0.22, 2, 0.05), polished, rows, (t, k) => at(t, k, side, 0, 1)),
+      many(new RoundedBoxGeometry(0.42, 0.31, 0.27, 2, 0.04), satin, rows * 2, (t, i) => at(t, i % rows, side, i < rows ? -0.46 : 0.46, 1)),
+    );
+    watch.add(g);
+    return g;
+  };
+  const bands = [band(1), band(-1)];
+
+  const anchorAt = [[crystal, 0.62, 0.78, 0], [bezel, 1.1, -0.5, 0.1], [hands, 0.12, 0.62, 0.1], [dialG, -0.62, -0.62, 0], [caseG, -1.36, 0.42, 0], [mov, 0.62, -0.55, -0.1]];
+  const anchors = anchorAt.map(([o, x, y, z]) => { const a = new THREE.Object3D(); a.position.set(x, y, z); o.add(a); return a; });
+
+  const st = { renderer, scene, camera, width: canvas.clientWidth || 1, height: canvas.clientHeight || 1 };
+  atmosphere(st, { top: 0x1a1d23, bottom: 0x040506, near: 40, far: 160 });
+  ground(st, { at: -2.35, size: 30, opacity: 0.5, contact: 0.6 });
+  post(st, { bloom: 0.16, threshold: 5, gain: [1.03, 1.0, 0.96], lift: [0.008, 0.009, 0.016], vignette: 0.32, grain: 0.03 });
+
+  let wide = false, visible = true, w = 1, h = 1;
+  const size = () => {
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    st.width = w; st.height = h; if (st.resize) st.resize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    wide = w >= 768;
+    request();
+  };
+  new ResizeObserver(size).observe(canvas);
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) request(); }).observe(canvas);
+
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const shot = { i: 0, rx: 0, ry: 0, x: 0, y: 0, cx: 0, cy: 0, cz: 15, tx: 0, ty: 0, env: 0, exp: 1, e: 0, iso: 0 };
+  const film = (p) => {
+    const s = shot, W = wide;
+    s.e = 0; s.iso = 0; s.cx = 0; s.cy = 0; s.tx = 0; s.ty = 0; s.y = W ? 0 : 0.75;
+    if (p < 0.2) {
+      const t = p / 0.2; s.i = 0;
+      s.ry = mix(-0.62, -0.28, t); s.rx = 0.16; s.x = W ? 1.2 : 0; s.cz = mix(W ? 15.5 : 21, W ? 14 : 19, t); s.env = mix(0, 0.45, t); s.exp = 1;
+    } else if (p < 0.38) {
+      const t = (p - 0.2) / 0.18; s.i = 1;
+      s.ry = mix(0.32, 0.08, t); s.rx = mix(0.1, -0.02, t); s.x = 0; s.y = 0;
+      s.cx = mix(-0.25, 0.35, t) - (W ? 0.95 : 0); s.cy = mix(0.55, 0.05, t) - (W ? 0 : 0.6); s.cz = W ? 4.6 : 5.6;
+      s.tx = mix(-0.3, 0.25, t) - (W ? 0.95 : 0); s.ty = mix(0.4, 0, t) - (W ? 0 : 0.6); s.env = mix(1.7, 2.1, t); s.exp = 1.12;
+    } else if (p < 0.6) {
+      const t = (p - 0.38) / 0.22; s.i = 2;
+      s.e = ss(0, 0.6, t); s.ry = mix(-0.25, -0.95, ss(0, 0.8, t)); s.rx = 0.26; s.x = W ? -0.35 : 0;
+      s.cz = W ? 18.5 : 27; s.env = mix(0.9, 1.25, t); s.exp = 1.05;
+    } else if (p < 0.8) {
+      const t = (p - 0.6) / 0.2, k = ss(0, 0.5, t); s.i = 2;
+      s.e = 1; s.iso = ss(0, 0.4, t); s.ry = mix(-0.95, Math.PI + 0.22, k); s.rx = mix(0.26, 0.08, k); s.x = mix(W ? -0.35 : 0, W ? 1.15 : 0, k);
+      s.cz = mix(W ? 18.5 : 27, W ? 8 : 11, ss(0, 0.6, t)); s.env = mix(1.25, 0.35, k); s.exp = mix(1.05, 1.25, t);
+    } else {
+      const t = (p - 0.8) / 0.2; s.i = 3;
+      s.ry = mix(-1.3, -0.55, t); s.rx = mix(-0.08, 0.16, t); s.x = W ? mix(0.6, 1.2, t) : 0;
+      s.cy = mix(-1.5, 0, t); s.ty = mix(-0.3, 0, t); s.cz = mix(W ? 11 : 16, W ? 14.5 : 20, t); s.env = mix(5.1, 6.28, t); s.exp = 1;
+    }
+    return s;
+  };
+
+  let lastShot = -1, enter = document.querySelector(".s-intro:not(.is-out)") ? 0 : 1;
+  const v = new THREE.Vector3();
+  const pts = anchors.map((_, i) => ({ i, x: 0, y: 0 }));
+  const order = pts.slice();
+  draw = () => {
+    if (!visible) return;
+    const s = film(progress);
+    if (s.i !== lastShot && lastShot !== -1) { cut.classList.remove("is-cut"); void cut.offsetWidth; cut.classList.add("is-cut"); }
+    lastShot = s.i;
+    const ent = 1 - (1 - enter) ** 3;
+    watch.rotation.set(s.rx, s.ry - 1.4 * (1 - ent), 0);
+    watch.position.set(s.x, s.y, 0);
+    layers.forEach((o) => { o.position.z = o.userData.z + o.userData.out * s.e * (o === mov ? 1 - s.iso : 1); });
+    bands.forEach((g, i) => { g.position.y = (i ? -1 : 1) * (1.58 + 1.0 * s.e); });
+    fading.forEach((m) => { m.opacity = 1 - 0.94 * s.iso; m.depthWrite = s.iso < 0.5; });
+    glass.opacity = 0.14 * (1 - s.iso);
+    rotor.rotation.z = progress * 18;
+    gears.forEach((g, i) => { g.rotation.z = progress * (i % 2 ? -26 : 17); });
+    balance.rotation.z = Math.sin(progress * 160) * 1.1;
+    scene.environmentRotation.y = s.env;
+    key.position.set(Math.sin(s.env) * 6, 4 + Math.cos(s.env * 1.3) * 2, Math.cos(s.env) * 6);
+    renderer.toneMappingExposure = s.exp * (0.35 + 0.65 * ent);
+    camera.position.set(s.cx, s.cy, s.cz + 5 * (1 - ent) + 4 * (1 - (1 - opening) ** 3));
+    camera.lookAt(s.tx, s.ty, 0);
+    if (st.render) st.render(); else renderer.render(scene, camera);
+
+    const show = s.e > 0.9 && s.iso < 0.05;
+    root.classList.toggle("is-exploded", show);
+    if (!show) return;
+    pts.forEach((pt) => { anchors[pt.i].getWorldPosition(v).project(camera); pt.x = ((v.x + 1) / 2) * w; pt.y = ((1 - v.y) / 2) * h; });
+    order.sort((a, b) => a.y - b.y);
+    order.forEach((pt, k) => {
+      const lx = wide ? w * 0.74 : pt.x, ly = wide ? h * (0.2 + k * 0.105) : pt.y;
+      spots[pt.i].style.transform = `translate(${lx}px, ${ly}px)`;
+      const [ln, dot] = marks[pt.i].children;
+      ln.setAttribute("x1", pt.x); ln.setAttribute("y1", pt.y); ln.setAttribute("x2", lx); ln.setAttribute("y2", ly);
+      dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+    });
+  };
+
+  document.addEventListener("intro:done", () => {
+    const t0 = performance.now();
+    const step = (now) => { enter = Math.min(1, (now - t0) / 1800); draw(); if (enter < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }, { once: true });
+
+  size();
+  draw();
+  screens(st, watch, {
+    materials: { dial, flange, satin },
+    colourways: { midnight: { dial: 0x232c4a, flange: 0x070b1c }, glacier: { dial: 0xd6d0e6, flange: 0x6f6b8c, satin: 0xdadce3 } },
+    angles: { "three-quarter": { rot: [0.12, -0.55, 0], zoom: 1.02, light: 0.9 }, front: { rot: [0, 0, 0], zoom: 0.9, light: 0.5 }, side: { rot: [0.05, -1.25, 0], zoom: 0.9, light: 1.4 } },
+    light: { relight: (a) => { scene.environmentRotation.y = a * 3; key.position.set(Math.sin(a * 3) * 6, 5, Math.cos(a * 3) * 6); } },
+  });
+  canvas.classList.add("is-live");
+}
+=====END=====

@@ -35,3 +35,4 @@ as a loop with research (prove the cause) and review (prove the fix and add the 
 | [parts-never-fade.md](parts-never-fade.md) | Faded 3D parts stayed fully visible | screenshot review |
 | [reveal-never-fires.md](reveal-never-fires.md) | Footer content stayed invisible at the bottom of the page | browser check at maximum scroll |
 | (in backend/) | Server never started from a folder with a space in its name | running the example, not just its tests |
+| [apparent-bugs.md](apparent-bugs.md) | Four things that looked like bugs: one real (clipped labels), three not | probes before fixes |

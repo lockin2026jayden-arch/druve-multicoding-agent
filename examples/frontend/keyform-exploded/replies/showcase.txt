@@ -1,0 +1,71 @@
+=====HTML=====
+<section class="s-showcase" id="colourways">
+  <div class="wrap s-showcase__grid">
+    <div class="s-showcase__head">
+      <h2 data-split>Pick a finish, turn it <span data-accent>over</span></h2>
+      <p class="lede" data-reveal>Same milled case and switches in every finish. Only the colours change.</p>
+    </div>
+    <div class="s-showcase__stage">
+      <canvas id="colourways-view" data-screen="three-quarter" data-colourway="" data-orbit role="img" aria-label="Keyform, rendered in the chosen finish; drag to turn it"></canvas>
+      <svg viewBox="0 0 320 140" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M20 24c0-6 4-10 10-10h260c6 0 10 4 10 10v92c0 6-4 10-10 10H30c-6 0-10-4-10-10z"/><path d="M36 34h248M36 58h248M36 82h248M36 106h248" stroke-dasharray="16 6"/></svg>
+      <p class="s-showcase__hint">Drag to turn it</p>
+    </div>
+    <div class="s-showcase__controls">
+      <div class="s-showcase__group">
+        <p class="s-showcase__label" id="finish-label">Finish</p>
+        <div class="s-showcase__finishes" data-choose="colourway" data-for="#colourways-view, #colourways .s-showcase__views canvas" aria-labelledby="finish-label">
+          <button type="button" data-value=""><canvas class="s-showcase__swatch" data-screen="detail" data-colourway="" aria-hidden="true"></canvas>Obsidian</button>
+          <button type="button" data-value="light"><canvas class="s-showcase__swatch" data-screen="detail" data-colourway="light" aria-hidden="true"></canvas>Glacier</button>
+          <button type="button" data-value="accent"><canvas class="s-showcase__swatch" data-screen="detail" data-colourway="accent" aria-hidden="true"></canvas>Ember</button>
+        </div>
+      </div>
+      <div class="s-showcase__group">
+        <p class="s-showcase__label" id="view-label">View</p>
+        <div class="s-showcase__views" data-choose="screen" data-for="#colourways-view" aria-labelledby="view-label">
+          <button type="button" data-value="three-quarter"><canvas data-screen="three-quarter" data-colourway="" aria-hidden="true"></canvas><span>Angle</span></button>
+          <button type="button" data-value="top"><canvas data-screen="top" data-colourway="" aria-hidden="true"></canvas><span>Above</span></button>
+          <button type="button" data-value="profile"><canvas data-screen="profile" data-colourway="" aria-hidden="true"></canvas><span>Profile</span></button>
+          <button type="button" data-value="detail"><canvas data-screen="detail" data-colourway="" aria-hidden="true"></canvas><span>Detail</span></button>
+        </div>
+      </div>
+      <dl class="s-showcase__spec" data-when="colourway:"><div><dt>Keycaps</dt><dd>Black PBT, white modifiers</dd></div><div><dt>Switches</dt><dd>Linear, 45 g</dd></div><div><dt>Case</dt><dd>Obsidian, rainbow edge</dd></div></dl>
+      <dl class="s-showcase__spec" data-when="colourway:light" hidden><div><dt>Keycaps</dt><dd>Navy alphas, frost modifiers</dd></div><div><dt>Switches</dt><dd>Silent tactile, 55 g</dd></div><div><dt>Case</dt><dd>Glacier silver</dd></div></dl>
+      <dl class="s-showcase__spec" data-when="colourway:accent" hidden><div><dt>Keycaps</dt><dd>Smoke alphas, ember modifiers</dd></div><div><dt>Switches</dt><dd>Heavy linear, 62 g</dd></div><div><dt>Case</dt><dd>Smoked bronze</dd></div></dl>
+    </div>
+  </div>
+</section>
+=====CSS=====
+.s-showcase { padding-block: var(--space-8); background: var(--surface); }
+.s-showcase__grid { display: grid; gap: var(--space-6); }
+.s-showcase__head { display: grid; gap: var(--space-3); }
+.s-showcase h2 { font-size: var(--step-3); max-width: 15ch; margin: 0; }
+.s-showcase__stage { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-l); overflow: hidden; background: radial-gradient(70% 60% at 50% 42%, color-mix(in oklab, var(--ink) 8%, var(--bg)), var(--bg) 80%); box-shadow: inset 0 0 0 1px var(--line); }
+.s-showcase__stage::before { content: ""; position: absolute; inset: auto 16% 12%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--bg) 45%, transparent), transparent); }
+.s-showcase__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.s-showcase__stage svg { position: absolute; inset: 24% 14%; width: 72%; height: auto; color: var(--muted); transition: opacity var(--dur-3) var(--ease); }
+.s-showcase__stage canvas.is-live ~ svg { opacity: 0; }
+.s-showcase__hint { position: absolute; left: var(--space-4); bottom: var(--space-3); margin: 0; font-size: var(--step--1); color: var(--muted); pointer-events: none; }
+.s-showcase__controls { display: grid; gap: var(--space-5); align-content: start; }
+.s-showcase__group { display: grid; gap: var(--space-2); }
+.s-showcase__label { margin: 0; font-size: var(--step--1); color: var(--muted); }
+.s-showcase__finishes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.s-showcase__finishes button, .s-showcase__views button { border: 1px solid var(--line); background: transparent; cursor: pointer; transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), scale var(--dur-1) var(--ease); }
+.s-showcase__finishes button { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-pill); }
+.s-showcase__finishes button:hover, .s-showcase__views button:hover { border-color: color-mix(in oklab, var(--ink) 45%, transparent); }
+.s-showcase__finishes button:active, .s-showcase__views button:active { scale: 0.97; }
+.s-showcase [aria-checked="true"] { border-color: var(--ink); background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.s-showcase__swatch { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line), 0 2px 6px -2px color-mix(in oklab, var(--bg) 80%, transparent); }
+.s-showcase__views { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.s-showcase__views button { display: grid; gap: var(--space-1); padding: var(--space-1) var(--space-1) var(--space-2); border-radius: var(--radius-m); font-size: var(--step--1); color: var(--muted); }
+.s-showcase__views canvas { width: 100%; aspect-ratio: 4 / 3; border-radius: calc(var(--radius-m) - 4px); background: var(--bg); }
+.s-showcase__views [aria-checked="true"] { color: var(--ink); }
+.s-showcase__spec { display: grid; margin: 0; border-top: 1px solid var(--line); }
+.s-showcase__spec div { display: flex; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+.s-showcase__spec dt { color: var(--muted); }
+.s-showcase__spec dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 48rem) {
+  .s-showcase__grid { grid-template-columns: 1.6fr 1fr; align-items: start; }
+  .s-showcase__head { grid-column: 1 / -1; }
+}
+=====JS=====
+=====END=====

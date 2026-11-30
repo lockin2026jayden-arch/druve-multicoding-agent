@@ -19,8 +19,10 @@ and frontend subagents build on facts instead of memory.
 
 | File | Question | Method |
 |---|---|---|
+| [reference-study-9-sites.md](reference-study-9-sites.md) | What do nine award-level sites do, and what can the agent honestly take from them? | Each site watched from the first frame, scrolled, probed for canvases, fonts and libraries |
 | [lenis-lerp-live.md](lenis-lerp-live.md) | Can scroll feel change per section without rebuilding Lenis? | read the pinned dist source |
 | [accent-font-metrics.md](accent-font-metrics.md) | Why did mixed script type look unnatural, and how big should each accent be? | measured in Chromium |
+| [reference-breakdown.md](reference-breakdown.md) | What do Lusion, Immersive Garden and the keyboard photo do, and where does each feature live in the agent? | sites opened in a real browser |
 
 ## How it connects to the others
 

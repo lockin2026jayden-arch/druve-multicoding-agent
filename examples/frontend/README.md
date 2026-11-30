@@ -7,49 +7,140 @@ out, with one model call per section.
 
 - **Design decided in code.** Palette, type, scroll tier, depth tier, sections, portal style and
   interaction layer come from the request deterministically. `/plan` shows them for free.
-- **Type that sits naturally.** Preferred faces (Syncopate, Cinzel Decorative, Monsieur La
-  Doulaise, Oooh Baby, Shadows Into Light, Gloria Hallelujah). One accent word per heading, sized
-  from measured metrics, on the word the heading is about.
-- **Interaction by default.** Cursor ring plus `data-hover` trail, reveal, tilt, magnet or lift.
-  Touch and keyboard users see everything.
-- **Scroll that changes with context.** Heavy inertia through 3D, quick through lists, pages
-  that slide up, and a portal opening out of the 3D screen.
-- **3D that looks photographed.** The scene kit supplies studio light, finishes, bevelled shapes,
-  the exploder, hotspots, shots and the hookups. Section code only describes the object, and every
-  part carries real detail.
+- **Type in harmony.** A wide geometric display face (Syncopate) takes a casual hand
+  (Shadows Into Light, Gloria Hallelujah); serif displays take a formal script. One accent word per
+  heading, sized from measured metrics on a shared baseline; longer headings end in a tilted
+  `data-accent="note"`. `.kicker` and `.lede` give every section the same rhythm.
+- **Interactive by default.** A liquid-glass cursor ribbon that refracts the page beneath it;
+  hover moments `label` (marquee pill with animated icon), `trail` (thicker ribbon), `reveal`,
+  `tilt`, `magnet`, `lift`. Touch and keyboard users see everything.
+- **Scroll that changes with context.** Heavy inertia through 3D, quick through lists, pages that
+  slide up, featured work that zooms (`data-zoom`), drawn lines that follow the pen
+  (`data-draw`), and a portal out of the 3D screen (`doors`, `iris`, `mirror`, `wipe`).
+- **3D that looks photographed.** The scene kit supplies studio light, finishes, bevelled and
+  sculpted shapes, per-key legends, glow strips, the exploder, outward callouts, shots, physics
+  and the hookups. Section code only describes the object, in short named functions.
+- **An exploded view that shows the product.** Labels sit outside the silhouette and each leader
+  line leaves its part's outer edge, so nothing covers the object.
 - **An intro screen.** A rough blueprint of the subject draws itself while the page loads.
 
 ## Examples
 
 | Example | What it shows |
 |---|---|
-| [keyform-exploded/](keyform-exploded/) | First build on the scene kit: an exploded 40% keyboard with a doors-y portal, hover layer and intro. `replies/` holds the section code the replayed model returned; `agent-report.md` is the agent's own report. |
-| [../oktav/](../oktav/) | Watch reference, built before the scene kit. Frozen. |
-| [../ninefold-atelier/](../ninefold-atelier/) | First build-mode site. Frozen. |
+| [keyform-exploded/](keyform-exploded/) | Second build, on the upgraded agent: a two-tone 61-key board with QWERTY legends and dished caps, a filleted closed case over a rainbow light strip, a five-layer exploded view (real switches, a punched plate, a routed PCB) with outward callouts, a mirror portal, a liquid-glass drop on the landing screen, a tabbed explainer, hand-drawn line bridges, and a configurator that renders the real model in three finishes and four views, which you can drag to turn. `replies/` holds the section code; `agent-report.md` is the agent's report. |
+| [bounce-physics/](bounce-physics/) | Physics reference: glossy bodies that fall, collide and get pushed by the cursor. The agent's own check flags its flat surfaces. |
+| [../oktav/](../oktav/) | Watch reference, first built before the scene kit; in round 6 split back into section replies and rebuilt through the agent with a framed hand-over, a shadowed floor and colour grade, a slider of the real watch rendered in three dials (drag to turn), accordion FAQ, rolling buttons and word-by-word headlines. |
 
-### Keyform, measured
+### Measured: three builds of a 3D hero
 
-| | Oktav hero (no kit) | Keyform hero (kit) |
-|---|---|---|
-| Scene JS | 20,413 chars, 297 lines | 5,539 chars, 84 lines |
-| Whole section reply | 31,540 chars | 10,023 chars |
-| Output-capped calls (about 4k chars each) | about 8 | about 3 |
-| Draw calls | 51 to 56 | 14 to 16 |
-| Quality-check findings | none | 1 (accent on "one") |
+| | Oktav (no kit) | Keyform v1 (kit) | Keyform v2 (kit) |
+|---|---|---|---|
+| Subject complexity | watch, 6 parts | 40-key board, plain keys | 61 keys with legends, closed case, glow edge, PCB |
+| Hero reply | 31,540 chars | 10,023 | 12,242 |
+| Scene JS | 20,413 chars, 297 lines | 5,539, 84 lines | 7,129, 125 lines |
+| Longest function | 255 lines | 76 | 32 |
+| Functions over 3 parameters | 7 | 2 | 0 |
+| Draw calls per frame | 51 to 56 | 14 to 16 | 24 to 26 |
+| Hero prompt | 6,941 chars | 11,968 | 14,657 |
+| Quality-check findings | none | 1 | none |
 
 ### Known issues for your feedback
 
-- The hotspot label column sits on top of a wide object: a keyboard is far wider than a watch.
-- The exploded chapter separates late, so its labels are on screen only from progress 0.68 to
-  0.72, before the portal takes over.
-- The hero copy overlaps the keyboard on the first screen.
-- Keycap legends are one repeated letter, because instanced keys share one texture.
+- Narrow screens: the exploded board is small and its labels are numbers only.
+- The close-up shot still sits near the heading on desktop; the board is shifted right but the
+  copy can graze the first keys.
+- The configurator re-renders at full size on every drag frame; very large screens may feel heavy.
+- Physics scene: the settled pile sits at the bottom of the panel; a real page would frame the floor
+  mid-screen.
 
 ## Feedback so far
 
-- "Font placement is a bit unnatural." Accent faces are now sized from measured metrics and share
-  the heading baseline. Wide display faces get capitals and smaller sizes. Offsets that sections
-  add are stripped, and filler-word accents are flagged.
-- "Some burst components could have more detail." The exploded-view rule now carries a detail
-  rule (no bare primitives; real features, finish and edge highlight on every part). A quality
-  check flags primitive-only or texture-less scenes. The scene kit makes detail cheap.
+- "Font placement is a bit unnatural" (round 1): accent faces sized from measured metrics, sharing
+  the heading baseline; wide display faces get capitals and smaller sizes; offsets that sections
+  add are stripped.
+- "Calligraphy does not fit the futuristic font" (round 2): the pairing rule. Syncopate now takes
+  a casual hand like an engineer's note on a blueprint; formal scripts stay with serifs. Headings
+  too long for an inline accent take a tilted note on their own line. Base `.kicker` and `.lede`
+  classes make the type rhythm the same everywhere.
+- "Some burst components could have more detail" (round 1): a detail rule, plus a check for
+  primitive-only or flat scenes. Round 2 adds sculpted keycaps, legends from an atlas, a closed
+  case, a PCB with traces and chips, and a plate with screws.
+- "Arrows cover the product" (round 2): `callouts()` puts labels in columns outside the
+  silhouette and starts each leader line on its part's outer edge. A side without room hands its
+  labels to the other side. A check flags scenes that place labels themselves.
+- "The hover trail is not good" (round 2): rebuilt as a glowing comet.
+- "The mouse hover is broken; make it Lusion's liquid glass" (round 3): the ring and the comet are
+  replaced by a liquid-glass ribbon. Lusion's own ribbon, caught mid-motion, is a thin twisting
+  band that lags the cursor, bends what is under it, splits colour at its edges and fades toward
+  the tail. Ours refracts the real page: an SVG displacement filter run per colour channel as a
+  backdrop filter, clipped to the ribbon each frame, with a canvas rim light that flips sides at
+  each half twist. Chaikin smoothing keeps the curve fluid even at low frame rates; the ribbon
+  thickens over links and `trail` elements, reels in when the pointer rests, then stops rendering.
+  Also fixed: tilt never worked on zooming panels, because the scroll zoom's transform overrode
+  it. Zoom now writes the separate `scale` property.
+- "Glass on the landing screen only, bigger and more realistic; one wide rainbow; cleaner edges; real
+  product screens" (round 4):
+  - The glass now runs only on the landing screen (the element marked `data-liquid`, else the first
+    section). Below it the system cursor is back, and the quality pass turns a `trail` there into
+    `tilt`.
+  - The ribbon is nearly three times wider (half-width 22px, from 8) and longer (44 points, from
+    28). Its refraction bends more, with a smoother lens-like field, and it is shaded like a glass
+    tube: dark absorption inside both edges, a broad specular band with a sharp core, a magenta and
+    warm fringe, and a caustic glint at the head.
+  - `texture.rainbow(span)` runs one sweep of hues across the object. The old strip repeated every
+    scene unit, which is why it showed as many thin streaks. The Keyform strip is now a recessed band
+    under the case, about twice as tall.
+  - Bevels of 0.05 or more are rounded fillets (6 segments) instead of flat chamfers, and keycaps
+    have dished tops with matching normals. The Keyform case uses a 0.12 fillet and a 0.72 corner
+    radius.
+  - New `screens()`: the showcase's product screens are rendered from the real model, from four
+    named angles (three-quarter, top, profile, detail) and in two extra colourways. Each canvas is
+    shot once it has its laid-out size, from the assembled pose, so the hero's scroll state never
+    leaks in. A scene that skips it is flagged. The Keyform showcase is now one large screen and
+    two smaller ones, captioned with the finish name and one spec line, with no kicker or numbering.
+  - `examples/ninefold-atelier/` was removed at your request.
+- Round 6: "Study nine reference sites; the line and mirror feel forced; more realism and finished
+  UI; the agent should be general, not product-only". See
+  [../research/reference-study-9-sites.md](../research/reference-study-9-sites.md).
+  - Transitions: the default portal is now `frame` (the stage settles into a rounded card inside
+    the margins and scrolls on); iris, mirror, doors and wipes only when a brief names them. The
+    hand-drawn bridge is gone; a `ribbon` (thick, smooth, uniform accent stroke) draws behind a
+    section's type as it scrolls, never pinned or zoomed.
+  - Realism: `atmosphere` (graded backdrop dome and fog), `ground` (soft real shadows and a contact
+    shadow) and `post` (bloom on light sources only, colour grade, vignette, grain). Bloom first
+    caught every reflection on Oktav's polished steel and washed it out; it now uses a high
+    threshold and raises only glow materials above it.
+  - UI: `.btn` rolling labels, `details[data-accordion]` animated answers, `[data-slider]` drag,
+    snap, keys and progress, `data-split` word-by-word headlines, `data-expand` and `data-track`.
+  - General art direction: a short world rule for every landing page (one world, film-still
+    composition, continuous motion), written as a bar, not a template.
+  - Oktav keeps its Syncopate and Monsieur La Doulaise pairing through a pinned font pair the
+    planner never picks on its own. Its scene still has a 267-line function and places its own
+    labels; the agent flags both and they are left as they were.
+- Round 5: "Impeccable settings, more to click, realistic layers, liquid hover, smoother mirror, a
+  thicker hand-drawn line between big sections, no play button":
+  - Impeccable 4.12's floor is in the agent: kicker labels are banned and removed by the quality
+    pass, numbering only when order matters, no gradient text (removed), side stripes and hard
+    shadows flagged, browser surfaces themed, tabular figures, 68ch measure, finished control states.
+  - The cursor is now a liquid drop: a bead of glass on a spring that stretches with speed and
+    wobbles to rest, with a trailing droplet that merges back. A lens map makes it magnify and bend
+    hardest at the rim like real glass; over clickable things it swells and blurs the page behind.
+    It hides when you scroll off the landing screen. The play-button label cursor is gone.
+  - The mirror no longer repaints a full-screen mask each frame: the next section opens through a
+    `clip-path` circle with a ring glint moved only by transform, and the scene drops to 1x
+    resolution while it is covered.
+  - Line bridges replace the forced drawn line after the portal: before the configurator and the
+    closing section, one thick hand-drawn stroke holds the screen and draws itself while the view
+    pushes in on the pen, only during the draw.
+  - Clickable sections: `data-choose` groups. Keyform's "Made to be opened" is now three tabs with
+    hand-drawn diagrams; the showcase is a configurator (finish swatches and view thumbnails are
+    themselves renders of the model; drag the big screen to turn it).
+  - Exploded layers: each switch has a nylon base, a clear top housing, a red cross stem and gold
+    pins; the plate is brushed aluminium punched with switch and stabiliser cut-outs (`shape.slots`);
+    the PCB has routed traces, silkscreen footprints, gold pads, diodes, an MCU with pins and USB-C.
+- "Imitate the keyboard photo": two-tone alphas and modifiers, correct QWERTY order, RGB edge,
+  closed case, the same three-quarter angle.
+- "Take Lusion's features into the agent": physics, label cursor, zoom, drawn line with camera,
+  mirror portal, parts built one by one. See
+  [../research/reference-breakdown.md](../research/reference-breakdown.md).

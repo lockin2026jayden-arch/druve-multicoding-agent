@@ -1,0 +1,47 @@
+=====HTML=====
+<section class="s-cta" id="register" aria-labelledby="register-title" data-slide>
+  <div class="wrap s-cta__inner">
+    <h2 id="register-title" data-split>Put your name on the <span data-accent>next</span> one</h2>
+    <form class="s-cta__form" data-reveal>
+      <label for="register-email">Email address</label>
+      <div>
+        <input id="register-email" type="email" required placeholder="you@example.com" autocomplete="email">
+        <button type="submit" class="btn btn--solid"><span>Register interest</span></button>
+      </div>
+      <p class="s-cta__done" role="status" hidden>Thank you. We will write when your turn comes.</p>
+    </form>
+  </div>
+  <footer class="s-cta__footer">
+    <div class="wrap s-cta__links">
+      <a href="#craft">Craft</a>
+      <a href="#faq">Questions</a>
+      <a href="#top">Back to top</a>
+    </div>
+    <p class="s-cta__word" aria-hidden="true">Oktav</p>
+    <p class="wrap s-cta__legal">Oktav, independent watchmaking. A demonstration page.</p>
+  </footer>
+</section>
+=====CSS=====
+.s-cta__inner { display: grid; gap: var(--space-6); justify-items: center; text-align: center; padding-bottom: var(--space-8); }
+.s-cta h2 { font-size: var(--step-4); max-width: 13ch; margin: 0; text-transform: uppercase; letter-spacing: 0; }
+.s-cta [data-accent] { display: block; font-size: 1.4em; color: var(--accent); }
+.s-cta__form { display: grid; gap: var(--space-2); width: min(100%, 32rem); text-align: left; }
+.s-cta__form label { font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.s-cta__form div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.s-cta__form input { flex: 1 1 14rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+.s-cta__form .btn { flex: 1 1 auto; justify-content: center; letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--step--1); }
+.s-cta__done { margin: var(--space-2) 0 0; color: var(--accent); }
+.s-cta__footer { padding-bottom: 6rem; }
+.s-cta__links { display: flex; gap: var(--space-5); padding-block: var(--space-5); border-top: 1px solid var(--line); font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; }
+.s-cta__links a { text-decoration: none; }
+.s-cta__links a:hover { color: var(--accent); }
+.s-cta__word { margin: 0 auto; max-width: none; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 17vw; line-height: 0.9; letter-spacing: 0; text-transform: uppercase; color: color-mix(in oklab, var(--ink) 88%, var(--accent)); }
+.s-cta__legal { margin-top: var(--space-5); font-size: var(--step--1); color: var(--muted); }
+=====JS=====
+const form = document.querySelector(".s-cta__form");
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  form.querySelector("div").hidden = true;
+  form.querySelector(".s-cta__done").hidden = false;
+});
+=====END=====

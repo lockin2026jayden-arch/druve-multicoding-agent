@@ -1,17 +1,16 @@
 =====HTML=====
-<section class="s-cta" id="register">
+<section class="s-cta" id="register" data-slide>
   <div class="wrap s-cta__inner">
-    <h2 data-reveal="mask">Hold <span data-accent>one</span></h2>
-    <a class="s-cta__btn" href="#top" data-hover="trail">Reserve a board</a>
+    <h2 data-split>Reserve a <span data-accent>board</span></h2>
+    <a class="btn btn--solid s-cta__btn" href="#top" data-hover="magnet"><span>Reserve yours</span></a>
   </div>
   <footer class="wrap s-cta__foot"><p>Keyform, a demonstration page.</p></footer>
 </section>
 =====CSS=====
-.s-cta { padding-block: var(--space-8) var(--space-6); background: var(--bg); }
+.s-cta { padding-block: var(--space-8) var(--space-6); background: linear-gradient(var(--surface), color-mix(in oklab, var(--accent) 16%, var(--bg))); }
 .s-cta__inner { display: grid; justify-items: center; gap: var(--space-6); text-align: center; }
-.s-cta h2 { font-size: var(--step-4); }
-.s-cta [data-accent] { color: var(--accent); }
-.s-cta__btn { display: grid; place-items: center; width: min(100%, 24rem); height: 9rem; border: 1px solid var(--line); text-decoration: none; letter-spacing: 0.2em; text-transform: uppercase; font-size: var(--step--1); background: var(--surface); }
+.s-cta h2 { font-size: var(--step-4); max-width: 12ch; }
+.s-cta__btn { padding: var(--space-4) var(--space-7); letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--step--1); }
 .s-cta__foot { margin-top: var(--space-8); color: var(--muted); font-size: var(--step--1); }
 =====JS=====
 =====END=====

@@ -1,21 +1,22 @@
 =====HTML=====
-<section class="s-how" id="how" data-slide>
+<section class="s-how" id="process" data-slide>
   <div class="wrap">
-    <h2 data-reveal="mask">From box to <span data-accent>desk</span></h2>
+    <h2 data-split>From box to <span data-accent>desk</span></h2>
     <ol class="s-how__steps">
-      <li data-reveal><span>01</span><h3>Unbox</h3><p>Plug in the braided cable.</p></li>
-      <li data-reveal><span>02</span><h3>Tune</h3><p>Swap switches to taste.</p></li>
-      <li data-reveal><span>03</span><h3>Type</h3><p>It just works.</p></li>
+      <li data-reveal><span>01</span><h3>Register</h3><p>Leave your email. No payment, no obligation.</p></li>
+      <li data-reveal><span>02</span><h3>Choose</h3><p>Pick the case colour and the switches when your turn comes.</p></li>
+      <li data-reveal><span>03</span><h3>Type</h3><p>It ships built, tested and ready to plug in.</p></li>
     </ol>
   </div>
 </section>
 =====CSS=====
-.s-how { padding-block: var(--space-8); background: var(--surface); }
-.s-how h2 { font-size: var(--step-3); max-width: 18ch; }
-.s-how [data-accent] { color: var(--accent); }
+.s-how { padding-block: var(--space-8) calc(var(--space-8) * 1.4); background: var(--bg); }
+.s-how h2 { font-size: var(--step-3); max-width: 16ch; }
 .s-how__steps { list-style: none; padding: 0; margin: var(--space-7) 0 0; display: grid; gap: var(--space-5); }
-.s-how__steps span { color: var(--accent); font-size: var(--step--1); letter-spacing: 0.2em; }
-.s-how__steps p { color: var(--muted); }
+.s-how__steps li { padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.s-how__steps span { font-size: var(--step--1); letter-spacing: 0.2em; color: var(--muted); }
+.s-how__steps h3 { font-size: var(--step-1); margin: var(--space-2) 0; }
+.s-how__steps p { color: var(--muted); margin: 0; }
 @media (min-width: 48rem) { .s-how__steps { grid-template-columns: repeat(3, 1fr); } }
 =====JS=====
 =====END=====

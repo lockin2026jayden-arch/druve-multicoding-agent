@@ -43,3 +43,17 @@ ascender. Values are fractions of the em.
 `FONT_METRICS` and `accentScale()` in `index.mjs` emit `--accent-scale` per font pair.
 `[data-accent]` uses it with `line-height: 0` and no offset. The quality pass strips any size or
 offset a section adds to an accent. Tests assert every pair stays within the readable range.
+
+## Update, round 2: size is not the whole story
+
+You said the calligraphy font "doesn't fit well with the futuristic font". The metrics explain
+why sizing alone cannot fix it: Syncopate is a wide geometric sans, and Monsieur La Doulaise is a
+formal copperplate script with a cap height of 1.006em and an x-height of 0.172em. Their stroke
+contrast and construction share nothing. Pairing rule adopted:
+
+- wide geometric display (Syncopate) with a casual hand (Shadows Into Light, Gloria Hallelujah),
+  which reads as an engineer's handwritten note on a blueprint;
+- serif display (Cinzel Decorative, Instrument Serif, Fraunces) with a formal script (Monsieur La
+  Doulaise, Oooh Baby).
+
+Not verified: this is design judgement from one page and your reaction to it, not a measurement.

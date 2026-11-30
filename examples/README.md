@@ -6,15 +6,14 @@ prompts, quality checks and the manager's scorecard, and the place your feedback
 
 | Folder | Subagent | First example | Status |
 |---|---|---|---|
-| [frontend/](frontend/) | Frontend | Keyform: exploded 3D keyboard built on the scene kit | built by the agent (replayed model), browser-checked |
+| [frontend/](frontend/) | Frontend | Keyform v2: two-tone 61-key keyboard, outward-labelled exploded view, mirror portal; plus a physics example | built by the agent (replayed model), browser-checked |
 | [backend/](backend/) | Backend | Orders API, before and after an audit-driven rewrite | runs, 4 tests pass |
-| [research/](research/) | Research | Two evidence-backed answers from this project | sources quoted by line |
+| [research/](research/) | Research | Three evidence-backed answers, including the Lusion and Immersive Garden breakdown | sources quoted by line or measured |
 | [context/](context/) | Context | A compaction of this project's sessions | template plus filled example |
 | [debugging/](debugging/) | Debugging | Two real bugs, symptom to regression check | evidence-backed |
-| [manager/](manager/) | Manager | Scorecard of the Keyform build, plus a metrics script | measured, not estimated |
+| [manager/](manager/) | Manager | Scorecard of Keyform v2 against v1 and Oktav, plus a metrics script | measured, not estimated |
 
-`ninefold-atelier/` and `oktav/` are earlier frontend references. They are frozen and are not
-edited by later work.
+`oktav/` is the watch reference. It was frozen until the owner asked for it to be upgraded in round 6; it is now rebuilt through the agent from its own section replies (`oktav/replies/`).
 
 ## How the loop works
 
