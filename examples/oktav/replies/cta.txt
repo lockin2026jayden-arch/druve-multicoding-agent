@@ -1,7 +1,7 @@
 =====HTML=====
 <section class="s-cta" id="register" aria-labelledby="register-title" data-slide>
   <div class="wrap s-cta__inner">
-    <h2 id="register-title" data-split>Put your name on the <span data-accent>next</span> one</h2>
+    <h2 id="register-title" data-split>Put your name on the next one</h2>
     <form class="s-cta__form" data-reveal>
       <label for="register-email">Email address</label>
       <div>
@@ -23,12 +23,13 @@
 </section>
 =====CSS=====
 .s-cta__inner { display: grid; gap: var(--space-6); justify-items: center; text-align: center; padding-bottom: var(--space-8); }
-.s-cta h2 { font-size: var(--step-4); max-width: 13ch; margin: 0; text-transform: uppercase; letter-spacing: 0; }
-.s-cta [data-accent] { display: block; font-size: 1.4em; color: var(--accent); }
+.s-cta h2 { font-size: var(--step-4); max-width: 14ch; margin: 0; line-height: 1.04; }
 .s-cta__form { display: grid; gap: var(--space-2); width: min(100%, 32rem); text-align: left; }
-.s-cta__form label { font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.s-cta__form label { font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .s-cta__form div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.s-cta__form input { flex: 1 1 14rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+.s-cta__form input { flex: 1 1 14rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); transition: border-color var(--dur-1) var(--ease); }
+.s-cta__form input:hover { border-color: color-mix(in oklab, var(--ink) 40%, transparent); }
+.s-cta__form input:focus-visible { outline: none; border-color: var(--accent); }
 .s-cta__form .btn { flex: 1 1 auto; justify-content: center; letter-spacing: 0.14em; text-transform: uppercase; font-size: var(--step--1); }
 .s-cta__done { margin: var(--space-2) 0 0; color: var(--accent); }
 .s-cta__footer { padding-bottom: 6rem; }

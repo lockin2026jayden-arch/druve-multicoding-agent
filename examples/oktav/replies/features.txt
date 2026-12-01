@@ -1,52 +1,70 @@
 =====HTML=====
 <section class="s-features" id="craft" aria-labelledby="craft-title" data-slide>
-  <div class="wrap s-features__statement">
+  <div class="wrap s-features__head">
     <h2 id="craft-title" data-split>Finished twice: once by machine, once by <span data-accent>hand</span></h2>
     <p class="lede" data-reveal>A machine brushes every flat surface in straight, even lines. A watchmaker then polishes each edge by hand until it catches the light. Look closely and you can see both.</p>
   </div>
-  <ol class="wrap s-features__list">
-    <li data-reveal>
-      <figure class="s-features__macro">
+  <ol class="s-features__list">
+    <li class="s-features__row" data-reveal>
+      <figure class="s-features__media">
         <canvas data-screen="macro-case" data-colourway="" role="img" aria-label="Close-up of the case: brushed flat faces beside a mirror-polished bevel"></canvas>
-        <figcaption class="s-features__tags"><span>Brushed by machine</span><span>Polished by hand</span></figcaption>
       </figure>
-      <h3>The case</h3>
-      <p>The flat faces are brushed in one direction; the bevel between them is polished until it reads as a line of light.</p>
+      <div class="s-features__copy">
+        <h3>The case</h3>
+        <p>The flat faces are brushed in one direction; the bevel between them is polished until it reads as a line of light.</p>
+        <dl class="s-features__marks">
+          <div><dt>By machine</dt><dd>Brushed flat faces</dd></div>
+          <div><dt>By hand</dt><dd>Polished bevels</dd></div>
+        </dl>
+      </div>
     </li>
-    <li data-reveal>
-      <figure class="s-features__macro">
+    <li class="s-features__row" data-reveal>
+      <figure class="s-features__media">
         <canvas data-screen="macro-dial" data-colourway="" role="img" aria-label="Close-up of the dial: a stamped grid of tiny squares and applied steel indices"></canvas>
-        <figcaption class="s-features__tags"><span>Stamped grid</span><span>Indices set by hand</span></figcaption>
       </figure>
-      <h3>The dial</h3>
-      <p>A stamped grid of tiny squares turns from matte to bright as the wrist moves; each index is set one at a time.</p>
+      <div class="s-features__copy">
+        <h3>The dial</h3>
+        <p>A stamped grid of tiny squares turns from matte to bright as the wrist moves; each index is set one at a time.</p>
+        <dl class="s-features__marks">
+          <div><dt>By machine</dt><dd>Stamped grid</dd></div>
+          <div><dt>By hand</dt><dd>Applied indices</dd></div>
+        </dl>
+      </div>
     </li>
-    <li data-reveal>
-      <figure class="s-features__macro">
-        <canvas data-screen="macro-bracelet" data-colourway="" role="img" aria-label="Close-up of the bracelet: brushed links with polished centre pieces"></canvas>
-        <figcaption class="s-features__tags"><span>Brushed links</span><span>Polished centres</span></figcaption>
+    <li class="s-features__row" data-reveal>
+      <figure class="s-features__media">
+        <canvas data-screen="macro-bracelet" data-colourway="" role="img" aria-label="Close-up of the bracelet: brushed links with polished centre links"></canvas>
       </figure>
-      <h3>The bracelet</h3>
-      <p>The octagon runs straight into the links, which taper towards a clasp that sits flat on the wrist.</p>
+      <div class="s-features__copy">
+        <h3>The bracelet</h3>
+        <p>The octagon runs straight into the links, which taper towards a clasp that sits flat on the wrist.</p>
+        <dl class="s-features__marks">
+          <div><dt>By machine</dt><dd>Brushed outer links</dd></div>
+          <div><dt>By hand</dt><dd>Polished centre links</dd></div>
+        </dl>
+      </div>
     </li>
   </ol>
 </section>
 =====CSS=====
 .s-features { padding-block: var(--space-8); background: var(--bg); }
-.s-features__statement { display: grid; gap: var(--space-4); justify-items: center; text-align: center; }
-.s-features__statement h2 { font-size: var(--step-3); max-width: 18ch; margin: 0; }
-.s-features__statement .lede { max-width: 52ch; text-align: center; }
-.s-features__list { list-style: none; padding: 0; margin-block: var(--space-8) 0; display: grid; gap: var(--space-7); }
-.s-features__list li { display: grid; gap: var(--space-3); align-content: start; }
-.s-features__macro { position: relative; margin: 0 0 var(--space-2); aspect-ratio: 4 / 5; border-radius: var(--radius-l); overflow: hidden; background: radial-gradient(70% 60% at 50% 40%, color-mix(in oklab, var(--ink) 8%, var(--surface)), var(--bg) 85%); box-shadow: inset 0 0 0 1px var(--line); }
-.s-features__macro canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.s-features__tags { position: absolute; inset: auto var(--space-3) var(--space-3); display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--step--1); letter-spacing: 0.06em; text-transform: uppercase; }
-.s-features__tags span { padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--bg) 72%, transparent); backdrop-filter: blur(8px); }
-.s-features__list h3 { font-size: var(--step-1); margin: 0; }
-.s-features__list p { color: var(--muted); margin: 0; max-width: 40ch; }
-@media (min-width: 48rem) {
-  .s-features__list { grid-template-columns: repeat(3, 1fr); gap: var(--space-5); }
-  .s-features__list li:nth-child(2) { margin-top: var(--space-7); }
+.s-features__head { display: grid; gap: var(--space-4); max-width: 60rem; }
+.s-features__head h2 { font-size: var(--step-3); max-width: 20ch; margin: 0; }
+.s-features__list { list-style: none; width: min(100% - 2 * var(--space-5), 80rem); margin: var(--space-8) auto 0; padding: 0; display: grid; gap: var(--space-8); }
+.s-features__row { display: grid; gap: var(--space-5); align-items: center; }
+.s-features__media { position: relative; margin: 0; aspect-ratio: 4 / 3; border-radius: var(--radius-l); overflow: hidden; background: radial-gradient(70% 70% at 50% 45%, color-mix(in oklab, var(--ink) 9%, var(--surface)), var(--bg) 88%); box-shadow: inset 0 0 0 1px var(--line); }
+.s-features__media canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-features__copy { display: grid; gap: var(--space-4); align-content: center; max-width: 32rem; }
+.s-features__copy h3 { margin: 0; font-size: var(--step-2); }
+.s-features__copy p { margin: 0; color: var(--muted); }
+.s-features__marks { margin: var(--space-3) 0 0; display: grid; border-top: 1px solid var(--line); }
+.s-features__marks div { display: flex; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+.s-features__marks dt { color: var(--muted); }
+.s-features__marks dd { margin: 0; text-align: right; }
+@media (min-width: 56rem) {
+  .s-features__row { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(var(--space-6), 8vw, var(--space-8)); }
+  .s-features__row:nth-child(even) { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+  .s-features__row:nth-child(even) .s-features__media { order: 2; }
 }
 =====JS=====
 =====END=====

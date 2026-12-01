@@ -1,92 +1,42 @@
 =====HTML=====
 <section class="s-showcase" id="colourways" aria-labelledby="colourways-title" data-reel>
   <div class="s-showcase__stage" data-reel-stage>
-    <div class="s-showcase__head">
-      <h2 id="colourways-title">Three ways to wear one <span data-accent>octagon</span></h2>
-      <div class="s-showcase__toggle" data-choose="variant" data-for="#colourways [data-reel-row]:first-child canvas" aria-label="What to show">
-        <button type="button" data-value="">On the bracelet</button>
-        <button type="button" data-value="head">Watch head only</button>
-      </div>
-    </div>
+    <h2 id="colourways-title" class="s-showcase__title">Three ways to wear one <span data-accent>octagon</span></h2>
     <div class="s-showcase__rows">
       <div class="s-showcase__row" data-reel-row>
         <figure class="s-showcase__item">
-          <canvas data-screen="three-quarter" data-colourway="" data-variant="" role="img" aria-label="Oktav Steel, on its bracelet"></canvas>
-          <figcaption><h3>Steel</h3><p>Brushed case, cobalt grid dial, blued hands.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+          <canvas data-screen="three-quarter" data-colourway="" role="img" aria-label="Oktav Steel: cobalt grid dial, brushed case"></canvas>
         </figure>
         <figure class="s-showcase__item">
-          <canvas data-screen="three-quarter" data-colourway="midnight" data-variant="" role="img" aria-label="Oktav Midnight, on its bracelet"></canvas>
-          <figcaption><h3>Midnight</h3><p>Near-black navy dial under a polished bezel.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+          <canvas data-screen="three-quarter" data-colourway="midnight" role="img" aria-label="Oktav Midnight: near-black navy dial, polished bezel"></canvas>
         </figure>
         <figure class="s-showcase__item">
-          <canvas data-screen="three-quarter" data-colourway="glacier" data-variant="" role="img" aria-label="Oktav Glacier, on its bracelet"></canvas>
-          <figcaption><h3>Glacier</h3><p>Pale lavender-grey dial, light steel case.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+          <canvas data-screen="three-quarter" data-colourway="glacier" role="img" aria-label="Oktav Glacier: pale lavender-grey dial, light steel case"></canvas>
         </figure>
       </div>
       <div class="s-showcase__row" data-reel-row>
         <figure class="s-showcase__item">
-          <canvas data-screen="head" data-colourway="" data-variant="head" role="img" aria-label="Oktav Steel, the watch head up close"></canvas>
-          <figcaption><h3>Steel</h3><p>Brushed case, cobalt grid dial, blued hands.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+          <canvas data-screen="head" data-colourway="" data-variant="head" role="img" aria-label="Oktav Steel: cobalt grid dial, brushed case, watch head close-up"></canvas>
         </figure>
         <figure class="s-showcase__item">
-          <canvas data-screen="head" data-colourway="midnight" data-variant="head" role="img" aria-label="Oktav Midnight, the watch head up close"></canvas>
-          <figcaption><h3>Midnight</h3><p>Near-black navy dial under a polished bezel.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+          <canvas data-screen="head" data-colourway="midnight" data-variant="head" role="img" aria-label="Oktav Midnight: near-black navy dial, polished bezel, watch head close-up"></canvas>
         </figure>
         <figure class="s-showcase__item">
-          <canvas data-screen="head" data-colourway="glacier" data-variant="head" role="img" aria-label="Oktav Glacier, the watch head up close"></canvas>
-          <figcaption><h3>Glacier</h3><p>Pale lavender-grey dial, light steel case.</p><p class="s-showcase__engraving" aria-live="polite"></p></figcaption>
+          <canvas data-screen="head" data-colourway="glacier" data-variant="head" role="img" aria-label="Oktav Glacier: pale lavender-grey dial, light steel case, watch head close-up"></canvas>
         </figure>
       </div>
     </div>
   </div>
-  <div class="wrap s-showcase__tools">
-    <button type="button" class="btn" data-tool="night" aria-pressed="false"><span>Night mode</span></button>
-    <label class="s-showcase__engrave">
-      <span>Engrave the caseback</span>
-      <input type="text" maxlength="14" placeholder="Your initials" autocomplete="off">
-    </label>
-  </div>
 </section>
 =====CSS=====
-.s-showcase { background: var(--surface); padding-bottom: var(--space-8); }
-.s-showcase__stage { position: relative; background: radial-gradient(80% 70% at 50% 45%, color-mix(in oklab, var(--ink) 7%, var(--bg)), var(--bg) 85%); }
-.s-showcase__head { position: absolute; z-index: 2; inset: var(--space-7) auto auto max(var(--space-5), calc((100vw - var(--container)) / 2)); display: grid; gap: var(--space-4); justify-items: start; }
-.s-showcase h2 { font-size: var(--step-3); max-width: 13ch; margin: 0; }
-.s-showcase__head { opacity: calc(1 - clamp(0, (var(--reel, 0) - 0.42) * 8, 1)); visibility: visible; }
-.s-showcase__toggle { display: inline-flex; padding: 4px; gap: 4px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--bg) 70%, transparent); backdrop-filter: blur(10px); }
-.s-showcase__toggle button { padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: var(--step--1); cursor: pointer; transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease), scale var(--dur-1) var(--ease); }
-.s-showcase__toggle button:hover { color: var(--ink); }
-.s-showcase__toggle button:active { scale: 0.96; }
-.s-showcase__toggle [aria-checked="true"] { background: var(--ink); color: var(--bg); }
-.s-showcase__row { padding-inline: max(var(--space-5), calc((100vw - var(--container)) / 2)); gap: var(--space-6); }
-.s-showcase__item { position: relative; margin: 0; width: min(78vw, 44rem); display: grid; gap: var(--space-3); }
-.s-showcase__item canvas { width: 100%; height: min(68vh, 44rem); object-fit: contain; transition: filter var(--dur-3) var(--ease); }
-.s-showcase__item figcaption { display: grid; gap: var(--space-1); }
-.s-showcase__item h3 { margin: 0; font-size: var(--step-1); }
-.s-showcase__item p { margin: 0; color: var(--muted); }
-.s-showcase__item .s-showcase__engraving { min-height: 1.5em; font-family: var(--font-accent); font-size: var(--step-1); color: var(--accent); }
-.s-showcase__row:first-child .s-showcase__item:first-child { margin-top: var(--space-8); }
-.s-showcase__tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-5); margin-top: var(--space-7); }
-.s-showcase__engrave { display: grid; gap: var(--space-2); font-size: var(--step--1); color: var(--muted); }
-.s-showcase__engrave input { min-width: 16rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); background: transparent; color: var(--ink); transition: border-color var(--dur-1) var(--ease); }
-.s-showcase__engrave input:hover { border-color: color-mix(in oklab, var(--ink) 40%, transparent); }
-.s-showcase__engrave input:focus-visible { border-color: var(--accent); }
-.s-showcase.is-night canvas { filter: brightness(0.42) saturate(0.7); }
-.s-showcase [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.s-showcase { background: var(--bg); }
+.s-showcase__stage { position: relative; background: radial-gradient(80% 70% at 50% 45%, color-mix(in oklab, var(--ink) 9%, var(--surface)), var(--surface) 88%); transition: background var(--dur-3) var(--ease); }
+.s-showcase__title { position: absolute; z-index: 2; inset: var(--space-8) auto auto max(var(--space-5), calc((100vw - var(--container)) / 2)); margin: 0; max-width: 13ch; font-size: var(--step-3); opacity: calc(1 - clamp(0, (var(--reel, 0) - 0.11) * 14, 1)); }
+.s-showcase__row { padding: 12vh max(var(--space-5), calc((100vw - var(--container)) / 2)) 0; gap: var(--space-7); }
+.s-showcase__item { position: relative; margin: 0; width: min(76vw, 50rem); display: grid; justify-items: center; }
+.s-showcase__item canvas { width: 100%; height: min(58vh, 40rem); object-fit: contain; }
 @media (prefers-reduced-motion: reduce) {
-  .s-showcase__head { position: static; padding: var(--space-7) var(--space-5) var(--space-5); }
+  .s-showcase__title { position: static; padding: var(--space-8) var(--space-5) 0; opacity: 1; }
 }
 =====JS=====
-const root = document.querySelector(".s-showcase");
-const night = root.querySelector('[data-tool="night"]');
-night.addEventListener("click", () => {
-  const on = night.getAttribute("aria-pressed") !== "true";
-  night.setAttribute("aria-pressed", String(on));
-  root.classList.toggle("is-night", on);
-});
-const input = root.querySelector(".s-showcase__engrave input");
-input.addEventListener("input", () => {
-  const text = input.value.trim();
-  root.querySelectorAll(".s-showcase__engraving").forEach((s) => { s.textContent = text ? `Engraved: ${text}` : ""; });
-});
 =====END=====

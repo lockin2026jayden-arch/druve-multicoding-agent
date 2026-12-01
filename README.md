@@ -15,7 +15,7 @@ One Druve agent, two modes, routed by the shape of the input:
 index.mjs                 the Druve agent (single file, publishable)
 tools/druve-review.mjs    local harness: reads files, runs checks, applies patches
 tools/check-policy.mjs    pre-publish gate against Druve's review rules
-test/                     113 tests, including full runs through the real Druve CLI
+test/                     118 tests, including full runs through the real Druve CLI
 examples/                 reference outputs per subagent (frontend, backend, research,
                           context, debugging, manager); see examples/README.md
 ```
@@ -46,6 +46,10 @@ On Druve's `echo` provider, build requests return that plan instead of failing.
 | Palette | 9 curated palettes (product pages such as watches and cameras get a dark-first obsidian and steel palette) matched to the subject, every pair contrast-tested in light and dark; a brand hex in the request becomes the accent, adjusted only as far as legibility needs |
 | Type | 8 Google Fonts pairings, never Inter, Roboto, Open Sans, Lato or a bare system stack. Preferred faces (Syncopate, Cinzel Decorative, Monsieur La Doulaise, Oooh Baby, Shadows Into Light, Gloria Hallelujah) appear in every pair, as the display face or as a script or handwritten accent face. Pairing rule: a wide geometric display (Syncopate) takes a casual hand, like an engineer's note on a blueprint; a formal script belongs beside a serif. A heading too long for an inline accent ends in a tilted `data-accent="note"` on its own line, and `.kicker` and `.lede` classes keep the type rhythm the same everywhere. Sections mix the accent into headings with `<span data-accent>` (one word, on the noun or verb the heading is about). Each accent face is sized from measured font metrics so it shares the heading's baseline, wide display faces such as Syncopate get capitals, open tracking and smaller sizes, and the quality pass strips any size or offset a section adds to an accent word. Body text stays a readable sans |
 | Scroll | native with light reveals, or Lenis + GSAP ScrollTrigger only for heavy-scroll words ("cinematic", "parallax", "pinned", "scrollytelling"…) |
+| Pace | heavy pages scroll about 40% slower than a default Lenis page (wheel multiplier 0.62, lower lerp), with slower heavy and quick zones |
+| Product reel | `data-reel` pins a product film: the next screen arrives as a whole, smaller rounded picture while the previous section shrinks above it, then zooms to fill the window; each row of items then slides sideways as a slow camera move (items grow to 1.5x and turn as they cross the centre, the row pushes in), drops to the next row and slides the other way. `--reel` is published for fading chrome |
+| Navigation | links to section ids glide there (1.8s) instead of jumping; a pinned reel is entered after its zoom, a section another page slides over is entered just before that page arrives; the link for the section in view gets `aria-current`; `button[aria-controls][aria-expanded]` menus open, close on Escape, outside click and link choice; a fixed nav takes the palette of the section beneath it; a section can flip palette with `data-theme="light"` or `"dark"` |
+| Ribbon | heavy landing pages get one thick, smooth ribbon across the gap between the section after the landing screen and the next, drawn in real pixels as it scrolls past |
 | Scroll-driven scenes | on heavy pages, a `data-scrub` wrapper receives its scroll progress (0 to 1) as `--progress` and a `scrub` event, so a section can turn or explode a 3D object without touching Lenis or GSAP. See `examples/oktav/` and `examples/frontend/keyform-exploded/` |
 | Zoom and drawn lines | `data-zoom="0.85,1,0.85"` scales featured work in and out as it crosses the screen; `data-draw` on an SVG draws its strokes as you scroll, and `data-draw-camera` zooms toward the pen tip and back |
 | Physics | a 3D request mentioning physics, gravity or bouncing gets `physics()`, `pointer()` and `live()`: bodies fall, collide and are pushed by the cursor, rendering only while they move |
@@ -72,7 +76,7 @@ It flags what it cannot fix safely (emoji, external images, card grids, overlong
 | 3D engine | Three.js / R3F | Three.js r187 through a tested scene kit (vanilla, so one kit serves every stack); no R3F yet |
 | 3D utilities | Drei | The kit's own equivalents: studio environment, `ground` contact shadows, `screens`, `callouts`, `physics`, instancing |
 | Animation | GSAP + ScrollTrigger | GSAP 3 + ScrollTrigger on heavy pages |
-| Smooth scroll | Lenis | Lenis, with scroll feel varied per section |
+| Smooth scroll | Lenis | Lenis, slowed (wheel 0.62), with scroll feel varied per section |
 | Shaders | GLSL | Small GLSL in the kit: grade, vignette and grain, backdrop dome, decals |
 | Post-processing | Effect composer | three's EffectComposer: bloom on light sources only, OutputPass, grade pass (`post`) |
 | Styling | Tailwind + CSS | Token-based CSS (no Tailwind, so the quality pass can read and fix every rule) |
@@ -162,7 +166,7 @@ already-repaired code.
 
 ```bash
 npm install
-npm run verify          # policy scan + 113 tests
+npm run verify          # policy scan + 118 tests
 ```
 
 Point the harness at a repository. It collects files, runs your checks, calls the agent

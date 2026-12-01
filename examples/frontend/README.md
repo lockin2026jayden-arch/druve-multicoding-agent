@@ -100,6 +100,61 @@ out, with one model call per section.
     leaks in. A scene that skips it is flagged. The Keyform showcase is now one large screen and
     two smaller ones, captioned with the finish name and one spec line, with no kicker or numbering.
   - `examples/ninefold-atelier/` was removed at your request.
+- Round 10: "Remove the white stage and engraving; smoother reel; the overlapped script in the
+  Reserve heading looks unnatural":
+  - The showcase is now only the heading and the watches.
+  - The reel glides more: 1.8s of scrub smoothing (was 1.2), a gentler sideways ease, and a longer,
+    softer drop between rows.
+  - The Reserve heading's accent word was forced onto its own line by section CSS while the accent
+    face has zero line height, so it collided with the line above. The accent is gone; the heading
+    is plain display type with a tighter, deliberate line height.
+  - Polish pass with screenshots of every section: in "A grid you can feel" the copy sat on top of
+    the watch case; the shot now frames the watch further right so text stays on the quiet side.
+- Round 9: "Remove the toggle and captions; the hero still looks opaque; the zoom is unnatural;
+  replace night mode with a white mode; make the top toolbar work; cleaner transitions, none
+  drastic":
+  - The hero's washed look was the crystal: a 14% layer with a white body, i.e. a milky film over
+    the dial. The kit's `finish.glass` is now black and additive, so it adds only reflections. The
+    Oktav hero also lost its colour grade tint, lowered its exposure by about a quarter and
+    toned the dial's reflection down; the dial now reads deep blue and the steel shows gradients
+    instead of flat white.
+  - The showcase lost the bracelet / head-only toggle and the name and description captions. It
+    keeps the heading, the watches and one quiet bar inside the stage: a "White stage" button and an
+    engraving field (the engraving appears under each watch only when typed).
+  - "Night mode" is now a white stage. It sets `data-theme="light"` on the section, so every
+    token swaps to the palette's own light colours with no extra CSS; if the page is already light
+    it offers a dark stage instead. A fixed nav now takes the palette of the section beneath it,
+    so the toolbar stays readable.
+  - The toolbar did work as links but had real faults. Its layout CSS used `nth-of-type`, which
+    counted the logo, so "Colourways" and "Reserve" were right-aligned and the row looked random;
+    it is now two balanced groups around the logo, without numbering. Links jumped instantly,
+    "Colourways" landed on the start of the pin, "Reserve" went to the how-it-works section, and
+    nothing showed where you were. Now links glide (1.8s), a reel is entered once its zoom has
+    finished, a section that another page slides over is entered just before that page arrives,
+    the current link is underlined (`aria-current`), "Reserve" goes to the reservation form, and
+    the Menu closes on Escape, on an outside click and when a link is chosen. All of this is
+    engine behaviour, so any generated page gets it.
+  - Transitions, gently: the reel's card starts at 90% (was 80%), centred so its margin is even,
+    the previous section only eases back 5% (no rounding or clipping), the section background
+    matches the page so the zoom is not a grey box, and the zoom curve is softer.
+- Round 8: "The three boxes feel forced; the square transition crops the next screen; the slide is
+  too fast; the lines at the end are ugly; scroll slower everywhere":
+  - "Finished twice" is now three large rows (image beside text, alternating). Labels moved out of
+    the images into a two-line "by machine / by hand" list under each paragraph, which also
+    explains the heading. The agent got a media-layout rule: room for imagery, captions beside or
+    below it never on top of it, sibling cards aligned, subjects centred.
+  - The reel's entrance is now two whole screens at once: the next screen arrives as a smaller
+    rounded copy of its full composition (not a cropped window onto it) while the previous section
+    shrinks and dims above it, then the new screen zooms up to fill the window. I read "zoom out
+    the two screens at the same time" this way; say if you meant something else.
+  - The sliding is slower and heavier: 1.6x scroll per pixel of travel, 1.2s of scrub smoothing,
+    and each watch grows to 1.5x, turns up to 30 degrees and slides its picture against its frame
+    as it crosses the centre, with a push on the whole row. The heading clears once the zoom ends.
+  - The ribbons at the end are gone. One remains, between "Finished twice" and "Three ways", drawn
+    in real pixels (the first version broke into dashes because of a browser quirk with
+    non-scaling strokes). The agent now plans one ribbon per heavy landing page.
+  - Every heavy page scrolls about 40% slower (Lenis wheel multiplier 0.62, lower lerp, slower
+    quick and heavy zones).
 - Round 7: "Bloom is too bright with a white tint; the glass cursor looks unnatural; 'Finished
   twice' reads as a graph; add a head-only option; remove the interest bar; a sudden zoom-in
   product film like Agrumea":

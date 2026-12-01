@@ -1,16 +1,20 @@
 =====HTML=====
 <header class="s-hero">
   <nav class="s-hero__nav" aria-label="Primary">
-    <a class="s-hero__mark" href="#top">Oktav</a>
-    <a class="s-hero__tab" href="#craft"><span>[01]</span> Craft</a>
-    <a class="s-hero__tab" href="#colourways"><span>[02]</span> Colourways</a>
-    <a class="s-hero__tab" href="#process"><span>[03]</span> Reserve</a>
-    <a class="s-hero__tab" href="#faq"><span>[04]</span> FAQ</a>
-    <button class="s-hero__menu" type="button" aria-expanded="false" aria-controls="s-hero-panel"><span>[+]</span> Menu</button>
+    <div class="s-hero__links">
+      <a class="s-hero__tab" href="#craft">Craft</a>
+      <a class="s-hero__tab" href="#colourways">Colourways</a>
+    </div>
+    <a class="s-hero__mark" href="#top" aria-label="Oktav, back to the top">Oktav</a>
+    <div class="s-hero__links s-hero__links--end">
+      <a class="s-hero__tab" href="#register">Reserve</a>
+      <a class="s-hero__tab" href="#faq">Questions</a>
+    </div>
+    <button class="s-hero__menu" type="button" aria-expanded="false" aria-controls="s-hero-panel">Menu</button>
     <div class="s-hero__panel" id="s-hero-panel" hidden>
       <a href="#craft">Craft</a>
       <a href="#colourways">Colourways</a>
-      <a href="#process">Reserve</a>
+      <a href="#register">Reserve</a>
       <a href="#faq">Questions</a>
     </div>
   </nav>
@@ -72,15 +76,20 @@
 </header>
 =====CSS=====
 .s-hero__nav { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); background: linear-gradient(var(--bg), transparent); }
+.s-hero__links { display: none; }
 .s-hero__mark { font-family: var(--font-display); font-weight: 700; font-size: var(--step-1); letter-spacing: 0.3em; text-transform: uppercase; text-decoration: none; }
-.s-hero__tab { display: none; font-size: var(--step--1); letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; }
-.s-hero__tab span { color: var(--muted); margin-right: var(--space-2); }
-.s-hero__tab:hover { color: var(--accent); }
-.s-hero__menu { border: 0; background: none; padding: var(--space-2) 0; cursor: pointer; font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; }
-.s-hero__menu span { color: var(--muted); }
-.s-hero__panel { position: absolute; top: 100%; right: var(--space-5); display: grid; gap: var(--space-2); min-width: 14rem; padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.s-hero__tab { padding-block: var(--space-2); font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; color: var(--muted); transition: color var(--dur-1) var(--ease), text-underline-offset var(--dur-2) var(--ease); }
+.s-hero__tab:hover, .s-hero__tab[aria-current="true"] { color: var(--ink); }
+.s-hero__tab:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.55em; }
+.s-hero__menu { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--bg) 60%, transparent); backdrop-filter: blur(10px); font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: border-color var(--dur-1) var(--ease), scale var(--dur-1) var(--ease); }
+.s-hero__menu:hover { border-color: color-mix(in oklab, var(--ink) 45%, transparent); }
+.s-hero__menu:active { scale: 0.96; }
+.s-hero__menu::after { content: ""; width: 0.7em; height: 0.7em; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; transition: rotate var(--dur-2) var(--ease); }
+.s-hero__menu[aria-expanded="true"]::after { rotate: 45deg; }
+.s-hero__panel { position: absolute; top: calc(100% - var(--space-2)); right: var(--space-5); display: grid; min-width: 15rem; padding: var(--space-2); background: color-mix(in oklab, var(--surface) 92%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.5); }
 .s-hero__panel[hidden] { display: none; }
-.s-hero__panel a { font-family: var(--font-display); font-size: var(--step-1); text-transform: uppercase; text-decoration: none; }
+.s-hero__panel a { padding: var(--space-3) var(--space-4); border-radius: var(--radius-s); font-size: var(--step-0); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; transition: background var(--dur-1) var(--ease); }
+.s-hero__panel a:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); }
 .s-hero__scrub { position: relative; height: 760vh; }
 .s-hero__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: radial-gradient(70% 60% at 62% 48%, color-mix(in oklab, var(--surface) 75%, var(--accent) 8%), var(--bg) 75%); }
 .s-hero__stage::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, var(--bg) 72%); pointer-events: none; }
@@ -107,10 +116,9 @@
 .s-hero__legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-1) var(--space-5); justify-content: start; font-size: var(--step--1); letter-spacing: 0.08em; color: var(--muted); }
 .s-hero__legend b { font-weight: 400; color: var(--ink); margin-right: var(--space-2); }
 @media (min-width: 64rem) {
-  .s-hero__nav { display: grid; grid-template-columns: repeat(2, 1fr) auto repeat(2, 1fr); gap: var(--space-5); }
-  .s-hero__mark { grid-column: 3; grid-row: 1; padding-left: 0.3em; }
-  .s-hero__tab { display: block; grid-row: 1; }
-  .s-hero__tab:nth-of-type(3), .s-hero__tab:nth-of-type(4) { justify-self: end; }
+  .s-hero__nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-6); }
+  .s-hero__links { display: flex; gap: var(--space-6); }
+  .s-hero__links--end { justify-content: flex-end; }
   .s-hero__menu, .s-hero__panel { display: none; }
 }
 @media (min-width: 48rem) {
@@ -144,17 +152,7 @@ const cut = root.querySelector(".s-hero__cut");
 const chapters = [...root.querySelectorAll(".s-hero__chapter")];
 const spots = [...root.querySelectorAll(".s-hero__spot")];
 const marks = [...root.querySelectorAll(".s-hero__lines g")];
-const menu = root.querySelector(".s-hero__menu");
-const panel = root.querySelector(".s-hero__panel");
 const ready = () => document.dispatchEvent(new Event("scene:ready"));
-
-menu.addEventListener("click", () => {
-  const open = menu.getAttribute("aria-expanded") !== "true";
-  menu.setAttribute("aria-expanded", String(open));
-  menu.firstElementChild.textContent = open ? "[–]" : "[+]";
-  panel.hidden = !open;
-});
-panel.addEventListener("click", (e) => { if (e.target.closest("a")) menu.click(); });
 
 let progress = parseFloat(scrub.style.getPropertyValue("--progress")) || 0;
 let draw = () => {};
@@ -239,10 +237,10 @@ async function start(renderer) {
   const satin = new THREE.MeshStandardMaterial({ transparent: true, color: 0xc3c7cd, metalness: 1, roughness: 0.4, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.25 });
   const crownM = new THREE.MeshStandardMaterial({ transparent: true, color: STEEL, metalness: 1, roughness: 0.3, bumpMap: knurl, bumpScale: 2 });
   const rubber = new THREE.MeshStandardMaterial({ transparent: true, color: 0x07080a, metalness: 0, roughness: 0.65 });
-  const dial = new THREE.MeshStandardMaterial({ transparent: true, map: dialMap, bumpMap: dialBump, bumpScale: 1.5, metalness: 0.45, roughness: 0.34 });
+  const dial = new THREE.MeshStandardMaterial({ transparent: true, map: dialMap, bumpMap: dialBump, bumpScale: 1.5, metalness: 0.45, roughness: 0.4, envMapIntensity: 0.55 });
   const flange = new THREE.MeshStandardMaterial({ transparent: true, color: 0x0b1840, metalness: 0.4, roughness: 0.45, side: THREE.DoubleSide });
   const lume = new THREE.MeshStandardMaterial({ transparent: true, color: 0xe9f2ec, metalness: 0, roughness: 0.55 });
-  const glass = new THREE.MeshPhysicalMaterial({ transparent: true, opacity: 0.14, roughness: 0, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, ior: 1.77, envMapIntensity: 2.4, depthWrite: false });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, opacity: 0.35, roughness: 0, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, ior: 1.5, envMapIntensity: 1.4, depthWrite: false });
   const plateM = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 1, roughness: 0.42, roughnessMap: perlage, bumpMap: perlage, bumpScale: 0.6 });
   const bridgeM = new THREE.MeshStandardMaterial({ color: 0xd3d6da, metalness: 1, roughness: 0.32, roughnessMap: cotes, bumpMap: cotes, bumpScale: 0.5 });
   const gilt = new THREE.MeshStandardMaterial({ color: 0xd9b46a, metalness: 1, roughness: 0.22 });
@@ -344,7 +342,7 @@ async function start(renderer) {
   const st = { renderer, scene, camera, width: canvas.clientWidth || 1, height: canvas.clientHeight || 1 };
   atmosphere(st, { top: 0x1a1d23, bottom: 0x040506, near: 40, far: 160 });
   ground(st, { at: -2.35, size: 30, opacity: 0.5, contact: 0.6 });
-  post(st, { bloom: 0.16, threshold: 5, gain: [1.03, 1.0, 0.96], vignette: 0.32, grain: 0.03 });
+  post(st, { sat: 1.06, vignette: 0.24, grain: 0.02 });
 
   let wide = false, visible = true, w = 1, h = 1;
   const size = () => {
@@ -371,7 +369,7 @@ async function start(renderer) {
       const t = (p - 0.2) / 0.18; s.i = 1;
       s.ry = mix(0.32, 0.08, t); s.rx = mix(0.1, -0.02, t); s.x = 0; s.y = 0;
       s.cx = mix(-0.25, 0.35, t) - (W ? 0.95 : 0); s.cy = mix(0.55, 0.05, t) - (W ? 0 : 0.6); s.cz = W ? 4.6 : 5.6;
-      s.tx = mix(-0.3, 0.25, t) - (W ? 0.95 : 0); s.ty = mix(0.4, 0, t) - (W ? 0 : 0.6); s.env = mix(1.7, 2.1, t); s.exp = 1.12;
+      s.tx = mix(-0.3, 0.25, t) - (W ? 1.45 : 0); s.ty = mix(0.4, 0, t) - (W ? 0 : 0.6); s.env = mix(1.7, 2.1, t); s.exp = 1.12;
     } else if (p < 0.6) {
       const t = (p - 0.38) / 0.22; s.i = 2;
       s.e = ss(0, 0.6, t); s.ry = mix(-0.25, -0.95, ss(0, 0.8, t)); s.rx = 0.26; s.x = W ? -0.35 : 0;
@@ -403,13 +401,13 @@ async function start(renderer) {
     layers.forEach((o) => { o.position.z = o.userData.z + o.userData.out * s.e * (o === mov ? 1 - s.iso : 1); });
     bands.forEach((g, i) => { g.position.y = (i ? -1 : 1) * (1.58 + 1.0 * s.e); });
     fading.forEach((m) => { m.opacity = 1 - 0.94 * s.iso; m.depthWrite = s.iso < 0.5; });
-    glass.opacity = 0.14 * (1 - s.iso);
+    glass.opacity = 0.35 * (1 - s.iso);
     rotor.rotation.z = progress * 18;
     gears.forEach((g, i) => { g.rotation.z = progress * (i % 2 ? -26 : 17); });
     balance.rotation.z = Math.sin(progress * 160) * 1.1;
     scene.environmentRotation.y = s.env;
     key.position.set(Math.sin(s.env) * 6, 4 + Math.cos(s.env * 1.3) * 2, Math.cos(s.env) * 6);
-    renderer.toneMappingExposure = s.exp * (0.35 + 0.65 * ent);
+    renderer.toneMappingExposure = s.exp * 0.74 * (0.35 + 0.65 * ent);
     camera.position.set(s.cx, s.cy, s.cz + 5 * (1 - ent) + 4 * (1 - (1 - opening) ** 3));
     camera.lookAt(s.tx, s.ty, 0);
     if (st.render) st.render(); else renderer.render(scene, camera);
@@ -439,7 +437,7 @@ async function start(renderer) {
   screens(st, watch, {
     materials: { dial, flange, satin },
     colourways: { midnight: { dial: 0x232c4a, flange: 0x070b1c }, glacier: { dial: 0xd6d0e6, flange: 0x6f6b8c, satin: 0xdadce3 } },
-    angles: { "three-quarter": { rot: [0.12, -0.55, 0], zoom: 1.02, light: 0.9 }, front: { rot: [0, 0, 0], zoom: 0.9, light: 0.5 }, head: { rot: [0.08, -0.32, 0], zoom: 0.92, light: 0.7 }, "macro-case": { rot: [0.22, -0.9, 0.05], zoom: 0.42, light: 1.2, aim: [0, 0.04] }, "macro-dial": { rot: [0, -0.08, 0], zoom: 0.3, light: 0.5, aim: [0.1, 0.12] }, "macro-bracelet": { rot: [0.18, -0.4, 0], zoom: 0.42, light: 0.9, aim: [0.04, 0.46] }, side: { rot: [0.05, -1.25, 0], zoom: 0.9, light: 1.4 } },
+    angles: { "three-quarter": { rot: [0.12, -0.55, 0], zoom: 1.02, light: 0.9 }, front: { rot: [0, 0, 0], zoom: 0.9, light: 0.5 }, head: { rot: [0.08, -0.32, 0], zoom: 0.92, light: 0.7 }, "macro-case": { rot: [0.22, -0.9, 0.05], zoom: 0.46, light: 1.2, aim: [-0.14, 0.06] }, "macro-dial": { rot: [0, -0.08, 0], zoom: 0.3, light: 0.5, aim: [0.1, 0.12] }, "macro-bracelet": { rot: [0.18, -0.4, 0], zoom: 0.42, light: 0.9, aim: [0.04, 0.46] }, side: { rot: [0.05, -1.25, 0], zoom: 0.9, light: 1.4 } },
     variants: { head: (on) => bands.forEach((b) => { b.visible = !on; }) },
     light: { relight: (a) => { scene.environmentRotation.y = a * 3; key.position.set(Math.sin(a * 3) * 6, 5, Math.cos(a * 3) * 6); } },
   });

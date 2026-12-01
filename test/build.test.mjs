@@ -243,8 +243,8 @@ function fakeEl(attrs = {}) {
   const el = {
     attrs: { ...attrs }, children: [], childNodes: [], classes: new Set(), events: [], parentNode: null, className: '',
     style: { props: {}, setProperty(k, v) { this.props[k] = v; }, removeProperty(k) { delete this.props[k]; delete this[k]; } },
-    classList: { add: (c) => el.classes.add(c), remove: (c) => el.classes.delete(c), toggle: (c, on) => (on ? el.classes.add(c) : el.classes.delete(c)) },
-    getAttribute: (k) => el.attrs[k] ?? null, setAttribute: (k, v) => { el.attrs[k] = v; }, hasAttribute: (k) => k in el.attrs,
+    classList: { add: (c) => el.classes.add(c), remove: (c) => el.classes.delete(c), contains: (c) => el.classes.has(c), toggle: (c, on) => (on ? el.classes.add(c) : el.classes.delete(c)) },
+    getAttribute: (k) => el.attrs[k] ?? null, setAttribute: (k, v) => { el.attrs[k] = v; }, removeAttribute: (k) => { delete el.attrs[k]; }, hasAttribute: (k) => k in el.attrs,
     appendChild: (c) => { c.parentNode = el; el.children.push(c); el.childNodes = el.children; return c; },
     removeChild: (c) => { el.children = el.children.filter((x) => x !== c); el.childNodes = el.children; c.parentNode = null; },
     get firstChild() { return el.children[0]; },
@@ -350,7 +350,7 @@ test('the liquid-glass drop refracts through a lens, stretches as it moves, sett
   assert.ok(p.interactive);
   const { scripts, html } = pageScripts(p);
   const script = scripts.find((s) => s.includes('function initHover'));
-  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits'].map((f) => script.match(new RegExp(`function ${f}\\((?:opts)?\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits', 'initDisclosures'].map((f) => script.match(new RegExp(`function ${f}\\((?:opts)?\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
   assert.match(html, /\.liquid-lens \{[^}]*backdrop-filter: url\(#liquid-glass\)/, 'the drop refracts the page through an SVG backdrop filter');
   assert.match(html, /\.liquid-lens \{[^}]*inset 2px 3px 6px rgba\(255,255,255/, 'with a glossy rim');
   assert.match(html, /\.liquid-lens::before \{[^}]*radial-gradient/, 'and a specular highlight');
@@ -442,7 +442,7 @@ test('the liquid-glass drop refracts through a lens, stretches as it moves, sett
 
 test('data-choose is a real radio group: it writes attributes onto its targets and shows the matching panel', () => {
   const script = pageScripts(plan('a landing page for a bakery called Crumb')).scripts.find((s) => s.includes('function initUi'));
-  const src = ['initUi', 'initAccordions', 'initSliders', 'initSplits'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  const src = ['initUi', 'initAccordions', 'initSliders', 'initSplits', 'initDisclosures'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
   const opt = (v) => { const el = fakeEl({ 'data-value': v }); el.focus = () => { focused = el; }; el.closest = (sel) => (sel === '[data-value]' ? el : null); return el; };
   let focused = null;
   const opts = ['', 'light', 'accent'].map(opt);
@@ -740,6 +740,7 @@ test('type pairing follows the rule: geometric caps with a casual hand, serifs w
   assert.match(prompt, /five words or fewer take that inline accent/);
   assert.match(prompt, /Never put a kicker or eyebrow label above a heading/);
   assert.match(prompt, /never gradient text/);
+  assert.match(prompt, /Media layout: give product imagery room/);
   const slop = B.lintSection(p, p.sections[0], { html: '<section class="s-hero"><p class="kicker">Hello</p><p class="s-hero__kicker">[ 01 ]</p><h1>Hi</h1></section>', css: '.s-hero h1 { background: var(--accent); -webkit-background-clip: text; background-clip: text; } .s-hero div { border-left: 4px solid var(--accent); box-shadow: 4px 4px 0 var(--ink); }', js: '' });
   assert.doesNotMatch(slop.section.html, /kicker/, 'kickers are removed');
   assert.doesNotMatch(slop.section.css, /background-clip/, 'gradient text is removed');
@@ -826,10 +827,11 @@ test('mirror portal, zoom, ribbons and physics are in the engine', () => {
   const later = p.sections.find((x) => x.id !== 'intro' && !x.threeD) ?? p.sections[2];
   assert.match(B.buildSectionPrompt(p, later), /data-zoom="0\.85,1,0\.85"/);
   assert.match(B.buildSectionPrompt(p, later), /no data-draw-camera/);
-  assert.deepEqual(p.ribbons, ['s-features', 's-cta'], 'a ribbon runs behind the section after the landing screen and the closing one');
+  assert.deepEqual(p.ribbons, ['s-features'], 'one ribbon, across the gap after the section that follows the landing screen');
   assert.match(B.renderPlan(p), /Ribbon:/);
   assert.deepEqual(plan('a landing page for a bakery called Crumb').ribbons, [], 'calm pages do not get one');
-  assert.match(html, /\.ribbon path \{[^}]*vector-effect: non-scaling-stroke/, 'the stroke keeps one thickness at any section size');
+  assert.doesNotMatch(html, /vector-effect/, 'drawn in real pixel units, not a squashed viewBox, so the dashes stay whole');
+  assert.match(html, /\.ribbon-bridge \{[^}]*margin-block: -8vh -20vh/, 'and sits in the gap between two sections');
   const ph = plan('a landing page with bouncing 3D objects and physics for a toy brand');
   assert.ok(ph.physics);
   assert.equal(ph.depthTier, 'webgl');
@@ -842,10 +844,9 @@ test('mirror portal, zoom, ribbons and physics are in the engine', () => {
   const stage = fakeEl(), next = fakeEl(), root = fakeEl({ 'data-portal': 'mirror' }), feat = fakeEl(), body = fakeEl();
   root.querySelector = (sel) => (sel === '[data-stage]' ? stage : null);
   root.nextElementSibling = next; root.offsetHeight = 4000;
-  const inserted = [];
-  feat.insertBefore = (el) => inserted.push(el);
-  const paths = [fakeEl(), fakeEl()];
-  const svgNode = () => { const el = fakeEl(); el.querySelectorAll = () => paths; return el; };
+  const inserted = [], made = [];
+  feat.parentNode = { insertBefore: (el) => inserted.push(el) };
+  const svgNode = (ns, tag) => { const el = fakeEl(); el.tag = tag; made.push(el); return el; };
   const make = () => fakeEl();
   const triggers = [];
   const ST = { update() {}, getAll: () => [], create(cfg) { triggers.push(cfg); return { progress: 0 }; } };
@@ -870,15 +871,138 @@ test('mirror portal, zoom, ribbons and physics are in the engine', () => {
   update({ progress: 0.3 });
   assert.equal(next.style.scale, '', 'scrolling back clears it');
 
-  assert.equal(inserted.length, 1, 'one ribbon, inserted behind the features type');
-  assert.equal(feat.style.position, 'relative');
-  assert.match(inserted[0].innerHTML, /<path class="ribbon-body" d="M -12 [\d.]+ C [\d., ]+ S [\d., ]+" pathLength="1"\/>/, 'a smooth cubic sweep across the section');
-  const draw = triggers.find((t) => t.trigger === feat).onUpdate;
+  assert.equal(inserted.length, 1, 'one ribbon, inserted after the features section');
+  assert.equal(inserted[0].className, 'ribbon-bridge');
+  const paths = made.filter((e) => e.tag === 'path');
+  assert.equal(paths.length, 2, 'a body and a highlight');
+  assert.match(paths[0].attrs.d, /^M -?[\d.]+ [\d.]+ C [\d., -]+ S [\d., -]+$/, 'one smooth S-curve');
+  const draw = triggers.find((t) => t.trigger === inserted[0]).onUpdate;
   draw({ progress: 0.5 });
-  assert.equal(paths[0].style.strokeDashoffset, '0.5000', 'half drawn halfway through the section');
+  assert.equal(paths[0].style.strokeDasharray, '1000 1000');
+  assert.equal(paths[0].style.strokeDashoffset, '500.0', 'half drawn halfway through the gap');
   draw({ progress: 1 });
-  assert.equal(paths[1].style.strokeDashoffset, '0.0000');
+  assert.equal(paths[1].style.strokeDashoffset, '0.0', 'fully drawn at the end');
   assert.equal(inserted[0].style.scale, undefined, 'no zoom, no pinning');
+});
+
+test('data-reel: the next screen arrives whole and smaller while the last one shrinks, then it zooms up and slides slowly', () => {
+  const p = plan('a cinematic 3D landing page for a watch brand with a showcase of colourways');
+  const motion = pageScripts(p).scripts.find((x) => x.includes('function initMotion'));
+  const mk = (left, width) => { const it = fakeEl(); it.getBoundingClientRect = () => ({ left, width, top: 0, height: 400 }); return it; };
+  const row1 = fakeEl(), row2 = fakeEl(), stage = fakeEl(), wrap = fakeEl(), prev = fakeEl(), reel = fakeEl();
+  row1.scrollWidth = 3200; row2.scrollWidth = 3200; row1.parentNode = wrap; prev.tagName = 'SECTION';
+  row1.children = [mk(100, 800), mk(1100, 800)]; row2.children = [mk(100, 800)];
+  reel.querySelectorAll = () => [row1, row2]; reel.querySelector = () => stage; reel.previousElementSibling = prev;
+  const sets = [], tos = [], triggers = [];
+  const ST = { update() {}, getAll: () => [], create(cfg) { triggers.push(cfg); return { progress: 0 }; } };
+  let cfg = null;
+  const tl = { to(target, vars, at) { tos.push([target, vars, at]); return tl; }, progress: () => 0.5 };
+  const gsap = { registerPlugin() {}, ticker: { add() {}, remove() {}, lagSmoothing() {} }, fromTo() {}, set: (...a) => sets.push(a), to() {}, timeline(c) { cfg = c; return tl; } };
+  function Lenis(o) { Lenis.opts = o; this.on = () => {}; this.raf = () => {}; this.destroy = () => {}; this.stop = () => {}; this.start = () => {}; this.options = {}; }
+  vm.runInNewContext(motion, {
+    window: { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, innerHeight: 800, innerWidth: 1280, scrollY: 0, gsap, ScrollTrigger: ST, Lenis },
+    document: { body: fakeEl(), documentElement: fakeEl(), createElement: () => fakeEl(), createElementNS: () => fakeEl(), querySelector: () => null, querySelectorAll: (sel) => (sel === '[data-reel]' ? [reel] : []), addEventListener() {}, dispatchEvent() {}, fonts: null },
+    CustomEvent: FakeEvent, Event: FakeEvent, getComputedStyle: () => ({}), setTimeout, requestAnimationFrame: () => 0,
+  });
+  assert.ok(Lenis.opts.wheelMultiplier < 0.8 && Lenis.opts.lerp < 0.1, 'the whole page scrolls slower than the default');
+  const first = sets.find(([t]) => t === stage)[1];
+  assert.equal(first.scale, 0.9, 'the next screen starts as a whole, slightly smaller picture (not a cropped window)');
+  assert.equal(first.transformOrigin, '50% 50%', 'centred, so it has an even margin all round');
+  assert.match(first.clipPath, /^inset\(0px round 24px\)$/, 'with rounded corners and nothing cut off');
+  const pre = triggers.find((c) => c.start === 'top bottom');
+  pre.onUpdate({ progress: 1 });
+  assert.equal(prev.style.scale, '0.9500', 'the previous screen eases back at the same time');
+  assert.equal(prev.style.opacity, '0.700');
+  pre.onUpdate({ progress: 0 });
+  assert.equal(prev.style.scale, '1.0000', 'and is restored when scrolling back');
+  assert.equal(cfg.scrollTrigger.pin, true);
+  assert.ok(cfg.scrollTrigger.scrub >= 1, 'with smoothing so the camera glides');
+  const length = Number(cfg.scrollTrigger.end.replace('+=', ''));
+  assert.ok(length > 2 * 1920 * 1.6, `a slow sequence (${length}px of scrolling for two rows)`);
+  const zoom = tos.find(([t]) => t === stage)[1];
+  assert.equal(zoom.scale, 1, 'then the new screen zooms up to fill the window');
+  const slides = tos.filter(([t, v]) => (t === row1 || t === row2) && 'x' in v);
+  assert.equal(slides.length, 2, 'each row slides, the second the other way');
+  assert.ok(slides[0][1].x < 0 && slides[1][1].x === 0);
+  assert.ok(tos.some(([, v]) => Array.isArray(v.keyframes) && v.keyframes[0].scale > 1), 'with a gentle push on the whole row');
+  cfg.onUpdate();
+  assert.ok(Number(row1.children[0].style.props['--s']) < 0 && Number(row1.children[0].style.props['--d']) > 0, 'items know how far they are from the centre');
+  assert.equal(reel.style.props['--reel'], '0.500');
+});
+
+test('a menu button opens its panel and closes it on Escape, an outside click or a chosen link', () => {
+  const script = pageScripts(plan('a landing page for a bakery called Crumb')).scripts.find((s) => s.includes('function initDisclosures'));
+  const src = script.match(/function initDisclosures\(\) \{[\s\S]*?\n\}/)[0];
+  const panel = fakeEl(); panel.hidden = true; panel.contains = (n) => n.inPanel === true;
+  const btn = fakeEl({ 'aria-controls': 'p', 'aria-expanded': 'false' }); btn.contains = (n) => n === btn; btn.focus = () => { btn.focused = true; };
+  const doc = { handlers: {}, getElementById: () => panel, querySelectorAll: () => [btn], addEventListener(type, fn) { doc.handlers[type] = fn; }, removeEventListener() {} };
+  const panelHandlers = {};
+  panel.addEventListener = (type, fn) => { panelHandlers[type] = fn; };
+  let click = null; btn.addEventListener = (type, fn) => { click = fn; };
+  vm.runInNewContext(`${src}\nvar stop = initDisclosures();`, { document: doc });
+  click(); assert.equal(btn.attrs['aria-expanded'], 'true'); assert.equal(panel.hidden, false, 'a click opens the panel');
+  doc.handlers.keydown({ key: 'Escape' });
+  assert.equal(panel.hidden, true, 'Escape closes it'); assert.ok(btn.focused, 'and returns focus to the button');
+  click(); doc.handlers.click({ target: { inPanel: false } });
+  assert.equal(panel.hidden, true, 'a click outside closes it');
+  click(); doc.handlers.click({ target: { inPanel: true } });
+  assert.equal(panel.hidden, false, 'a click inside leaves it open');
+  panelHandlers.click({ target: { closest: (sel) => (sel === 'a' ? {} : null) } });
+  assert.equal(panel.hidden, true, 'choosing a link closes it');
+});
+
+test('anchor links glide with Lenis, a reel is entered after its zoom, and the section in view is marked', () => {
+  const p = plan('a cinematic 3D landing page for a watch brand with a showcase of colourways');
+  const motion = pageScripts(p).scripts.find((x) => x.includes('function initMotion'));
+  const link = (href) => fakeEl({ href }), links = [link('#craft'), link('#colourways'), link('#top'), link('https://example.com/')];
+  const order = ['craft', 'colourways', 'top'];
+  const target = (top, id) => { const el = fakeEl(); el.id2 = id; el.getBoundingClientRect = () => ({ top, left: 0, width: 100, height: 100 }); el.focus = () => {}; el.compareDocumentPosition = (o) => (order.indexOf(id) < order.indexOf(o.id2) ? 4 : 2); return el; };
+  const els = { craft: target(-300, 'craft'), colourways: target(900, 'colourways'), top: target(-2000, 'top') };
+  els.colourways.reelAnchor = () => 4321;
+  const doc = { handlers: {}, body: fakeEl(), documentElement: fakeEl(), createElement: () => fakeEl(), createElementNS: () => fakeEl(), getElementById: (id) => els[id] ?? null, querySelector: () => null, querySelectorAll: (sel) => { if (/=#|\^=#/.test(sel)) throw new SyntaxError(`invalid selector ${sel}`); return sel === 'nav' ? [navEl] : sel.startsWith('nav a') ? links : []; }, elementsFromPoint: () => [navEl, under], addEventListener(type, fn) { doc.handlers[type] = fn; }, dispatchEvent() {}, fonts: null };
+  const calls = [], scrollers = [];
+  function Lenis() { this.on = (type, fn) => { if (type === 'scroll') scrollers.push(fn); }; this.raf = () => {}; this.destroy = () => {}; this.stop = () => {}; this.start = () => {}; this.options = {}; this.scrollTo = (...a) => calls.push(a); }
+  const cover = fakeEl();
+  const navEl = fakeEl(); navEl.contains = (n) => n === navEl;
+  const host = fakeEl({ 'data-theme': 'light' }); const under = fakeEl(); under.closest = () => host;
+  const ST = { update() {}, getAll: () => [{ trigger: cover, start: 777 }], create() { return { progress: 0 }; } };
+  const gsap = { registerPlugin() {}, ticker: { add() {}, remove() {}, lagSmoothing() {} }, fromTo() {}, set() {}, to() {}, timeline() { return { to() { return this; }, progress: () => 0 }; } };
+  const states = [];
+  vm.runInNewContext(motion, {
+    window: { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, innerHeight: 800, innerWidth: 1280, scrollY: 0, gsap, ScrollTrigger: ST, Lenis, MutationObserver: class { constructor(fn) { this.fn = fn; } observe() {} } },
+    document: doc, history: { replaceState: (...a) => states.push(a) }, MutationObserver: class { constructor(fn) { this.fn = fn; } observe() {} },
+    CustomEvent: FakeEvent, Event: FakeEvent, getComputedStyle: () => ({ position: 'fixed' }), setTimeout, requestAnimationFrame: () => 0,
+  });
+  assert.equal(navEl.attrs['data-theme'], 'light', 'a fixed nav takes the palette of the section beneath it');
+  assert.equal(links[0].attrs['aria-current'], 'true', 'the section in view is marked');
+  assert.equal(links[1].attrs['aria-current'], undefined);
+  const click = (a) => { let stopped = false; doc.handlers.click({ target: { closest: () => a }, defaultPrevented: false, button: 0, preventDefault: () => { stopped = true; } }); return stopped; };
+  assert.ok(click(links[0]), 'a link does not jump');
+  assert.equal(calls[0][0], -300, 'it glides to where the section really starts (its slide-up offset removed)');
+  assert.ok(calls[0][1].duration >= 1.5, 'slowly and smoothly');
+  click(links[1]);
+  assert.equal(calls[1][0], 4321, 'a reel is entered where its zoom has finished');
+  assert.equal(states[0][2], '#craft', 'and the address follows');
+  els.craft.classes.add('is-under'); els.craft.nextElementSibling = cover;
+  click(links[0]);
+  assert.equal(calls[2][0], 777, 'a section that a later page slides over is entered just before that page arrives');
+  els.craft.getBoundingClientRect = () => ({ top: -1200 }); els.colourways.getBoundingClientRect = () => ({ top: 100 });
+  scrollers.forEach((fn) => fn());
+  assert.equal(links[1].attrs['aria-current'], 'true', 'the marked link follows the scroll');
+  assert.equal(links[0].attrs['aria-current'], undefined);
+  // Slide-up pages stack: the later section can sit above an earlier one, and still wins.
+  els.craft.getBoundingClientRect = () => ({ top: 295 }); els.colourways.getBoundingClientRect = () => ({ top: 37 });
+  scrollers.forEach((fn) => fn());
+  assert.equal(links[1].attrs['aria-current'], 'true', 'the later section in page order is current, even when an earlier one sits lower');
+});
+
+test('the glass finish adds only reflections, so it cannot veil what is behind it, and a section can flip palette', () => {
+  const p = plan('a cinematic 3D landing page for a watch brand with a showcase of colourways');
+  const html = B.assemble(p, p.sections.map((def) => ({ def, section: { html: `<section class="s-${def.id}"></section>`, css: '', js: def.threeD ? 'import { ready } from "druve/scene-kit"; ready(null);' : '' } })))[0].content;
+  const src = decodeURIComponent(html.match(/"druve\/scene-kit": "data:text\/javascript,([^"]+)"/)[1]);
+  assert.match(src, /glass: \(opacity = 0\.35\) => phys\(\{ color: 0x000000, blending: THREE\.AdditiveBlending/, 'a black body with additive blending: no white film over the dial');
+  assert.match(B.buildSectionPrompt(p, p.sections.find((d) => d.id === 'features')), /set data-theme="light" or "dark" on that section/);
+  assert.match(B.buildSectionPrompt(p, p.sections.find((d) => d.id === 'features')), /Write no scroll or menu JavaScript of your own/);
 });
 
 test('one giant scene function is flagged, short named functions are not', () => {
