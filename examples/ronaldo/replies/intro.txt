@@ -1,0 +1,24 @@
+=====HTML=====
+<div class="s-intro">
+<svg viewBox="0 0 200 210" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="A CR7 monogram inside a double ring, held by two laurel branches">
+<path pathLength="1" stroke-width="1.4" d="M100 13.5c48.2.4 86.8 39.4 86.4 87.2-.4 47.6-39.3 86.1-86.9 85.8C51.8 186.1 13.2 147 13.6 99.3 14 51.6 52.4 13.2 100 13.5z"/>
+<path pathLength="1" stroke-width="0.7" d="M100 21.2c43.9.2 79 35.7 78.7 79.4-.3 43.5-35.8 78.6-79.2 78.3-43.6-.3-78.8-35.9-78.5-79.4.4-43.5 35.5-78.5 79-78.3z"/>
+<path pathLength="1" stroke-width="1.6" d="M86.4 76.8c-12.3-6.6-29.7 1.4-31.4 20.2-1.6 18.9 12.4 30.6 27.3 28.7 4.2-.6 7.5-2 10.3-4.1"/>
+<path pathLength="1" stroke-width="1.6" d="M97.6 73.2l.4 54.3M97.9 73.6c14.8-1.8 25.3 3.3 24.6 13.4-.6 9.6-10.8 13.6-24.2 13.2"/>
+<path pathLength="1" stroke-width="1.6" d="M104.3 100.1l20.4 27.4"/>
+<path pathLength="1" stroke-width="1.6" d="M129.2 74.4l23.8-.3-17.6 53.4M134.6 99.2l13.7-.2"/>
+<path pathLength="1" stroke-width="1" d="M48.6 158.4C30.1 136.9 26.4 98.3 47.1 62.2"/>
+<path pathLength="1" stroke-width="0.9" d="M40.8 146.5c-9.4.5-14.7-5-15.6-11.4 7.7-.7 13.6 3.9 15.6 11.4zM35.4 129.4c-8.8-1.9-12.4-8.6-11.7-14.8 7.3 1.4 11.9 7.1 11.7 14.8zM33.6 111.3c-7.6-4.2-9-11.6-6.5-17.1 6.5 3.3 9 10 6.5 17.1zM36.3 92.4c-6-6-5.4-13.5-1.4-18.1 5.1 5.3 5.6 12.5 1.4 18.1zM42.6 75.1c-4.1-7.2-1.5-14.3 3.5-17.6 3.2 6.6 1.7 13.8-3.5 17.6z"/>
+<path pathLength="1" stroke-width="1" d="M151.4 158.4c18.5-21.5 22.2-60.1 1.5-96.2"/>
+<path pathLength="1" stroke-width="0.9" d="M159.2 146.5c9.4.5 14.7-5 15.6-11.4-7.7-.7-13.6 3.9-15.6 11.4zM164.6 129.4c8.8-1.9 12.4-8.6 11.7-14.8-7.3 1.4-11.9 7.1-11.7 14.8zM166.4 111.3c7.6-4.2 9-11.6 6.5-17.1-6.5 3.3-9 10-6.5 17.1zM163.7 92.4c6-6 5.4-13.5 1.4-18.1-5.1 5.3-5.6 12.5-1.4 18.1zM157.4 75.1c4.1-7.2 1.5-14.3-3.5-17.6-3.2 6.6-1.7 13.8 3.5 17.6z"/>
+<path pathLength="1" stroke-width="0.8" d="M76.2 141.6l47.8-.2"/>
+<path pathLength="1" stroke-width="0.9" d="M100 147.8l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.3 3.1 1.1-6.1-4.5-4.1 6.1-.8z"/>
+<path pathLength="1" stroke-width="0.8" d="M100 30.2l2.2 4.4-2.2 4.4-2.2-4.4z"/>
+<text x="100" y="203" text-anchor="middle" font-size="6.5" fill="currentColor" stroke="none" letter-spacing="2.4">FUNCHAL · MCMLXXXV</text>
+<text x="100" y="51" text-anchor="middle" font-size="6" fill="currentColor" stroke="none" letter-spacing="2">MADEIRA</text>
+</svg>
+<p class="intro-line">The clubs, the trophies and the records of Cristiano Ronaldo, from Madeira to Riyadh.</p>
+</div>
+=====CSS=====
+=====JS=====
+=====END=====

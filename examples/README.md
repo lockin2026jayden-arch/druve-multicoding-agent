@@ -13,7 +13,7 @@ prompts, quality checks and the manager's scorecard, and the place your feedback
 | [debugging/](debugging/) | Debugging | Two real bugs, symptom to regression check | evidence-backed |
 | [manager/](manager/) | Manager | Scorecard of Keyform v2 against v1 and Oktav, plus a metrics script | measured, not estimated |
 
-`oktav/` is the watch reference. It was frozen until the owner asked for it to be upgraded in round 6; it is now rebuilt through the agent from its own section replies (`oktav/replies/`).
+`oktav/` is the watch reference. `ronaldo/` is the athlete reference (a person built from supplied photos, with leather, turning club chapters, a 3D trophy cabinet and CRT televisions), built through the agent from `ronaldo/replies/`; see `ronaldo/README.md`. It was frozen until the owner asked for it to be upgraded in round 6; it is now rebuilt through the agent from its own section replies (`oktav/replies/`).
 
 ## How the loop works
 

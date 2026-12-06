@@ -1,0 +1,36 @@
+=====HTML=====
+<section class="s-story" id="story" data-theme="dark" data-surface="leather" data-grain="aged" data-stitch data-slide="tilt">
+  <div class="wrap s-story__grid">
+    <figure class="s-story__mount" data-carry-to="net">
+      <img src="assets/young-4-net.jpg" alt="Cristiano Ronaldo as a young teenager, looking through a goal net" width="1280" height="960" loading="lazy" decoding="async">
+      <figcaption>Lisbon, the Sporting academy</figcaption>
+    </figure>
+    <div class="s-story__text">
+      <h2 data-type>Born on an <span data-accent>island</span></h2>
+      <p class="lede">A boy from Funchal who left Madeira at twelve and never stopped climbing.</p>
+      <dl class="s-story__steps">
+        <div data-reveal><dt>1985</dt><dd>Born on 5 February in Funchal, Madeira. First kicks at Andorinha, then Nacional.</dd></div>
+        <div data-reveal><dt>1997</dt><dd>Joins Sporting CP in Lisbon at twelve, far from home, in their youth academy.</dd></div>
+        <div data-reveal><dt>2002</dt><dd>First-team debut for Sporting at seventeen, and his first senior goals.</dd></div>
+        <div data-reveal><dt>2003</dt><dd>Manchester United sign him at eighteen. The rest of this page is what came after.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+=====CSS=====
+.s-story { --leather: #0c3a24; --stitch: #c9a24b; position: relative; z-index: 6; margin-top: -100vh; min-height: 100vh; padding-block: clamp(var(--space-8), 16vh, 11rem); overflow: hidden; }
+.s-story__grid { position: relative; z-index: 1; display: grid; gap: var(--space-7); align-items: center; }
+.s-story__mount { margin: 0; padding: clamp(0.7rem, 1.3vw, 1.1rem); border-radius: 4px; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 60%, var(--ink)), var(--accent) 30%, color-mix(in srgb, var(--accent) 50%, var(--bg)) 62%, var(--accent)); box-shadow: 0 2.4rem 3.6rem -1.2rem color-mix(in srgb, var(--bg) 85%, transparent); }
+.s-story__mount img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 2px; }
+.s-story__mount figcaption { margin-top: var(--space-3); font-size: var(--step--1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--bg); }
+.s-story__text h2 { margin-bottom: var(--space-5); font-size: var(--step-5); line-height: 0.95; color: var(--ink); }
+.s-story__text [data-accent] { color: var(--accent); }
+.s-story .lede { color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.s-story__steps { display: grid; gap: var(--space-5); margin: var(--space-6) 0 0; }
+.s-story__steps div { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-4); align-items: baseline; padding-top: var(--space-4); border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.s-story__steps dt { font-family: var(--font-display); font-size: var(--step-2); color: var(--accent); font-variant-numeric: tabular-nums; }
+.s-story__steps dd { margin: 0; max-width: 46ch; color: color-mix(in srgb, var(--ink) 80%, transparent); }
+@media (min-width: 48rem) { .s-story__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(var(--space-7), 7vw, var(--space-8)); } }
+@media (prefers-reduced-motion: reduce) { .s-story { margin-top: 0; } }
+=====JS=====
+=====END=====

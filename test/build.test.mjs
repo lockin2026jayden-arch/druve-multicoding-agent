@@ -350,7 +350,7 @@ test('the liquid-glass drop refracts through a lens, stretches as it moves, sett
   assert.ok(p.interactive);
   const { scripts, html } = pageScripts(p);
   const script = scripts.find((s) => s.includes('function initHover'));
-  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits', 'initDisclosures'].map((f) => script.match(new RegExp(`function ${f}\\((?:opts)?\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  const src = ['initHover', 'initUi', 'initAccordions', 'initSliders', 'initSplits', 'initDisclosures', 'initCounts', 'initType', 'initFloat'].map((f) => script.match(new RegExp(`function ${f}\\((?:opts)?\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
   assert.match(html, /\.liquid-lens \{[^}]*backdrop-filter: url\(#liquid-glass\)/, 'the drop refracts the page through an SVG backdrop filter');
   assert.match(html, /\.liquid-lens \{[^}]*inset 2px 3px 6px rgba\(255,255,255/, 'with a glossy rim');
   assert.match(html, /\.liquid-lens::before \{[^}]*radial-gradient/, 'and a specular highlight');
@@ -442,7 +442,7 @@ test('the liquid-glass drop refracts through a lens, stretches as it moves, sett
 
 test('data-choose is a real radio group: it writes attributes onto its targets and shows the matching panel', () => {
   const script = pageScripts(plan('a landing page for a bakery called Crumb')).scripts.find((s) => s.includes('function initUi'));
-  const src = ['initUi', 'initAccordions', 'initSliders', 'initSplits', 'initDisclosures'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
+  const src = ['initUi', 'initAccordions', 'initSliders', 'initSplits', 'initDisclosures', 'initCounts', 'initType', 'initFloat'].map((f) => script.match(new RegExp(`function ${f}\\(\\) \\{[\\s\\S]*?\\n\\}`))[0]).join('\n');
   const opt = (v) => { const el = fakeEl({ 'data-value': v }); el.focus = () => { focused = el; }; el.closest = (sel) => (sel === '[data-value]' ? el : null); return el; };
   let focused = null;
   const opts = ['', 'light', 'accent'].map(opt);
@@ -557,7 +557,7 @@ test('accent faces are sized from measured metrics so they sit on the heading na
   assert.equal(B.accentScale('Syncopate', 'Monsieur La Doulaise'), 1.65, 'a tiny-x-height script is scaled up');
   assert.equal(B.accentScale('Syncopate', 'Shadows Into Light'), 0.8, 'a large-x-height hand is scaled down to its floor');
   assert.equal(B.accentScale('Unknown', 'Oooh Baby'), 1.2, 'unknown faces get a safe default');
-  const metrics = { 'Syncopate': 0.671, 'Cinzel Decorative': 0.831, 'Fraunces': 0.7, 'Newsreader': 0.676, 'Bricolage Grotesque': 0.66, 'Instrument Serif': 0.72 };
+  const metrics = { 'Anton': 0.859, 'Syncopate': 0.671, 'Cinzel Decorative': 0.831, 'Fraunces': 0.7, 'Newsreader': 0.676, 'Bricolage Grotesque': 0.66, 'Instrument Serif': 0.72 };
   const accent = { 'Monsieur La Doulaise': [0.172, 0.59], 'Oooh Baby': [0.381, 0.783], 'Shadows Into Light': [0.604, 0.899], 'Gloria Hallelujah': [0.525, 0.893] };
   for (const [id, f] of Object.entries(B.FONT_PAIRS)) {
     const cap = metrics[f.display], [x, asc] = accent[f.accent];
@@ -827,8 +827,10 @@ test('mirror portal, zoom, ribbons and physics are in the engine', () => {
   const later = p.sections.find((x) => x.id !== 'intro' && !x.threeD) ?? p.sections[2];
   assert.match(B.buildSectionPrompt(p, later), /data-zoom="0\.85,1,0\.85"/);
   assert.match(B.buildSectionPrompt(p, later), /no data-draw-camera/);
-  assert.deepEqual(p.ribbons, ['s-features'], 'one ribbon, across the gap after the section that follows the landing screen');
-  assert.match(B.renderPlan(p), /Ribbon:/);
+  assert.deepEqual(p.ribbons, [], 'no ribbon unless the brief asks for one (the owner found the default read as a stray stroke)');
+  const asked = plan('a cinematic 3D landing page about an astronaut falling into a mirror, with a showcase of the mission and a flowing line between sections');
+  assert.deepEqual(asked.ribbons, ['s-features'], 'one ribbon, across the gap after the section that follows the landing screen');
+  assert.match(B.renderPlan(asked), /Ribbon:/);
   assert.deepEqual(plan('a landing page for a bakery called Crumb').ribbons, [], 'calm pages do not get one');
   assert.doesNotMatch(html, /vector-effect/, 'drawn in real pixel units, not a squashed viewBox, so the dashes stay whole');
   assert.match(html, /\.ribbon-bridge \{[^}]*margin-block: -8vh -20vh/, 'and sits in the gap between two sections');
@@ -840,7 +842,7 @@ test('mirror portal, zoom, ribbons and physics are in the engine', () => {
 
   // Run the engine: the mirror opens through a circle clip with a settling zoom,
   // and the bridge draws its line while pushing in only during the draw.
-  const motion = pageScripts(p).scripts.find((x) => x.includes('function initMotion'));
+  const motion = pageScripts(asked).scripts.find((x) => x.includes('function initMotion'));
   const stage = fakeEl(), next = fakeEl(), root = fakeEl({ 'data-portal': 'mirror' }), feat = fakeEl(), body = fakeEl();
   root.querySelector = (sel) => (sel === '[data-stage]' ? stage : null);
   root.nextElementSibling = next; root.offsetHeight = 4000;
@@ -986,6 +988,10 @@ test('anchor links glide with Lenis, a reel is entered after its zoom, and the s
   els.craft.classes.add('is-under'); els.craft.nextElementSibling = cover;
   click(links[0]);
   assert.equal(calls[2][0], 777, 'a section that a later page slides over is entered just before that page arrives');
+  cover.offsetTop = 900; cover.offsetParent = null; els.craft.offsetHeight = 2400;
+  click(links[0]);
+  assert.equal(calls[3][0], 0, 'a section taller than the screen is entered at its own top, not at its bottom');
+  delete cover.offsetTop;
   els.craft.getBoundingClientRect = () => ({ top: -1200 }); els.colourways.getBoundingClientRect = () => ({ top: 100 });
   scrollers.forEach((fn) => fn());
   assert.equal(links[1].attrs['aria-current'], 'true', 'the marked link follows the scroll');
@@ -1144,4 +1150,284 @@ test('a brand name with an ampersand survives into the page title', () => {
     const files = B.assemble({ ...p, stack }, p.sections.map((def) => ({ def, section: { html: '<section></section>', jsx: 'export default function X() {}', css: '', js: '' } })));
     assert.match(files.find((f) => f.path === 'index.html').content, /<title>Ember &amp; Oak<\/title>/, `${stack} title`);
   }
+});
+
+// ------------------------------------------------- briefs with their own lists
+
+const ATHLETE = [
+  'A luxury, cinematic 3D portfolio site for a footballer called Vela, with a leather loading screen and a tough, dramatic font for the name.',
+  'Sections:',
+  '- clubs: each club he played for, one chapter each, turning like a prism',
+  '- trophies (3d): a lit cabinet of trophies built in 3D',
+  '- archive (3d): an old television that plays his early photos',
+  '- 2bad: not a valid line',
+  'Media:',
+  '- assets/vela.png: cutout of the player, a dashboard of muscles in his shirt',
+  '- assets/clip.mp4: his first press conference',
+  '- /etc/passwd.png: not relative',
+].join('\n');
+
+test('a brief can name its own sections and supply its own media', () => {
+  const p = plan(ATHLETE);
+  assert.deepEqual(p.sections.map((s) => s.id), ['intro', 'hero', 'clubs', 'trophies', 'archive', 'cta']);
+  assert.deepEqual(p.sections.filter((s) => s.threeD).map((s) => s.id), ['hero', 'trophies', 'archive'], 'the landing scene plus every section marked (3d)');
+  assert.equal(B.mainScene(p), 'hero');
+  assert.equal(p.sections.find((s) => s.id === 'clubs').guide, 'each club he played for, one chapter each, turning like a prism');
+  assert.deepEqual(p.media.map((m) => [m.src, m.kind]), [['assets/vela.png', 'image'], ['assets/clip.mp4', 'video']]);
+  assert.ok(p.notes.some((n) => /2bad/.test(n)) && p.notes.some((n) => /passwd/.test(n)), 'bad lines are reported, not used');
+  assert.equal(p.kind, 'landing', 'a caption that mentions a dashboard does not turn the page into an app');
+  assert.equal(p.fontsId, 'dramatic', 'a tough, dramatic font asks for the condensed pair');
+  assert.equal(p.surface, 'leather');
+  assert.ok(p.darkFirst, 'a leather page opens dark');
+  assert.match(p.request, /Media:\n- assets\/vela\.png/, 'the prompts still get the whole brief');
+});
+
+test('section prompts list the supplied media and keep the portal on the main scene', () => {
+  const p = plan(ATHLETE);
+  const hero = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'hero'));
+  const trophies = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'trophies'));
+  const clubs = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'clubs'));
+  assert.match(hero, /SUPPLIED MEDIA[\s\S]*assets\/vela\.png \(image\): cutout of the player/);
+  assert.match(hero, /data-portal="frame"/);
+  assert.doesNotMatch(trophies, /data-portal=/, 'only the main scene opens as a portal');
+  assert.match(trophies, /owns a 3D scene of its own/);
+  assert.match(trophies, /build it with soon\(canvas, build\)/, 'scenes further down build ahead of time, one at a time');
+  assert.match(trophies, /crt\(\{ width, cabinet, antenna \}\)/, 'the kit offers the television');
+  assert.match(clubs, /THIS SECTION: each club he played for/);
+  assert.match(clubs, /data-turn/);
+  assert.match(clubs, /--brand-<name>/, 'named team colours have a home');
+  assert.match(clubs, /data-surface="leather"/);
+  const intro = B.buildSectionPrompt(p, p.sections[0]);
+  assert.match(intro, /intro-line/);
+  assert.match(intro, /stitched leather/);
+});
+
+test('lint flags files the brief did not supply', () => {
+  const p = plan(ATHLETE);
+  const s = p.sections.find((x) => x.id === 'clubs');
+  const ok = B.lintSection(p, s, { html: '<section class="s-clubs"><img src="assets/vela.png" alt="Vela"><video src="assets/clip.mp4" muted></video></section>', css: '', js: '' });
+  assert.ok(!ok.issues.some((i) => i.rule === 'media'));
+  const bad = B.lintSection(p, s, { html: '<section class="s-clubs"><img src="assets/made-up.png" alt=""></section>', css: '.s-clubs { --brand-red: #DA291C; background: var(--brand-red); }', js: '' });
+  assert.ok(bad.issues.some((i) => i.rule === 'media' && /made-up\.png/.test(i.detail)));
+  assert.match(bad.section.css, /--brand-red: #DA291C/, 'brand colours in custom properties are kept');
+  const joined = B.lintSection(p, s, { html: '<section class="s-clubs"></section>', css: '', js: 'texture.image("assets/" + name);' });
+  assert.ok(!joined.issues.some((i) => i.rule === 'media'), 'a path built from parts is not a missing file');
+});
+
+test('each 3D section gets its own module; leather, turning and counting ship with the page', () => {
+  const p = plan(ATHLETE);
+  const built = p.sections.map((def) => ({ def, section: { html: `<section class="s-${def.id}"></section>`, css: '', js: def.threeD ? `import { ready } from "druve/scene-kit"; const ${def.id}Scene = 1; ready(null);` : '' } }));
+  const html = B.assemble(p, built)[0].content;
+  assert.equal((html.match(/<script type="module">/g) ?? []).length, 3, 'three scenes, three modules: no clashing imports or names');
+  assert.match(html, /\[data-surface="leather"\]/);
+  assert.match(html, /el\.setAttribute\("data-surface", "leather"\)/, 'the intro is pressed into leather');
+  assert.match(html, /\[data-turn\]/);
+  assert.match(html, /function initCounts/);
+  assert.match(html, /family=Anton/);
+  const plain = pageScripts(plan('a cinematic landing page for a watch brand')).html;
+  assert.doesNotMatch(plain, /data-surface="leather"\] \{/, 'pages without leather do not ship it');
+});
+
+test('the scene kit compiles with the card, television, leather and wood additions', () => {
+  const kit = decodeURIComponent(pageKit());
+  for (const name of ['card', 'crt']) assert.match(kit, new RegExp(`export function ${name}\\(`));
+  assert.match(kit, /image: \(src, onLoad\)/);
+  assert.match(kit, /leather: \(color = /);
+  const body = kit.replace(/^import[^\n]*\n/gm, '').replace(/^export \{[^}]*\};?\n/gm, '').replace(/^export /gm, '');
+  assert.doesNotThrow(() => new vm.Script(`(function () {\n${body}\n})`), 'the kit is valid JavaScript');
+});
+
+test('data-count counts a figure up once, keeping its separators', () => {
+  const script = pageScripts(plan(ATHLETE)).scripts.find((s) => s.includes('function initCounts'));
+  const src = script.match(/function initCounts\(\) \{[\s\S]*?\n\}/)[0];
+  const el = fakeEl({ value: '1300' });
+  el.textContent = '1,300+';
+  el.style = { fontVariantNumeric: '' };
+  let observer = null;
+  const frames = [];
+  let now = 0;
+  const ctx = {
+    document: { querySelectorAll: () => [el] },
+    window: { IntersectionObserver: true, matchMedia: () => ({ matches: false }) },
+    IntersectionObserver: function (cb) { observer = cb; this.observe = () => {}; this.unobserve = () => {}; this.disconnect = () => {}; },
+    performance: { now: () => now }, requestAnimationFrame: (fn) => frames.push(fn),
+  };
+  vm.runInNewContext(`${src}\ninitCounts();`, ctx);
+  assert.equal(el.textContent, '0+', 'it starts from zero');
+  observer([{ isIntersecting: true, target: el }]);
+  now = 600; frames.shift()(600);
+  assert.match(el.textContent, /^\d{1,3}(,\d{3})?\+$/, `mid-count keeps the format (${el.textContent})`);
+  now = 9999; while (frames.length) frames.shift()(9999);
+  assert.equal(el.textContent, '1,300+', 'and lands on the written figure');
+});
+
+test('mood words match whole stems: a "team" is not "tea"', () => {
+  assert.equal(plan('a luxury landing page for a football team').paletteId, 'noir-gold');
+  assert.equal(plan('a landing page for a tea shop').paletteId, 'paper-terracotta');
+});
+
+// ------------------------------------------------- round 2 of the athlete page
+
+test('leather is generated in the page as a seamless pebble tile, in two grains', () => {
+  const p = plan(ATHLETE);
+  const html = pageScripts(p).html;
+  assert.match(html, /function leatherTiles\(/);
+  assert.match(html, /initLeather\(\);/);
+  assert.match(html, /background-blend-mode: soft-light, multiply, screen, multiply/, 'lit rims in screen, crevices in multiply, like a photographed tile');
+  assert.match(html, /data-grain="fine"/);
+  assert.doesNotMatch(html, /feTurbulence/, 'no more noise filters standing in for leather');
+  const src = html.match(/function blurWrap[\s\S]*?\nfunction initLeather/)[0].replace(/\nfunction initLeather$/, '');
+  class ImageData { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } }
+  const out = vm.runInNewContext(`${src}\nleatherTiles(64, 8, 0.55)`, { ImageData, Math });
+  const lo = out[1].data, vals = new Set();
+  for (let i = 0; i < lo.length; i += 4) vals.add(lo[i]);
+  assert.ok(vals.size > 40, 'the crevice tile has real tonal range');
+  const edge = (img, x, y) => img.data[(y * 64 + x) * 4];
+  let diff = 0;
+  for (let y = 0; y < 64; y++) diff += Math.abs(edge(out[1], 0, y) - edge(out[1], 63, y));
+  assert.ok(diff / 64 < 40, 'it tiles without a visible seam');
+  assert.doesNotMatch(pageScripts(plan('a landing page for a bakery called Crumb')).html, /leatherTiles/);
+});
+
+test('dotted type types in, holds dotted, then fills along a diagonal', () => {
+  const html = pageScripts(plan(ATHLETE)).html;
+  const src = html.match(/function typeAt\(el, chars, p\) \{[\s\S]*?\n\}/)[0];
+  const chars = [0, 0.1, 0.3, 0.5].map((d) => { const c = fakeEl(); c._d = d; return c; });
+  const el = fakeEl();
+  const run = (p) => vm.runInNewContext(`${src}\ntypeAt(el, chars, ${p});`, { el, chars });
+  run(0.2);
+  assert.deepEqual(chars.map((c) => c.classes.has('is-typed')), [true, true, false, false], 'letters appear in order');
+  assert.deepEqual(chars.map((c) => c.classes.has('is-caret')), [false, true, false, false], 'one caret, after the last letter typed');
+  assert.ok(el.classes.has('is-typing'));
+  run(0.5);
+  assert.ok(chars.every((c) => c.classes.has('is-typed') && !c.classes.has('is-filled')), 'then the whole line holds as dots');
+  run(0.62);
+  assert.deepEqual(chars.map((c) => c.classes.has('is-filled')), [true, true, false, false], 'the fill sweeps from the leading edge');
+  run(1);
+  assert.ok(chars.every((c) => c.classes.has('is-filled')));
+  assert.match(html, /-webkit-text-fill-color: transparent; background-image: radial-gradient\(circle, currentColor/, 'the dots are a halftone of the text colour');
+});
+
+test('transitions and objects that carry the eye are in the engine and the prompts', () => {
+  const p = plan(ATHLETE);
+  const html = pageScripts(p).html;
+  assert.match(html, /\[data-slide="tilt"\] \{[^}]*clip-path: polygon\(0 calc\(var\(--tilt, 0\) \* 22vh\)/);
+  assert.match(html, /data-carry-to/);
+  assert.match(html, /function initFloat\(\)/);
+  assert.match(html, /e\.deltaX/, 'objects turn with a two-finger horizontal swipe');
+  assert.match(html, /\[data-sway\] \{ translate: calc\(var\(--px, 0\)/);
+  assert.match(html, /\.menu-bars::before, \.menu-bars::after/);
+  const hero = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'hero'));
+  assert.match(hero, /class="menu-bars"/);
+  assert.match(hero, /no frame, box, card or drop shadow/, 'cutouts are never given drop shadows');
+  assert.match(hero, /data-type/);
+  assert.match(hero, /data-float/);
+  const kit = decodeURIComponent(pageKit());
+  assert.match(kit, /export function turntable\(/);
+  assert.match(kit, /HDRLoader/);
+  assert.match(kit, /skin \} = \{\}/);
+});
+
+// ------------------------------------------------- round 3 of the athlete page
+
+test('pages flow in like liquid, products dissolve one at a time, and the slant carries a gold band', () => {
+  const p = plan(ATHLETE);
+  const html = pageScripts(p).html;
+  assert.match(html, /var flowIn = function \(el\)/, 'data-slide="flow" brings pages in behind a wave of their own surface');
+  assert.doesNotMatch(html, /wheelIn|\.is-wheel/, 'the page wheel is gone');
+  assert.match(html, /var fade = el\.getAttribute\("data-turn"\) === "fade"/);
+  assert.match(html, /\.slide-edge \{[^}]*repeating-linear-gradient\(-58deg/, 'the slanted edge is a striped gold band');
+  assert.match(html, /ease: tilt \? "power3\.out" : "none"/, 'the landing slide-up starts fast and lands slowly');
+  assert.match(html, /var pinsSelf = el\.matches\("\[data-turn\], \[data-track\], \[data-reel\], \[data-pin\]"\); if \(pinsSelf\)/, 'a page that pins is never moved by its slide, only its edge');
+  assert.match(html, /\.slide-edge \{[^}]*opacity: min\(1, calc\(var\(--tilt, 0\) \* 6\)\)/, 'the outline fades as the slant lands, so it never sits on a pinned page');
+  assert.match(html, /wheelMultiplier: 0\.44/, 'every page scrolls slower by default');
+  assert.match(html, /window\.innerHeight \* 2\.2/, 'turning chapters take longer per face');
+  const hero = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'hero'));
+  assert.match(hero, /data-slide="flow"/);
+  assert.match(hero, /never rotate or hide whole pages/);
+  assert.match(hero, /data-turn="fade"/);
+});
+
+test('the pouring edge starts and lands flat and never leaves its band', () => {
+  const html = pageScripts(plan(ATHLETE)).html;
+  const src = html.match(/var flowEdge = function \(p, h\) \{[\s\S]*?\n  \};/)[0];
+  const flowEdge = new Function(src + ' return flowEdge;')();
+  const ys = (p) => flowEdge(p, 300).map((y) => +y.toFixed(1));
+  assert.ok(ys(0).every((y) => y === 300) && ys(1).every((y) => y === 300), 'flat before it arrives and once it lands');
+  const mid = ys(0.25);
+  assert.ok(Math.min(...mid) < 120 && Math.max(...mid) <= 300 && Math.min(...mid) >= 0, 'a tall wave mid-way that stays inside the lip');
+  assert.notDeepEqual(ys(0.25), ys(0.4), 'the crest travels');
+  assert.match(html, /\.flow-rim \{[^}]*var\(--flow-edge/, 'a lit rim follows the wave so the edge always reads');
+  assert.match(html, /el\.style\.transform = "translate3d\(0, " \+ \(-\(1 - e\) \* V - \(1 - p\) \* V\)/, 'the next page pours down from above instead of rising');
+  assert.match(html, /\.flow-backing \{ position: fixed; inset: 0; z-index: -1;/, 'the page before\'s own surface fills any gap, never the empty ground');
+  assert.match(html, /new ResizeObserver\(function \(\) \{ var h = document\.documentElement\.scrollHeight;[^']*ST\.refresh\(\)/, 'triggers are re-measured when late content changes the page height');
+  assert.match(html, /var pins = prev && \(prev\.classList\.contains\("pin-spacer"\)/, 'a page never moves the pinned page before it (that blacked out the clubs on the way back up)');
+  assert.match(html, /if \(prev && !pins\) gsap\.fromTo\(prev/);
+  assert.match(html, /shade\.style\.opacity = \(p \* 0\.28\)/, 'the page behind dims a little, never to a dark band');
+  assert.match(html, /\.is-type\[data-type="scroll"\] \.type-c \{ opacity: 0\.3; \}/, 'a scroll-typed quote is visible as faint dots before it types');
+  assert.match(html, /to\.style\.visibility = p >= \(grow \? 0\.55 : 0\.999\)/, 'a grown surface hands over without holding an empty frame');
+});
+
+test('leather has depth, lower scenes are ready before they are reached, and the TV lights its room', () => {
+  const html = pageScripts(plan(ATHLETE)).html;
+  assert.match(html, /function leatherLight\(\)/, 'a raking light follows the cursor across the grain');
+  assert.match(html, /\.leather-light \{[^}]*mix-blend-mode: screen/);
+  assert.match(html, /inset 0 -0\.9rem 1\.6rem -0\.8rem/, 'leather edges roll away into shadow');
+  const kit = decodeURIComponent(pageKit());
+  assert.match(kit, /export function soon\(canvas, build\)/);
+  assert.match(kit, /requestIdleCallback/, 'built while the browser is idle');
+  assert.match(kit, /renderer\.compile\(st\.scene, st\.camera\)/, 'shaders compile before the first frame, not mid-scroll');
+  assert.match(kit, /rootMargin: "60% 0px"/, 'a scene draws before it is on screen');
+  assert.match(kit, /new THREE\.PointLight\(0xc4d6ff/, 'the picture lights the room');
+  assert.match(kit, /float corner = length/, 'the tube face has round corners');
+  assert.match(html, /var grow = to\.hasAttribute\("data-carry-grow"\)/, 'a card can open into the next page');
+  assert.match(html, /ghost\.style\.borderRadius = mix\(r0, 0\)/);
+});
+
+test('supplied 3D scans load as models, and a scanned TV keeps the picture tube on its own glass', () => {
+  const kit = decodeURIComponent(pageKit());
+  assert.match(kit, /GLTFLoader/);
+  assert.match(kit, /export function model\(src, \{ width, height \} = \{\}\)/);
+  assert.match(kit, /if \(scan && screen\) return scannedCrt/);
+  const p = plan(ATHLETE + '\n- assets/scans/tv/tv.gltf: a scanned television');
+  const scene = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'trophies'));
+  assert.match(scene, /A \(model\) file is a scanned 3D object/);
+  assert.match(scene, /assets\/scans\/tv\/tv\.gltf \(model\)/);
+});
+
+test('every page ships a monogram favicon in its own colours', () => {
+  const html = pageScripts(plan(ATHLETE)).html;
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,[^"]*%3Crect/, 'no request for a missing /favicon.ico');
+});
+
+test('chapters can pour down like a waterfall instead of turning sideways', () => {
+  const p = plan(ATHLETE);
+  const html = pageScripts(p).html;
+  assert.match(html, /fall = el\.getAttribute\("data-turn"\) === "fall"/);
+  assert.match(html, /var pour = function \(f, i, off\)/, 'the next face pours in from above');
+  assert.match(html, /into \? -off \* SH : a \* 30 \* vh/, 'the incoming face drops from above, the old one sinks below');
+  assert.match(html, /\.is-falling \[data-turn-face\] \{ filter: none;/, 'no per-frame filter on full-screen faces');
+  assert.match(html, /\.fall-edge \{[^}]*var\(--fall-edge, var\(--accent\)\)/, 'the leading edge carries an outline in the face accent');
+  assert.match(html, /lift = Math\.max\(lift, 7 \* vh - \(y \+ tops\[i\]\[k\] \+ c\)\)/, 'the cascade moves down as one group so its top block stays on screen and nothing overlaps');
+  const clubs = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'clubs'));
+  assert.match(clubs, /data-turn="fall"/);
+});
+
+test('aged leather is a crackled, mottled hide and 3D scenes get the R3F craft rules', () => {
+  const p = plan(ATHLETE);
+  const html = pageScripts(p).html;
+  assert.match(html, /function crackleTiles\(n\)/);
+  assert.match(html, /\[data-grain="aged"\]/);
+  const scene = B.buildSectionPrompt(p, p.sections.find((s) => s.id === 'trophies'));
+  assert.match(scene, /Scene craft:/);
+  assert.match(scene, /scaled by the frame delta/);
+  assert.match(scene, /ambient occlusion/);
+  assert.match(scene, /never contain a backtick/);
+  const react = plan('a cinematic 3D landing page for a sneaker brand in React');
+  assert.match(B.buildSectionPrompt(react, react.sections.find((s) => s.threeD)), /frameloop="demand"/);
+  const kit = decodeURIComponent(pageKit());
+  for (const name of ['ball', 'frame', 'crt']) assert.match(kit, new RegExp(`export function ${name}\\(`));
+  assert.match(kit, /GTAOPass/);
+  assert.match(kit, /SMAAPass/);
+  assert.match(kit, /texture\.panels = once/);
 });

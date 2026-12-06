@@ -1,0 +1,81 @@
+=====HTML=====
+<section class="s-cabinet" id="cabinet" data-theme="dark" data-surface="leather" data-grain="aged" data-stitch data-slide="flow">
+  <div class="wrap s-cabinet__head">
+    <h2 data-type>The trophy <span data-accent>cabinet</span></h2>
+    <p class="lede">35 senior trophies for club and country. Four of them tell the story.</p>
+  </div>
+  <div class="s-cabinet__vitrine" data-hover="reveal">
+    <div class="s-cabinet__item" data-when="trophy:ballon"><figure data-float="22"><img src="assets/trophy-ballon.png" alt="The Ballon d'Or: a mirror-gold football on a block of pyrite" width="503" height="752" loading="lazy" decoding="async"></figure></div>
+    <div class="s-cabinet__item" data-when="trophy:champions" hidden><figure data-float="22"><img src="assets/trophy-ucl.png" alt="The Champions League trophy, a silver cup with long handles, on its navy base" width="500" height="968" loading="lazy" decoding="async"></figure></div>
+    <div class="s-cabinet__item s-cabinet__item--crests" data-when="trophy:league" hidden>
+      <figure><img src="assets/crest-united.png" alt="Manchester United crest" width="1280" height="1297" loading="lazy" decoding="async"><figcaption>Premier League <b>3</b></figcaption></figure>
+      <figure><img src="assets/crest-madrid.png" alt="Real Madrid crest" width="250" height="337" loading="lazy" decoding="async"><figcaption>La Liga <b>2</b></figcaption></figure>
+      <figure><img src="assets/crest-juventus.png" alt="Juventus crest" width="500" height="500" loading="lazy" decoding="async"><figcaption>Serie A <b>2</b></figcaption></figure>
+      <figure><img src="assets/crest-alnassr.png" alt="Al Nassr crest" width="500" height="500" loading="lazy" decoding="async"><figcaption>Saudi Pro League <b>1</b></figcaption></figure>
+    </div>
+    <div class="s-cabinet__item" data-when="trophy:country" hidden><figure data-float="18"><img src="assets/moment-euro.png" alt="Cristiano Ronaldo kissing the Euro 2016 trophy" width="385" height="487" loading="lazy" decoding="async"></figure></div>
+    <div class="s-cabinet__shelf" aria-hidden="true"></div>
+    <p class="s-cabinet__hint">Choose a trophy below to bring it into the light</p>
+  </div>
+  <div class="wrap">
+    <div class="s-cabinet__picks" data-choose="trophy" aria-label="Choose a trophy">
+      <button type="button" data-value="ballon"><data value="5" data-count>5</data><span>Ballon d'Or</span></button>
+      <button type="button" data-value="champions"><data value="5" data-count>5</data><span>Champions League</span></button>
+      <button type="button" data-value="league"><data value="8" data-count>8</data><span>League titles</span></button>
+      <button type="button" data-value="country"><data value="3" data-count>3</data><span>With Portugal</span></button>
+    </div>
+    <div class="s-cabinet__detail">
+      <p data-when="trophy:ballon">2008, 2013, 2014, 2016 and 2017. Five times named the best player in the world, plus the 2008 FIFA World Player award.</p>
+      <p data-when="trophy:champions" hidden>2008 with Manchester United, then 2014, 2016, 2017 and 2018 with Real Madrid. A record 140 goals in the competition.</p>
+      <p data-when="trophy:league" hidden>Three Premier League titles, two in La Liga, two in Serie A and the 2025-26 Saudi Pro League: champion in four countries.</p>
+      <p data-when="trophy:country" hidden>Euro 2016, then the Nations League in 2019 and 2025, as Portugal's captain.</p>
+    </div>
+  </div>
+  <div class="wrap s-cabinet__gala">
+    <figure class="s-cabinet__suit">
+      <img src="assets/cr-suit.png" alt="Cristiano Ronaldo in a navy tuxedo, holding a golden Ballon d'Or" width="1145" height="1678" loading="lazy" decoding="async">
+      <figcaption>Black tie, gold ball.</figcaption>
+    </figure>
+    <figure class="s-cabinet__frame" data-hover="tilt">
+      <div class="s-cabinet__gilt"><img src="assets/ballon-dor-five.jpg" alt="Cristiano Ronaldo at the Bernabeu, raising five fingers behind his five Ballon d'Or trophies" width="1440" height="810" loading="lazy" decoding="async"></div>
+      <figcaption>Five Ballon d'Or trophies, shown to the Bernabéu before a home game against Sevilla.</figcaption>
+    </figure>
+  </div>
+</section>
+=====CSS=====
+.s-cabinet { --leather: #3d0b10; --stitch: #c9a24b; padding-block: var(--space-8); overflow: hidden; }
+.s-cabinet__head { position: relative; z-index: 1; margin-bottom: var(--space-6); }
+.s-cabinet__head h2 { font-size: var(--step-5); line-height: 0.95; }
+.s-cabinet__vitrine { position: relative; z-index: 1; width: min(100% - 2 * var(--space-5), 86rem); margin-inline: auto; aspect-ratio: 21 / 9; min-height: 24rem; border-radius: var(--radius-m); overflow: hidden; background: radial-gradient(ellipse 34% 70% at 50% -6%, color-mix(in srgb, var(--ink) 24%, transparent), transparent 70%), radial-gradient(ellipse 60% 40% at 50% 78%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, var(--accent)), var(--bg) 74%); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: inset 0 0 0.5rem 6px var(--bg), inset 0 2.5rem 4rem -2rem var(--bg), 0 2.5rem 4rem -1.5rem var(--bg); }
+.s-cabinet__vitrine::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(112deg, transparent 22%, color-mix(in srgb, var(--ink) 5%, transparent) 30%, transparent 36%, transparent 64%, color-mix(in srgb, var(--ink) 3%, transparent) 70%, transparent 74%); }
+.s-cabinet__item { position: absolute; inset: 9% 0 22%; z-index: 1; display: flex; justify-content: center; align-items: flex-end; }
+.s-cabinet__item figure { margin: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.s-cabinet__item img { height: 100%; max-height: 100%; width: auto; max-width: 70vw; object-fit: contain; object-position: 50% 100%; -webkit-box-reflect: below 2px linear-gradient(transparent 72%, color-mix(in srgb, var(--ink) 16%, transparent)); }
+.s-cabinet__item--crests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: var(--space-6); padding-inline: 8%; inset-block: 18% 22%; }
+.s-cabinet__item--crests figure { gap: var(--space-3); }
+.s-cabinet__item--crests img[src*="juventus"] { filter: invert(1); }
+.s-cabinet__item--crests img { height: auto; width: min(100%, 9rem); max-height: 100%; }
+.s-cabinet__item--crests figcaption { margin: 0; font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.s-cabinet__item--crests b { display: block; font-family: var(--font-display); font-size: var(--step-3); font-weight: 400; letter-spacing: 0; color: var(--accent); }
+.s-cabinet__shelf { position: absolute; left: 4%; right: 4%; bottom: 22%; z-index: 0; height: 1.1rem; translate: 0 100%; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 34%, transparent), color-mix(in srgb, var(--ink) 9%, transparent) 30%, color-mix(in srgb, var(--bg) 60%, transparent)); box-shadow: inset 0 1px 1px color-mix(in srgb, var(--ink) 22%, transparent), 0 1.6rem 2rem -0.6rem var(--bg); }
+.s-cabinet__hint { position: absolute; left: var(--space-5); bottom: var(--space-4); margin: 0; font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.s-cabinet__picks { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-5); }
+.s-cabinet__picks button { display: grid; gap: var(--space-1); justify-items: start; padding: var(--space-4) var(--space-5); text-align: left; background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: var(--radius-m); cursor: pointer; transition: border-color var(--dur-2) var(--ease), background var(--dur-2) var(--ease), scale var(--dur-1) var(--ease); }
+.s-cabinet__picks button:hover, .s-cabinet__picks button:focus-visible { border-color: var(--accent); }
+.s-cabinet__picks button:active { scale: 0.98; }
+.s-cabinet__picks button[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+.s-cabinet__picks data { font-family: var(--font-display); font-size: var(--step-4); line-height: 1; color: var(--accent); }
+.s-cabinet__picks span { font-size: var(--step--1); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.s-cabinet__detail { position: relative; z-index: 1; min-height: 5.5rem; margin-top: var(--space-5); }
+.s-cabinet__detail p { max-width: 60ch; font-size: var(--step-1); line-height: 1.5; }
+.s-cabinet__gala { position: relative; z-index: 1; display: grid; gap: var(--space-7); align-items: end; margin-top: var(--space-8); }
+.s-cabinet__suit, .s-cabinet__frame { margin: 0; }
+.s-cabinet__suit img { width: auto; height: min(78vh, 46rem); margin-inline: auto; }
+.s-cabinet figcaption { margin-top: var(--space-4); font-size: var(--step--1); letter-spacing: 0.08em; color: var(--muted); }
+.s-cabinet__suit figcaption { text-align: center; }
+.s-cabinet__gilt { padding: clamp(0.9rem, 2vw, 1.6rem); border-radius: 3px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--ink)), var(--accent) 22%, color-mix(in srgb, var(--accent) 55%, var(--bg)) 48%, color-mix(in srgb, var(--accent) 70%, var(--ink)) 62%, color-mix(in srgb, var(--accent) 50%, var(--bg))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--accent) 60%, var(--bg)), inset 0 0 0 7px color-mix(in srgb, var(--ink) 30%, transparent), 0 2.4rem 3.6rem -1rem var(--bg); }
+.s-cabinet__gilt img { width: 100%; height: auto; border: clamp(0.5rem, 1.2vw, 1rem) solid color-mix(in srgb, var(--ink) 88%, var(--accent)); box-shadow: inset 0 0.3rem 1rem var(--bg); }
+@media (min-width: 48rem) { .s-cabinet__picks { grid-template-columns: repeat(4, minmax(0, 1fr)); } .s-cabinet__gala { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
+@media (max-width: 47.99rem) { .s-cabinet__vitrine { aspect-ratio: 4 / 5; } .s-cabinet__item--crests { grid-template-columns: repeat(2, minmax(0, 1fr)); inset-block: 8% 24%; gap: var(--space-4); } }
+=====JS=====
+=====END=====

@@ -1,0 +1,51 @@
+A luxury, cinematic, immersive 3D portfolio site called Cristiano Ronaldo, a tribute to his career, in the spirit of an athlete's personal site, made as if for Ronaldo himself. Heavy, slow smooth scrolling and clean, dramatic transitions, no portal: after the landing, each page pours down from above like a waterfall, a soft wave with a gold rim on its leading edge, while the page before dims and sinks; the clubs rise from the story on the gold-banded slant. Rich luxury-bag leather everywhere, with real depth (a light that follows the cursor across the grain, stitched seams that catch it, rolled and worn edges): the landing in aged, crackled Portugal-red leather with touches of Portugal green, and a stitched leather loading screen that says what the site is about. Use a tough, dramatic font for his name. Landing screen: the CR7 mark pressed huge into the leather, his name across the front, Ronaldo cut out in the middle with no shadow, drifting a little toward the cursor, his signature in gold beside him, and the six crests of his teams (Sporting CP, Manchester United, Real Madrid, Juventus, Al Nassr, Portugal) on leather cards with gilt piping, fanned like a deck behind him, dealt in when the page opens and answering the cursor. A small gilt-framed photo of him as a teenager on the landing screen flies into the story section as the next page slides up over the landing with a slanted, gold-banded edge, fast at first and slow as it lands. Prominent lines type themselves in as dotted type and fill solid. Team colours: Sporting green and white, Manchester United red, white and yellow, Real Madrid white, blue and yellow, Juventus black and white, Al Nassr blue and yellow, Portugal red and green. Facts only from Wikipedia: five Champions Leagues (2008, 2014, 2016, 2017, 2018), five Ballon d'Or awards (2008, 2013, 2014, 2016, 2017), three Premier League titles, two La Liga titles, two Serie A titles, the 2025-26 Saudi Pro League, Euro 2016, two Nations Leagues (2019, 2025), four Club World Cups, 35 senior trophies, a record 987 senior career goals, 146 international goals in 234 caps, a record 140 Champions League goals, 14 goals at European Championship finals, over 1,300 appearances, and still playing. Career assists are not in the source, so leave them out.
+Sections:
+- story: a brief introduction from Funchal in Madeira to Sporting at twelve, the first-team debut at seventeen, and what came after, in a few short lines on Sporting-green leather, beside the photo of him as a young teenager behind a goal net, which arrives here from the landing screen
+- clubs: one chapter per team in order (Sporting CP 2002-03, Manchester United 2003-09, Real Madrid 2009-18, Juventus 2018-21, Manchester United again 2021-22, Al Nassr 2023 to now, and Portugal since 2003), each on leather in that team's colours with its crest pressed in large, the cutout photo from that club, years, league appearances and goals, and its honours, maximal and loud, each chapter pouring down over the last like a waterfall, sliding vertically, never sideways
+- cabinet: his trophy cabinet as a lit glass vitrine of the real trophies, photographed and cut out (the Ballon d'Or, the Champions League cup, the crests of the four clubs he won a league with, him kissing the Euro trophy) with how many of each he won, beside the cutout of him in a suit holding the Ballon d'Or and the photo of the five Ballon d'Ors in a gilt frame, uncropped
+- records: his signature moments as a row of dramatic gilt-edged leather trading cards that slides sideways and bobs in a wave as you scroll, each card a cutout of him in that moment with a figure counting up, and the other records in a counting strip, with a quiet note that the totals are still rising
+- quote: a full-screen line in the site's own voice, "Five Champions Leagues. Five Ballon d'Ors. Still hungry.", which arrives as giant dotted letters the camera pulls back from, then fills solid
+- sponsors (3d): his partners on dark fine-grain leather, one at a time, each dissolving into the next as you scroll: the gold Nike Mercurial boot and the CR7 underwear as floating photographs that turn with a two-finger swipe, and the CR7 fragrance as a real 3D glass bottle with amber liquid and a white 7 that you can turn
+- archive (3d): two early-80s wood-grain televisions in a clean, cozy football den (wood panelling, a pitch-striped rug, a match ball, a framed photo of him on the wall), one cycling his childhood and teenage photos in chronological order, the other playing the 2009 Real Madrid presentation clip, with a camera that drifts between them
+Media:
+- assets/cr-madrid.png: cutout of Ronaldo in the white Real Madrid shirt, smiling, waist up, 894x1476 (the landing screen's main image)
+- assets/cr7-mark.png: the CR7 logo, white letters on transparent, 600x280, to press into leather
+- assets/signature.png: his signature in gold on transparent, 1400x874
+- assets/cr-sporting.png: cutout of teenage Ronaldo in the green and white Sporting shirt
+- assets/cr-united-2008.png: cutout of Ronaldo roaring in the red Manchester United shirt, 2008
+- assets/cr-united-return.png: cutout of Ronaldo, hands on hips, in the 2021 red Manchester United shirt, cut flat below the waist, 805x1164 (the return to United)
+- assets/cr-juventus.png: cutout of Ronaldo in Juventus black and white kissing the Supercoppa trophy
+- assets/cr-alnassr.png: cutout of Ronaldo in the blue and yellow Al Nassr training top
+- assets/cr-portugal.png: cutout of Ronaldo celebrating in the red Portugal shirt, arms wide, landscape
+- assets/cr-suit.png: cutout of Ronaldo in a navy tuxedo holding a Ballon d'Or
+- assets/ballon-dor-five.jpg: photo of Ronaldo at the Bernabeu behind his five Ballon d'Or trophies, uncropped, 1440x810
+- assets/crest-sporting.png: Sporting CP crest, 250x330, transparent
+- assets/crest-united.png: Manchester United crest, 1280x1297, transparent
+- assets/crest-madrid.png: Real Madrid crest, 250x337, transparent
+- assets/crest-juventus.png: Juventus crest, black J marks on white, 500x500
+- assets/crest-alnassr.png: Al Nassr crest, 500x500, transparent
+- assets/crest-portugal.png: Portuguese Football Federation crest, 274x366, transparent
+- assets/moment-portugal.png: cutout of Ronaldo roaring in the red Portugal kit, full length, 678x1057 (also stands in the open space of the closing section)
+- assets/moment-siu.png: cutout of Ronaldo mid-air in his celebration jump, from behind, white Real Madrid number 7, 719x1134
+- assets/moment-kyiv.png: cutout of Ronaldo flexing both arms after the 2018 Champions League final in Kyiv, chest up, the photo cut flat below the chest, 1630x1031
+- assets/moment-cup.png: cutout of Ronaldo wearing the Champions League trophy on his head, five fingers raised, the photo cut flat across the top of the trophy and below the chest, 1413x1124
+- assets/moment-euro.png: cutout of Ronaldo kissing the Euro 2016 trophy, the photo cut flat on the right and below, 385x487
+- assets/sponsor-boot.png: cutout of a gold and white Nike Mercurial boot with a red swoosh, 846x882
+- assets/sponsor-boxers.png: cutout of purple CR7 boxer briefs with a black CR7 waistband, 804x816
+- assets/young-1-school.jpg: school portrait as a small boy in a yellow jacket, about age six
+- assets/young-2-communion.jpg: boyhood portrait in white gloves, about age nine
+- assets/young-3-street.jpg: as a boy holding a broom in a Madeira street, about age eleven
+- assets/young-4-net.jpg: early teenager behind a goal net, about age thirteen, 1280x960
+- assets/young-5-sporting.jpg: teenage portrait in the Sporting shirt, about age seventeen
+- assets/presentation-2009.mp4: his July 2009 presentation at Real Madrid, silent, 960x716, 9 seconds
+- assets/presentation-2009.jpg: still from that clip, its poster
+- assets/studio.hdr: a studio light environment for every 3D scene
+- assets/trophy-ballon.png: cutout of the Ballon d'Or on its pyrite base, 503x752
+- assets/trophy-ucl.png: cutout of the Champions League trophy on its base, 500x968
+- assets/scans/Television_01/Television_01_2k.gltf: scanned early-80s portable television, 0.60 m wide; its glass: x -0.065, y 0.257, z 0.168, 0.36 x 0.275 m, bulging 0.022 (first TV)
+- assets/scans/television_02/television_02_2k.gltf: scanned silver Paragon television, 0.40 m wide; its glass: x -0.004, y 0.259, z 0.104, 0.31 x 0.215 m, bulging 0.016 (second TV)
+- assets/scans/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf: scanned low slatted sideboard, 2.44 m wide, 0.68 m high
+- assets/scans/dirty_football/dirty_football_1k.gltf: scanned worn leather football, 0.22 m
+- assets/scans/ArmChair_01/ArmChair_01_1k.gltf: scanned upholstered armchair, 0.85 m wide
+- assets/scans/hanging_picture_frame_01/hanging_picture_frame_01_1k.gltf: scanned picture frame, 0.59 m wide
+- assets/scans/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf: scanned row of encyclopedias, 0.54 m

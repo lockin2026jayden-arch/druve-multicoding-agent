@@ -1,0 +1,22 @@
+=====HTML=====
+<section class="s-quote" data-theme="dark" data-surface="leather" data-grain="aged" data-slide="flow" aria-label="Still hungry">
+  <div class="s-quote__scrub" data-scrub data-feel="heavy">
+    <div class="s-quote__stage" data-carry-to="quote" data-carry-grow>
+      <div class="s-quote__lens">
+        <p class="s-quote__marks" aria-hidden="true">“ ”</p>
+        <h2 class="s-quote__line" data-type="scroll" data-type-range="0,0.8">Five Champions Leagues. Five Ballon d'Ors. Still hungry.</h2>
+      </div>
+    </div>
+  </div>
+</section>
+=====CSS=====
+.s-quote { --leather: #24090b; position: relative; }
+.s-quote__scrub { height: 480vh; }
+.s-quote__stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+.s-quote__lens { width: min(78rem, 90vw); text-align: center; transform-origin: 18% 52%; scale: calc(3.4 - min(1, var(--progress, 0) * 1.9) * 2.4); }
+.s-quote__marks { margin: 0 0 var(--space-4); font-family: var(--font-display); font-size: var(--step-4); line-height: 0.6; color: var(--accent); opacity: calc(min(1, var(--progress, 0) * 2.4 - 0.6)); }
+.s-quote__line { margin: 0; font-size: clamp(3rem, 8.4vw, 8.6rem); line-height: 0.92; letter-spacing: 0.005em; color: var(--ink); text-wrap: balance; }
+@media (max-width: 47.99rem) { .s-quote__lens { transform-origin: 50% 50%; scale: calc(1.2 - min(1, var(--progress, 0) * 1.9) * 0.2); } .s-quote__line { font-size: clamp(2rem, 9.4vw, 2.6rem); } }
+@media (prefers-reduced-motion: reduce) { .s-quote__scrub { height: auto; } .s-quote__stage { position: relative; padding-block: var(--space-8); } .s-quote__lens { scale: none; } .s-quote__marks { opacity: 1; } }
+=====JS=====
+=====END=====

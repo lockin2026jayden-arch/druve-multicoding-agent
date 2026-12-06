@@ -1,0 +1,34 @@
+=====HTML=====
+<section class="s-cta" data-theme="dark" data-surface="leather" data-grain="aged" data-stitch data-slide="flow">
+  <div class="wrap s-cta__inner" data-hover="lift">
+    <figure class="s-cta__figure"><img data-sway src="assets/moment-portugal.png" alt="Cristiano Ronaldo roaring in the red Portugal kit" width="678" height="1057" loading="lazy" decoding="async"></figure>
+    <h2 data-type>The story is still <span data-accent>going</span></h2>
+    <p class="lede">Twenty-four seasons in, the totals on this page keep moving. Come back after the next match.</p>
+    <div class="s-cta__actions">
+      <a class="btn btn--solid" href="#top" data-hover="magnet"><span>Back to the start</span></a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Cristiano_Ronaldo" rel="noopener" data-hover="magnet"><span>Read the full record</span></a>
+    </div>
+  </div>
+  <footer class="wrap s-cta__foot">
+    <p class="s-cta__mark">CR7</p>
+    <p>A fan tribute and a reference build for the Druve agent. Not affiliated with Cristiano Ronaldo, his clubs or the Portuguese Football Federation. Facts from Wikipedia.</p>
+    <nav aria-label="Footer"><a href="#story">Story</a><a href="#clubs">Clubs</a><a href="#cabinet">Cabinet</a><a href="#records">Records</a><a href="#sponsors">Partners</a><a href="#archive">Archive</a></nav>
+  </footer>
+</section>
+=====CSS=====
+.s-cta { --leather: #6a0d17; --stitch: #1d6a43; padding-block: var(--space-8) var(--space-6); border-radius: var(--radius-l) var(--radius-l) 0 0; }
+.s-cta__inner { position: relative; z-index: 1; display: grid; justify-items: start; padding-block: var(--space-8); }
+.s-cta__figure { margin: 0 0 var(--space-6); justify-self: center; width: min(62vw, 18rem); pointer-events: none; }
+.s-cta__figure img { width: 100%; height: auto; --sway: 14px; }
+.s-cta__inner h2 { max-width: 14ch; margin-bottom: var(--space-6); font-size: var(--step-5); line-height: 0.95; }
+.s-cta__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+.s-cta__foot { position: relative; z-index: 1; display: grid; gap: var(--space-4); padding-top: var(--space-6); border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-size: var(--step--1); color: var(--muted); }
+.s-cta__foot p { margin: 0; max-width: 60ch; }
+.s-cta__mark { font-family: var(--font-display); font-size: var(--step-3); color: var(--accent); }
+.s-cta__foot nav { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.s-cta__foot a { letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.s-cta__foot a:hover, .s-cta__foot a:focus-visible { color: var(--ink); }
+@media (min-width: 48rem) { .s-cta__inner { min-height: 78vh; align-content: center; } .s-cta__figure { position: absolute; right: clamp(var(--space-4), 6vw, 8rem); bottom: calc(-1 * var(--space-6)); width: min(30vw, 27rem); margin: 0; } }
+@media (min-width: 48rem) { .s-cta__foot { grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-6); } }
+=====JS=====
+=====END=====

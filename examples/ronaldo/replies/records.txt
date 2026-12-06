@@ -1,0 +1,64 @@
+=====HTML=====
+<section class="s-records" id="records" data-theme="dark" data-surface="leather" data-grain="aged" data-track data-track-wave="38" data-feel="heavy" aria-labelledby="records-title">
+  <p class="s-records__ghost" aria-hidden="true">Moments</p>
+  <div class="s-records__head">
+    <h2 id="records-title" data-type>Still <span data-accent>counting</span></h2>
+    <dl class="s-records__strip">
+      <div><dt>Caps for Portugal</dt><dd><data value="234" data-count>234</data></dd></div>
+      <div><dt>Appearances</dt><dd><data value="1300" data-count>1,300+</data></dd></div>
+      <div><dt>Senior trophies</dt><dd><data value="35" data-count>35</data></dd></div>
+      <div><dt>Club World Cup goals</dt><dd><data value="7" data-count>7</data></dd></div>
+    </dl>
+    <p class="s-records__note">Figures from Wikipedia at the time of writing. He is still playing, so most of them are still rising.</p>
+  </div>
+  <ol class="s-records__row" data-track-row>
+    <li class="s-records__card s-records__card--siu" data-surface="leather" data-grain="fine">
+      <div class="s-records__shot"><img src="assets/moment-siu.png" alt="Cristiano Ronaldo mid-air in his celebration jump, number 7 for Real Madrid" width="719" height="1134" loading="lazy" decoding="async"></div>
+      <data value="987" data-count>987</data><h3>Senior career goals</h3><p>A record for club and country, more than any man in the history of the game.</p>
+    </li>
+    <li class="s-records__card s-records__card--portugal" data-surface="leather" data-grain="fine">
+      <div class="s-records__shot"><img src="assets/moment-portugal.png" alt="Cristiano Ronaldo roaring in the red Portugal kit" width="678" height="1057" loading="lazy" decoding="async"></div>
+      <data value="146" data-count>146</data><h3>Goals for Portugal</h3><p>The most international goals ever scored by a man.</p>
+    </li>
+    <li class="s-records__card s-records__card--cup" data-surface="leather" data-grain="fine">
+      <div class="s-records__shot"><img src="assets/moment-cup.png" alt="Cristiano Ronaldo wearing the Champions League trophy on his head, five fingers raised" width="1413" height="1124" loading="lazy" decoding="async"></div>
+      <data value="5" data-count>5</data><h3>Champions League titles</h3><p>2008 with Manchester United, then 2014, 2016, 2017 and 2018 with Real Madrid.</p>
+    </li>
+    <li class="s-records__card s-records__card--kyiv" data-surface="leather" data-grain="fine">
+      <div class="s-records__shot"><img src="assets/moment-kyiv.png" alt="Cristiano Ronaldo flexing both arms after the 2018 final in Kyiv" width="1630" height="1031" loading="lazy" decoding="async"></div>
+      <data value="140" data-count>140</data><h3>Champions League goals</h3><p>A competition record, including 17 in a single season, 2013-14.</p>
+    </li>
+    <li class="s-records__card s-records__card--euro" data-surface="leather" data-grain="fine" data-carry="quote">
+      <div class="s-records__shot"><img src="assets/moment-euro.png" alt="Cristiano Ronaldo kissing the Euro 2016 trophy" width="385" height="487" loading="lazy" decoding="async"></div>
+      <data value="14" data-count>14</data><h3>Goals at Euro finals</h3><p>A European Championship record, and the Euro 2016 title as captain.</p>
+    </li>
+  </ol>
+</section>
+=====CSS=====
+.s-records { --leather: #141211; position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.s-records__ghost { position: absolute; left: 50%; top: 6vh; translate: -50% 0; margin: 0; font-family: var(--font-display); font-size: 17vw; line-height: 0.8; text-transform: uppercase; white-space: nowrap; color: color-mix(in srgb, var(--accent) 12%, var(--leather)); pointer-events: none; }
+.s-records__head { position: absolute; z-index: 2; left: clamp(var(--space-4), 5vw, var(--space-8)); right: clamp(var(--space-4), 5vw, var(--space-8)); top: calc(var(--space-7) + var(--space-4)); display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-8); align-items: start; }
+.s-records__head h2 { grid-row: span 2; margin: 0; font-size: var(--step-4); color: var(--ink); }
+.s-records__strip { display: grid; grid-template-columns: repeat(4, auto); justify-content: end; gap: var(--space-6); margin: 0 0 var(--space-3); text-align: right; }
+.s-records__strip dt { font-size: var(--step--1); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.s-records__strip dd { margin: 0; font-family: var(--font-display); font-size: var(--step-3); line-height: 1; color: var(--accent); }
+.s-records__note { justify-self: end; max-width: 46ch; margin: 0; font-size: var(--step--1); color: var(--muted); text-align: right; }
+.s-records__row { position: absolute; z-index: 1; left: 0; bottom: 6vh; align-items: flex-end; display: flex; gap: clamp(var(--space-6), 4vw, 5rem); margin: 0; padding: 0 14vw 0 46vw; list-style: none; }
+.s-records__card { --leather: #24090b; --brand-a: #2b2b2e; --brand-b: #0d0d0f; flex: none; display: flex; flex-direction: column; gap: var(--space-1); width: clamp(14rem, 16.5vw, 17rem); padding: 10px 10px var(--space-5); border-radius: 16px; border: 2px solid var(--accent); box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--bg) 50%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent), 0 3rem 4rem -1rem color-mix(in srgb, var(--bg) 92%, transparent), 0 0 3.2rem color-mix(in srgb, var(--accent) calc((1 - var(--d, 1)) * 24%), transparent); scale: calc(1.06 - var(--d, 0) * 0.14); transition: scale 0.2s linear; }
+.s-records__card--portugal { --brand-a: #c8102e; --brand-b: #04542c; }
+.s-records__card--siu { --brand-a: #f4f1ea; --brand-b: #b8b3a8; }
+.s-records__card--cup { --brand-a: #1b2f6e; --brand-b: #070c24; }
+.s-records__card--kyiv { --brand-a: #273f8f; --brand-b: #0a1335; }
+.s-records__card--euro { --brand-a: #0f6b3c; --brand-b: #7a0d19; }
+.s-records__shot { position: relative; flex: none; aspect-ratio: 1 / 1.06; margin-bottom: var(--space-3); overflow: hidden; border-radius: 9px; background: radial-gradient(ellipse 80% 75% at 50% 35%, var(--brand-a), var(--brand-b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.s-records__shot img { position: absolute; left: 50%; bottom: 0; width: auto; height: 100%; max-width: 120%; translate: -50% 0; object-fit: contain; object-position: 50% 100%; }
+.s-records__card--cup .s-records__shot img { height: 112%; max-width: none; }
+.s-records__card--kyiv .s-records__shot img { height: 92%; max-width: none; }
+.s-records__card--euro .s-records__shot img { left: auto; right: 0; translate: none; }
+.s-records__card data { margin-inline: var(--space-3); font-family: var(--font-display); font-size: clamp(3rem, 4.6vw, 4.6rem); line-height: 0.85; color: var(--accent); white-space: nowrap; }
+.s-records__card h3 { margin: 0 var(--space-3); font-size: var(--step-0); letter-spacing: 0.08em; color: var(--ink); }
+.s-records__card p { margin: 0 var(--space-3); font-size: var(--step--1); line-height: 1.45; color: color-mix(in srgb, var(--ink) 70%, transparent); }
+@media (max-width: 47.99rem) { .s-records__head { grid-template-columns: 1fr; } .s-records__strip { grid-template-columns: repeat(2, auto); justify-content: start; text-align: left; } .s-records__note { display: none; } }
+@media (prefers-reduced-motion: reduce) { .s-records { height: auto; padding-block: var(--space-8); } .s-records__row { position: static; flex-wrap: wrap; padding: var(--space-8) var(--space-5) 0; } .s-records__head { position: static; margin: 0 var(--space-5); } }
+=====JS=====
+=====END=====

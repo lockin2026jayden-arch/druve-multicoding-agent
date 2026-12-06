@@ -1,0 +1,140 @@
+=====HTML=====
+<section class="s-clubs" id="clubs" data-turn="fall" data-slide="tilt" data-feel="heavy" aria-labelledby="clubs-title">
+  <h2 class="s-clubs__title" id="clubs-title">The <span data-accent>clubs</span></h2>
+  <div class="s-clubs__meter" aria-hidden="true"><span></span></div>
+  <div class="s-clubs__stage" data-turn-stage>
+    <article class="s-clubs__face s-clubs__face--sporting" data-surface="leather" data-grain="aged" data-hover="lift" data-turn-face aria-labelledby="club-sporting">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">LISBOA</span><span class="s-clubs__press"></span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-sporting.png" alt="Sporting CP crest" width="250" height="330" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Lisbon · 2002 to 2003</p>
+        <h3 id="club-sporting">Sporting CP</h3>
+        <p class="s-clubs__line">Five years in the academy, then the first team at seventeen. His goals against Moreirense were the first of a career.</p>
+        <dl class="s-clubs__stats"><div><dt>League apps</dt><dd>25</dd></div><div><dt>League goals</dt><dd>3</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Youth academy, 1997 to 2002</li><li>Senior debut, August 2002</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player" src="assets/cr-sporting.png" alt="Teenage Cristiano Ronaldo in the green and white hoops of Sporting" width="498" height="486" loading="lazy" decoding="async">
+    </article>
+    <article class="s-clubs__face s-clubs__face--united" data-surface="leather" data-grain="aged" data-hover="lift" data-turn-face aria-labelledby="club-united">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">MANCHESTER</span><span class="s-clubs__press"></span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-united.png" alt="Manchester United crest" width="1280" height="1297" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Manchester · 2003 to 2009</p>
+        <h3 id="club-united">Manchester United</h3>
+        <p class="s-clubs__line">Signed at eighteen for £12 million. Six seasons that turned a winger with tricks into the best player in the world.</p>
+        <dl class="s-clubs__stats"><div><dt>League apps</dt><dd>196</dd></div><div><dt>League goals</dt><dd>84</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Champions League 2008</li><li>Three Premier League titles</li><li>FA Cup 2004 · two League Cups</li><li>Club World Cup 2008 · Ballon d'Or 2008</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player" src="assets/cr-united-2008.png" alt="Cristiano Ronaldo roaring in the red Manchester United shirt, 2008" width="676" height="830" loading="lazy" decoding="async">
+    </article>
+    <article class="s-clubs__face s-clubs__face--madrid" data-theme="light" data-surface="leather" data-grain="fine" data-hover="lift" data-turn-face aria-labelledby="club-madrid">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">MADRID</span><span class="s-clubs__press"></span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-madrid.png" alt="Real Madrid crest" width="250" height="337" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Madrid · 2009 to 2018</p>
+        <h3 id="club-madrid">Real Madrid</h3>
+        <p class="s-clubs__line">A world-record €94 million move, and more goals than games. Nine seasons in white and four European Cups.</p>
+        <dl class="s-clubs__stats"><div><dt>League apps</dt><dd>292</dd></div><div><dt>League goals</dt><dd>311</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Four Champions Leagues: 2014, 2016, 2017, 2018</li><li>La Liga 2012 and 2017</li><li>Three Club World Cups · two Super Cups</li><li>Four Ballon d'Or awards</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player" src="assets/cr-madrid.png" alt="Cristiano Ronaldo in the white Real Madrid shirt" width="894" height="1476" loading="lazy" decoding="async">
+    </article>
+    <article class="s-clubs__face s-clubs__face--juventus" data-surface="leather" data-grain="aged" data-hover="lift" data-turn-face aria-labelledby="club-juventus">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">TORINO</span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-juventus.png" alt="Juventus crest" width="500" height="500" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Turin · 2018 to 2021</p>
+        <h3 id="club-juventus">Juventus</h3>
+        <p class="s-clubs__line">€100 million to Turin at thirty-three. A new league, the same habit: 37 goals in all competitions in 2019-20.</p>
+        <dl class="s-clubs__stats"><div><dt>League apps</dt><dd>98</dd></div><div><dt>League goals</dt><dd>81</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Serie A 2019 and 2020</li><li>Coppa Italia 2021</li><li>Supercoppa Italiana 2018</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player" src="assets/cr-juventus.png" alt="Cristiano Ronaldo in Juventus black and white, kissing the Supercoppa trophy" width="861" height="1162" loading="lazy" decoding="async">
+    </article>
+    <article class="s-clubs__face s-clubs__face--return" data-surface="leather" data-grain="aged" data-hover="lift" data-turn-face aria-labelledby="club-return">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">OLD TRAFFORD</span><span class="s-clubs__press"></span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-united.png" alt="Manchester United crest" width="1280" height="1297" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Manchester again · 2021 to 2022</p>
+        <h3 id="club-return">The return</h3>
+        <p class="s-clubs__line">Back at Old Trafford at thirty-six, and two goals against Newcastle on his second debut.</p>
+        <dl class="s-clubs__stats"><div><dt>League apps</dt><dd>40</dd></div><div><dt>League goals</dt><dd>19</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Second spell, one full season</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player" src="assets/cr-united-return.png" alt="Cristiano Ronaldo, hands on hips, back in the red Manchester United shirt in 2021" width="805" height="1164" loading="lazy" decoding="async">
+    </article>
+    <article class="s-clubs__face s-clubs__face--alnassr" data-surface="leather" data-grain="aged" data-hover="lift" data-turn-face aria-labelledby="club-alnassr">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">RIYADH</span><span class="s-clubs__press"></span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-alnassr.png" alt="Al Nassr crest" width="500" height="500" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Riyadh · 2023 to now</p>
+        <h3 id="club-alnassr">Al Nassr</h3>
+        <p class="s-clubs__line">Riyadh from January 2023, still the number 7. 35 league goals in 2023-24, and a league title at last in 2025-26.</p>
+        <dl class="s-clubs__stats"><div><dt>League apps</dt><dd>119</dd></div><div><dt>League goals</dt><dd>110</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Saudi Pro League 2025-26</li><li>Arab Club Champions Cup 2023</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player" src="assets/cr-alnassr.png" alt="Cristiano Ronaldo in the blue and yellow Al Nassr training top" width="524" height="486" loading="lazy" decoding="async">
+    </article>
+    <article class="s-clubs__face s-clubs__face--portugal" data-surface="leather" data-grain="aged" data-hover="lift" data-turn-face aria-labelledby="club-portugal">
+      <div class="s-clubs__deco" aria-hidden="true"><span class="s-clubs__word">PORTUGAL</span><span class="s-clubs__press"></span></div>
+      <div class="s-clubs__text">
+        <img class="s-clubs__crest" data-hover="tilt" src="assets/crest-portugal.png" alt="Portuguese Football Federation crest" width="274" height="366" loading="lazy" decoding="async">
+        <p class="s-clubs__years">Portugal · since 2003</p>
+        <h3 id="club-portugal">Portugal</h3>
+        <p class="s-clubs__line">Debut at eighteen, captain from 2007, and the most capped and highest-scoring men's international of all time.</p>
+        <dl class="s-clubs__stats"><div><dt>Caps</dt><dd>234</dd></div><div><dt>Goals</dt><dd>146</dd></div></dl>
+        <ul class="s-clubs__honours"><li>Euro 2016</li><li>Nations League 2019 and 2025</li></ul>
+      </div>
+      <img data-sway class="s-clubs__player s-clubs__player--wide" src="assets/cr-portugal.png" alt="Cristiano Ronaldo celebrating in the red Portugal shirt, arms wide" width="1400" height="1016" loading="lazy" decoding="async">
+    </article>
+  </div>
+</section>
+=====CSS=====
+.s-clubs { position: relative; background: var(--bg); }
+.s-clubs__title { position: absolute; z-index: 5; right: clamp(var(--space-4), 5vw, var(--space-8)); top: calc(var(--space-7) + var(--space-3)); margin: 0; font-size: var(--step-1); letter-spacing: 0.2em; color: var(--ink); mix-blend-mode: difference; pointer-events: none; }
+.s-clubs__meter { position: absolute; z-index: 5; left: clamp(var(--space-4), 5vw, var(--space-8)); right: clamp(var(--space-4), 5vw, var(--space-8)); bottom: var(--space-5); height: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); mix-blend-mode: difference; }
+.s-clubs__meter span { position: absolute; inset: 0; background: var(--ink); transform-origin: left; scale: max(0.04, var(--turn, 0)) 1; }
+.s-clubs__face { --fall-edge: var(--brand-mark); --brand-ink: #f7f1e6; --brand-mark: #c9a24b; --brand-shine: rgb(255 255 255 / 0.13); --brand-glint: rgb(255 255 255 / 0.04); --brand-line: rgb(255 255 255 / 0.065); --brand-deep: #050404; position: relative; display: grid; align-items: center; min-height: 100vh; overflow: hidden; color: var(--brand-ink); }
+.s-clubs__face::after { content: ""; position: absolute; inset: -20% -40%; z-index: 0; pointer-events: none; background: linear-gradient(100deg, transparent 38%, var(--brand-shine) 47%, var(--brand-glint) 52%, transparent 60%); mix-blend-mode: soft-light; animation: club-sheen 9s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+@keyframes club-sheen { 0%, 20% { translate: -45% 0; } 70%, 100% { translate: 45% 0; } }
+.s-clubs__face--sporting { --leather: #0a5634; --brand-mark: #e5f4ea; }
+.s-clubs__face--united, .s-clubs__face--return { --leather: #8a0f18; --brand-mark: #fbe122; }
+.s-clubs__face--return { --leather: #5e0910; }
+.s-clubs__face--madrid { --leather: #ebe5d8; --brand-ink: #0a2f6b; --brand-mark: #b8860b; }
+.s-clubs__face--juventus { --leather: #141414; --brand-mark: #ffffff; }
+.s-clubs__face--alnassr { --leather: #13297a; --brand-mark: #ffd100; }
+.s-clubs__face--portugal { --leather: #7a0d19; --brand-mark: #3fb072; --brand-green: #05502c; }
+.s-clubs__deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.s-clubs__face--portugal .s-clubs__deco { background: linear-gradient(90deg, var(--brand-green) 0 34%, transparent 34%); mix-blend-mode: color; }
+.s-clubs__face--sporting .s-clubs__deco { background: repeating-linear-gradient(180deg, transparent 0 8vh, var(--brand-line) 8vh 16vh); }
+.s-clubs__face--juventus .s-clubs__deco { background: repeating-linear-gradient(90deg, var(--brand-line) 0 9vw, transparent 9vw 18vw); }
+.s-clubs__word { position: absolute; left: -2vw; bottom: -3vh; font-family: var(--font-display); font-size: 21vw; line-height: 0.8; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--brand-mark) 34%, transparent); opacity: 0.6; }
+.s-clubs__press { position: absolute; right: 6vw; top: 50%; width: min(52vh, 40vw); aspect-ratio: 1; translate: 0 -50%; background: color-mix(in srgb, var(--leather) 70%, var(--brand-deep)); opacity: 0.55; -webkit-mask: var(--crest) center / contain no-repeat; mask: var(--crest) center / contain no-repeat; }
+.s-clubs__face--sporting .s-clubs__press { --crest: url("assets/crest-sporting.png"); }
+.s-clubs__face--united .s-clubs__press, .s-clubs__face--return .s-clubs__press { --crest: url("assets/crest-united.png"); }
+.s-clubs__face--madrid .s-clubs__press { --crest: url("assets/crest-madrid.png"); background: color-mix(in srgb, var(--leather) 80%, var(--brand-ink)); opacity: 0.28; }
+.s-clubs__face--alnassr .s-clubs__press { --crest: url("assets/crest-alnassr.png"); }
+.s-clubs__face--portugal .s-clubs__press { --crest: url("assets/crest-portugal.png"); }
+.s-clubs__text { position: relative; z-index: 2; width: min(31rem, 88vw); margin-left: clamp(var(--space-4), 6vw, var(--space-8)); padding-block: var(--space-8); }
+.s-clubs__crest { width: auto; height: clamp(4.5rem, 9vh, 6.5rem); margin-bottom: var(--space-5); }
+.s-clubs__years { margin: 0 0 var(--space-2); font-size: var(--step--1); letter-spacing: 0.2em; text-transform: uppercase; color: var(--brand-mark); }
+.s-clubs__face h3 { margin: 0 0 var(--space-4); font-size: clamp(3.4rem, 7.4vw, 7.2rem); line-height: 0.86; color: var(--brand-ink); }
+.s-clubs__line { max-width: 40ch; margin-bottom: var(--space-5); color: color-mix(in srgb, var(--brand-ink) 82%, transparent); }
+.s-clubs__stats { display: flex; gap: var(--space-6); margin: 0 0 var(--space-5); }
+.s-clubs__stats dt { font-size: var(--step--1); letter-spacing: 0.16em; text-transform: uppercase; color: color-mix(in srgb, var(--brand-ink) 72%, transparent); }
+.s-clubs__stats dd { margin: 0; font-family: var(--font-display); font-size: var(--step-5); line-height: 1; color: var(--brand-mark); font-variant-numeric: tabular-nums; }
+.s-clubs__honours { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-4) 0 0; list-style: none; border-top: 1px solid color-mix(in srgb, var(--brand-ink) 28%, transparent); font-size: var(--step--1); }
+.s-clubs__honours li::before { content: ""; display: inline-block; width: 0.42em; height: 0.42em; margin-right: 0.7em; rotate: 45deg; translate: 0 -0.12em; background: var(--brand-mark); }
+.s-clubs__player { --sway: 26px; position: absolute; z-index: 1; right: 2vw; bottom: 0; width: min(54vw, 52rem); height: 90vh; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
+.s-clubs__player--wide { width: min(62vw, 62rem); right: -2vw; }
+.is-turning .s-clubs__face .s-clubs__player { margin-right: calc((1 - var(--face, 1)) * -12vw); }
+@media (max-width: 47.99rem) {
+  .s-clubs__face { align-items: start; }
+  .s-clubs__text { padding-block: calc(var(--space-8) + var(--space-5)) 0; }
+  .s-clubs__line, .s-clubs__honours, .s-clubs__title { display: none; }
+  .s-clubs__word { font-size: 34vw; }
+  .s-clubs__player, .s-clubs__player--wide { width: 100vw; right: 0; height: 52vh; }
+}
+@media (prefers-reduced-motion: reduce) { .s-clubs__face::after { animation: none; } }
+=====JS=====
+=====END=====

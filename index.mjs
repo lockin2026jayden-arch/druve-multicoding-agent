@@ -1509,7 +1509,7 @@ export function stage(canvas, { fov = 24 } = {}) {
     st.wide = st.width >= 768; st.request();
   };
   new ResizeObserver(size).observe(canvas);
-  new IntersectionObserver(([e]) => { st.visible = e.isIntersecting; st.request(); }).observe(canvas);
+  new IntersectionObserver(([e]) => { st.visible = e.isIntersecting; st.request(); }, { rootMargin: "60% 0px" }).observe(canvas);
   size();
   return st;
 }
@@ -1518,7 +1518,10 @@ export function stage(canvas, { fov = 24 } = {}) {
 // light. Includes a front card and a back wall, so faces turned toward or
 // away from the camera still catch light. relight() turns it between shots.
 const SOFTBOXES = [[12, 2.4, 0, 9, 1, 3.4], [2.4, 10, -8, 1, 4, 5.5], [0.7, 10, 8, 0, -3, 8], [7, 1, 2, -7, 5, 0.7], [2.5, 2.5, 6, 5, 6, 1.8], [9, 4, 0, 2, 11, 1.1], [14, 8, 0, 0, -10, 0.8], [4, 10, -9, 0, -5, 2.2]];
-export function studio(st, { boxes = SOFTBOXES, key = 1.3 } = {}) {
+// hdri: a supplied studio .hdr file. Until it loads the softbox room lights the
+// scene; then the real studio's reflections take over (metal, glass and
+// lacquer read as photographed).
+export function studio(st, { boxes = SOFTBOXES, key = 1.3, hdri = null, intensity = 1 } = {}) {
   const room = new THREE.Scene();
   room.background = new THREE.Color(0x030405);
   for (const [w, h, x, y, z, k] of boxes) {
@@ -1527,7 +1530,8 @@ export function studio(st, { boxes = SOFTBOXES, key = 1.3 } = {}) {
   }
   const pm = new THREE.PMREMGenerator(st.renderer);
   st.scene.environment = pm.fromScene(room, 0.015).texture;
-  pm.dispose();
+  if (hdri) new HDRLoader().load(hdri, (tex) => { tex.mapping = THREE.EquirectangularReflectionMapping; st.scene.environment = pm.fromEquirectangular(tex).texture; st.scene.environmentIntensity = intensity; tex.dispose(); pm.dispose(); st.request(); });
+  else pm.dispose();
   const light = new THREE.DirectionalLight(0xffffff, key);
   st.scene.add(light);
   const relight = (angle = 0, exposure = 1) => {
@@ -1550,6 +1554,38 @@ function canvasTexture(n, paint, { srgb = false, repeat = 1 } = {}) {
   return t;
 }
 const once = (make) => { let t; return () => t || (t = make()); };
+// Pebbled hide for a bump and roughness map: thousands of small domes, lit
+// from the top left, crossed by a few long soft creases.
+function paintLeather(g, n) {
+  g.fillStyle = "#5c5c5c"; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 16000; i++) {
+    const x = Math.random() * n, y = Math.random() * n, r = 2.5 + Math.random() * 5, v = (125 + Math.random() * 70) | 0;
+    const d = g.createRadialGradient(x - r * 0.35, y - r * 0.35, 0, x, y, r);
+    d.addColorStop(0, "rgb(" + v + "," + v + "," + v + ")"); d.addColorStop(1, "rgba(92,92,92,0)");
+    g.fillStyle = d; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  g.strokeStyle = "rgba(38,38,38,0.32)"; g.lineCap = "round";
+  for (let i = 0; i < 70; i++) {
+    let x = Math.random() * n, y = Math.random() * n;
+    g.lineWidth = 0.8 + Math.random() * 1.6; g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 9; k++) { x += (Math.random() - 0.5) * 70; y += (Math.random() - 0.35) * 44; g.lineTo(x, y); }
+    g.stroke();
+  }
+}
+// Lacquered wood: long wavering grain lines over a warm brown.
+function paintWood(g, n) {
+  const l = g.createLinearGradient(0, 0, 0, n);
+  [["#5e3420", 0], ["#6d3e25", 0.3], ["#553019", 0.55], ["#6a3b22", 0.8], ["#5b331d", 1]].forEach(([c, t]) => l.addColorStop(t, c));
+  g.fillStyle = l; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 520; i++) {
+    const y0 = (i / 520) * n + Math.random() * 3, a = 1.5 + Math.random() * 5, f = 0.0015 + Math.random() * 0.003, dark = Math.random() < 0.6;
+    g.strokeStyle = dark ? "rgba(32,14,5," + (0.05 + Math.random() * 0.12) + ")" : "rgba(214,150,96," + (0.03 + Math.random() * 0.07) + ")";
+    g.lineWidth = 0.4 + Math.random() * 1.4; g.beginPath();
+    for (let x = 0; x <= n; x += 6) { const y = y0 + Math.sin(x * f + i * 0.37) * a + Math.sin(x * 0.02 + i) * 0.6; if (x) g.lineTo(x, y); else g.moveTo(x, y); }
+    g.stroke();
+  }
+  for (let k = 0; k < 6; k++) { const x = Math.random() * n, y = Math.random() * n, r = 6 + Math.random() * 10, d = g.createRadialGradient(x, y, 0, x, y, r * 3); d.addColorStop(0, "rgba(30,12,4,0.35)"); d.addColorStop(1, "rgba(30,12,4,0)"); g.fillStyle = d; g.beginPath(); g.ellipse(x, y, r * 3, r, 0, 0, 7); g.fill(); }
+}
 const rainbowStrip = once(() => canvasTexture(1024, (g, n) => { const l = g.createLinearGradient(0, 0, n, 0), hues = [205, 265, 320, 18, 48, 150, 205]; hues.forEach((h, i) => l.addColorStop(i / (hues.length - 1), "hsl(" + h + ",96%,60%)")); g.fillStyle = l; g.fillRect(0, 0, n, n); }, { srgb: true }));
 export const texture = {
   brushed: once(() => canvasTexture(512, (g, n) => { g.fillStyle = "#8c8c8c"; g.fillRect(0, 0, n, n); for (let i = 0; i < 3000; i++) { const v = (95 + Math.random() * 100) | 0; g.fillStyle = "rgba(" + v + "," + v + "," + v + ",0.4)"; g.fillRect(Math.random() * n, Math.random() * n, 40 + Math.random() * 260, 1); } }, { repeat: 1.6 })),
@@ -1576,6 +1612,12 @@ export const texture = {
   rainbow: (span = 1) => { const t = rainbowStrip().clone(); t.repeat.set(1 / span, 1 / span); t.needsUpdate = true; return t; },
   // Printed or engraved detail: draw(ctx, size) paints text, ticks or logos.
   print: (draw, { size = 1024, srgb = true } = {}) => canvasTexture(size, draw, { srgb }),
+  // A supplied image or video as a colour texture. The image's aspect ratio
+  // lands in texture.userData.aspect once it has loaded.
+  image: (src, onLoad) => { const t = new THREE.TextureLoader().load(src, (x) => { x.userData.aspect = x.image.width / x.image.height; if (onLoad) onLoad(x); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; },
+  video: (el) => { const t = new THREE.VideoTexture(el); t.colorSpace = THREE.SRGBColorSpace; t.userData.aspect = (el.videoWidth || 4) / (el.videoHeight || 3); t.userData.video = el; return t; },
+  leather: once(() => canvasTexture(1024, paintLeather, { repeat: 3 })),
+  wood: once(() => canvasTexture(1024, paintWood, { srgb: true })),
 };
 
 // Finishes. Every material is created transparent so fade() works later:
@@ -1601,7 +1643,275 @@ export const finish = {
   // { halo: true } makes a soft additive spill to sit just outside the strip.
   glow: (src, { halo = false } = {}) => { const m = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, ...(src && src.isTexture ? { map: src } : { color: src ?? 0xffffff }), ...(halo ? { opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false } : {}) }); m.userData.glow = true; return m; },
   surface: (maps, o = {}) => std({ metalness: 0.45, roughness: 0.34, map: maps.map, bumpMap: maps.bump, bumpScale: 1.5, ...o }),
+  // Pebbled leather with a soft sheen; lacquered wood with a clear coat.
+  leather: (color = 0x3a1712) => phys({ color, metalness: 0, roughness: 0.6, roughnessMap: texture.leather(), bumpMap: texture.leather(), bumpScale: 1.4, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x7a5340), clearcoat: 0.12, clearcoatRoughness: 0.55 }),
+  wood: (color = 0xffffff) => phys({ color, map: texture.wood(), metalness: 0, roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16 }),
 };
+
+// A flat rounded face whose UVs run 0 to 1 across its width and height, so an
+// image printed on it lands where it is drawn.
+function plateGeometry(w, h, r) {
+  const g = new THREE.ShapeGeometry(shape.rounded(w, h, r), 24), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+  return g;
+}
+function printCentred(img, { face, pad, w, h }) {
+  return texture.print((ctx, n) => {
+    ctx.fillStyle = face; ctx.fillRect(0, 0, n, n);
+    const k = Math.min((w * (1 - pad * 2)) / img.width, (h * (1 - pad * 2)) / img.height), dw = (img.width * k / w) * n, dh = (img.height * k / h) * n;
+    ctx.drawImage(img, (n - dw) / 2, (n - dh) / 2, dw, dh);
+  }, { size: 1024 });
+}
+// A card: a rounded slab with an image on its face, for trading cards, crests
+// on plaques, photos in a mount. Without skin the face is printed with the
+// image on a flat colour. With skin (a material such as finish.leather()) the
+// face is wrapped in it, the image sits on a raised inset plate framed by a
+// thin gilt piping, and the edge rolls over softly like a stitched wallet.
+// edge is the rim material, pad the margin around the image, back a material.
+// Returns { group, front, done }; done resolves once the image is in place.
+export function card({ image, w = 1, h = 1.4, radius = 0.08, depth = 0.03, face = "#efe6d2", edge, pad = 0.14, back, skin } = {}) {
+  const bevel = skin ? Math.min(0.03, depth / 2.2) : Math.min(0.012, depth / 3), z = depth / 2 + bevel + 0.0015;
+  const group = new THREE.Group(), plate = plateGeometry(w * 0.985, h * 0.985, radius * 0.96);
+  group.add(mesh(shape.extrude(shape.rounded(w, h, radius), depth, bevel), edge || skin || finish.gilt()));
+  const front = skin ? skin : std({ color: 0xffffff, metalness: 0, roughness: 0.42 });
+  const f = mesh(plate, front, 0, 0, z), b = mesh(plate.clone().rotateY(Math.PI), back || skin || std({ color: new THREE.Color(face), roughness: 0.5 }), 0, 0, -z);
+  group.add(f, b);
+  let art = null;
+  if (skin) {
+    const iw = w * (1 - pad * 2), ih = h * (1 - pad * 2), r = Math.min(radius * 0.6, iw * 0.08);
+    art = std({ color: 0xffffff, metalness: 0, roughness: 0.35, transparent: true, alphaTest: 0.02 });
+    group.add(mesh(plateGeometry(iw, ih, r), art, 0, 0, z + 0.004));
+    const pipe = shape.cut(shape.rounded(iw + w * 0.05, ih + w * 0.05, r + w * 0.02), iw + w * 0.02, ih + w * 0.02, r + w * 0.01);
+    group.add(mesh(shape.extrude(pipe, w * 0.012, w * 0.004), finish.gilt(0xe4c178), 0, 0, z + 0.004));
+  }
+  const done = !image ? Promise.resolve() : new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      if (art) art.map = printCentred(img, { face: "rgba(0,0,0,0)", pad: 0.04, w: w * (1 - pad * 2), h: h * (1 - pad * 2) });
+      else front.map = printCentred(img, { face, pad, w, h });
+      (art || front).needsUpdate = true; resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = image;
+  });
+  return { group, front: f, done };
+}
+
+const CRT_VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+const CRT_FRAG = [
+  "varying vec2 vUv; uniform sampler2D map; uniform float hasMap, aspect, screenAspect, time, noise, on;",
+  "float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }",
+  "vec3 pick(vec2 t) { return texture2D(map, clamp(t, 0.0, 1.0)).rgb * hasMap; }",
+  "void main() {",
+  "  vec2 uv = vUv * 2.0 - 1.0; uv *= 1.0 + 0.06 * dot(uv, uv); vec2 q = uv * 0.5 + 0.5;",
+  // The tube's face is a rounded rectangle that falls off softly into the dark surround.
+  "  vec2 dq = abs(uv) - vec2(0.86); float corner = length(max(dq, 0.0)) - 0.12;",
+  "  float face = 1.0 - smoothstep(-0.02, 0.03, corner);",
+  "  vec2 c = q - 0.5; float r = aspect / screenAspect; if (r > 1.0) c.x /= r; else c.y *= r; vec2 t = c + 0.5;",
+  "  float ab = 0.0022 + noise * 0.01;",
+  "  vec3 col = vec3(pick(t + vec2(ab, 0.0)).r, pick(t).g, pick(t - vec2(ab, 0.0)).b);",
+  // Phosphor bloom: bright parts of the picture glow a little past their edges.
+  "  vec3 halo = (pick(t + vec2(0.006, 0.0)) + pick(t - vec2(0.006, 0.0)) + pick(t + vec2(0.0, 0.008)) + pick(t - vec2(0.0, 0.008))) * 0.25;",
+  "  col += halo * halo * 0.35;",
+  // Scanlines, and the shadow mask of red, green and blue phosphor stripes.
+  "  col *= 0.78 + 0.22 * sin(q.y * 1900.0);",
+  "  float m = q.x * 1100.0; col *= 0.9 + 0.1 * vec3(cos(m), cos(m - 2.094), cos(m + 2.094));",
+  "  float n = hash(floor(q * vec2(420.0, 320.0)) + fract(time * 41.0));",
+  "  col = mix(col, vec3(n * 0.9), noise); col += (n - 0.5) * 0.04;",
+  "  col += 0.014 * smoothstep(0.0, 0.02, fract(q.y * 1.5 - time * 0.3));",
+  "  float vig = smoothstep(1.4, 0.35, length(uv * vec2(0.92, 1.0)));",
+  "  col *= vig * (0.96 + 0.04 * sin(time * 113.0)) * on * 1.12;",
+  // An unlit tube is never black: grey-green glass with a soft window reflection across its curve.
+  "  col += vec3(0.028, 0.034, 0.031);",
+  "  col += 0.05 * smoothstep(0.22, 0.0, abs(uv.y - 0.5 + uv.x * 0.35)) * smoothstep(1.1, 0.3, length(uv));",
+  "  gl_FragColor = vec4(col * face, 1.0);",
+  "  #include <colorspace_fragment>",
+  "}",
+].join("\n");
+// Bulges a flat grid toward +z like the face of a picture tube.
+function tubeGeometry(w, h, bulge) {
+  const g = new THREE.PlaneGeometry(w, h, 48, 36), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (w / 2), y = p.getY(i) / (h / 2); p.setZ(i, bulge * (1 - x * x * 0.55) * (1 - y * y * 0.55) - bulge * 0.2); }
+  g.computeVertexNormals();
+  return g;
+}
+// The set itself, after a real early-80s portable: a wood-grain vinyl wrap,
+// a satin silver bezel round a deep-set tube, a silver control plate with two
+// chrome channel dials, two small knobs, a perforated speaker in the wood, a
+// black plinth along the bottom and a tapering plastic back.
+const tvGrain = once(() => canvasTexture(1024, (g, n) => { paintWood(g, n); g.fillStyle = "rgba(60,30,14,0.18)"; g.fillRect(0, 0, n, n); }, { srgb: true }));
+const speakerHoles = once(() => texture.print((g, n) => { g.fillStyle = "#fff"; g.fillRect(0, 0, n, n); g.fillStyle = "#000"; for (let y = 10; y < n; y += 22) for (let x = 10 + (y % 44 ? 11 : 0); x < n; x += 22) { g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); } }, { size: 512, srgb: false }));
+function vinyl(color = 0xffffff) { return phys({ color, map: tvGrain(), roughness: 0.48, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4 }); }
+function dialFace(labels) {
+  return texture.print((g, n) => {
+    g.fillStyle = "#d9dcdf"; g.fillRect(0, 0, n, n);
+    const r = n * 0.4; g.translate(n / 2, n / 2); g.fillStyle = "#1c1c1e"; g.font = "700 " + Math.round(n * 0.07) + "px Manrope, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    labels.forEach((t, i) => { const a = -Math.PI / 2 + (i / labels.length) * Math.PI * 2; g.fillText(t, Math.cos(a) * r, Math.sin(a) * r); });
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2; g.fillRect(Math.cos(a) * n * 0.47 - 1, Math.sin(a) * n * 0.47 - 1, 2, 2); }
+  }, { size: 512 });
+}
+function tvDial(W, labels) {
+  const face = mesh(shape.disc(W * 0.085, W * 0.01), [std({ map: dialFace(labels), metalness: 0.2, roughness: 0.4 }), finish.polished(0xd5d8dc)]);
+  const hub = mesh(shape.lathe([[0, 0], [W * 0.05, 0], [W * 0.052, W * 0.012], [W * 0.042, W * 0.035], [0, W * 0.04]]), finish.polished(0xe2e5e8), 0, 0, W * 0.005);
+  const grip = mesh(shape.box(W * 0.13, W * 0.026, W * 0.03, W * 0.012), finish.polished(0xeceef0), 0, 0, W * 0.045);
+  grip.rotation.z = -0.35;
+  return group(face, hub, grip);
+}
+function tvSmallKnob(W) {
+  return group(mesh(shape.lathe([[0, 0], [W * 0.026, 0], [W * 0.027, W * 0.03], [W * 0.022, W * 0.036], [0, W * 0.037]]), finish.knurled(0x1b1b1c)), mesh(shape.box(W * 0.004, W * 0.018, W * 0.003, W * 0.001), finish.paint(0xf0f0ee, 0.4), 0, W * 0.01, W * 0.038));
+}
+function crtCabinet(W, H, D, cabinet) {
+  const shell = mesh(shape.box(W, H, D * 0.62, W * 0.035), cabinet || vinyl(), 0, 0, D * 0.19);
+  const back = mesh(shape.box(W * 0.8, H * 0.82, D * 0.5, W * 0.08), finish.plastic(0x5a5856, 0.55), 0, -H * 0.03, -D * 0.25);
+  const plinth = mesh(shape.box(W * 1.004, H * 0.07, D * 0.6, W * 0.012), finish.plastic(0x141414, 0.42), 0, -H * 0.5 + H * 0.035, D * 0.2 + W * 0.004);
+  // Cooling slots pressed into the top and back, and four rubber feet.
+  const slot = new THREE.BoxGeometry(W * 0.012, W * 0.004, D * 0.22), dark = finish.plastic(0x070707, 0.7);
+  const vents = many(slot, dark, 14, (o, i) => { o.position.set((i - 6.5) * W * 0.03, H / 2 + W * 0.0005, D * 0.02); });
+  const rear = many(new THREE.BoxGeometry(W * 0.5, W * 0.01, W * 0.004), dark, 6, (o, i) => { o.position.set(0, H * 0.18 - i * W * 0.04, -D * 0.5 - W * 0.001); });
+  const feet = many(new THREE.CylinderGeometry(W * 0.03, W * 0.034, W * 0.016, 20), finish.rubber(), 4, (o, i) => { o.position.set((i % 2 ? 1 : -1) * W * 0.4, -H / 2 - W * 0.008, D * 0.2 + (i < 2 ? 1 : -1) * D * 0.22); });
+  return group(shell, back, plinth, vents, rear, feet);
+}
+function crtFace({ W, H, sw, sh, sx, front }) {
+  const silver = finish.brushed(0xbfc3c7);
+  const bezel = mesh(shape.extrude(shape.cut(shape.rounded(sw + W * 0.1, sh + W * 0.1, W * 0.03), sw + W * 0.014, sh + W * 0.014, W * 0.04), W * 0.03, W * 0.008), [silver, finish.polished(0xd8dbde)], sx, H * 0.03, front + W * 0.01);
+  const gasket = mesh(shape.extrude(shape.cut(shape.rounded(sw + W * 0.016, sh + W * 0.016, W * 0.042), sw, sh, W * 0.04), W * 0.03, W * 0.003), finish.plastic(0x0e0e0f, 0.5), sx, H * 0.03, front - W * 0.004);
+  const px = sx + sw / 2 + W * 0.13, panelW = W * 0.2;
+  const plate = mesh(shape.box(panelW, H * 0.44, W * 0.012, W * 0.008), finish.brushed(0xc9ccd0), px, H * 0.17, front + W * 0.004);
+  const speaker = mesh(shape.box(panelW, H * 0.3, W * 0.01, W * 0.006), phys({ map: tvGrain(), bumpMap: speakerHoles(), bumpScale: 4, roughness: 0.55, color: 0x8a6a52 }), px, -H * 0.27, front + W * 0.003);
+  const d1 = tvDial(W, ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"]), d2 = tvDial(W, ["14", "20", "30", "40", "50", "60", "70", "83"]);
+  d1.position.set(px, H * 0.28, front + W * 0.012); d2.position.set(px, H * 0.07, front + W * 0.012);
+  const k1 = tvSmallKnob(W), k2 = tvSmallKnob(W);
+  k1.position.set(px - W * 0.05, -H * 0.09, front + W * 0.008); k2.position.set(px + W * 0.05, -H * 0.09, front + W * 0.008);
+  const badge = mesh(shape.box(W * 0.16, W * 0.016, W * 0.004, W * 0.002), finish.polished(0xd9d9d9), sx - sw * 0.3, -sh / 2 - W * 0.035 + H * 0.03, front + W * 0.026);
+  return group(bezel, gasket, plate, speaker, d1, d2, k1, k2, badge);
+}
+function crtAntenna(W, H) {
+  const base = mesh(new THREE.SphereGeometry(W * 0.06, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), finish.plastic(0x16110d), 0, H / 2, 0);
+  const rods = many(new THREE.CylinderGeometry(W * 0.004, W * 0.006, W * 0.62, 12), finish.polished(), 2, (t, i) => { t.position.set((i ? 1 : -1) * W * 0.12, H / 2 + W * 0.28, 0); t.rotation.z = (i ? -1 : 1) * 0.42; });
+  return group(base, rods);
+}
+// An old cathode-ray television, modelled on an early-80s portable (see
+// above). show(texture, aspect) puts any image or video texture on the
+// curved tube with a burst of static; tick(dt) animates it and returns energy
+// for live(). antenna adds rabbit ears. It stands on its plinth (origin at the
+// centre of the body; size.height is the full height).
+// A scanned 3D object (a glTF/GLB photogrammetry scan in real-world metres),
+// cached by URL and cloned per use, scaled so it is width (or height) scene
+// units across, standing on its own base. Returns { group, done, size }; size
+// fills in once loaded. Every mesh casts and takes shadows.
+const scans = new Map();
+export function model(src, { width, height } = {}) {
+  const group = new THREE.Group(), size = { width: 0, height: 0, depth: 0, scale: 1 };
+  if (!scans.has(src)) scans.set(src, new Promise((ok, no) => new GLTFLoader().load(src, (g) => ok(g.scene), undefined, no)));
+  const done = scans.get(src).then((scene) => {
+    const s = scene.clone(true), b = new THREE.Box3().setFromObject(s), d = b.getSize(new THREE.Vector3());
+    const k = width ? width / d.x : height ? height / d.y : 1;
+    s.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    s.scale.setScalar(k); s.position.y = -b.min.y * k; group.add(s);
+    Object.assign(size, { width: d.x * k, height: d.y * k, depth: d.z * k, scale: k });
+    return group;
+  }).catch(() => group);
+  return { group, done, size };
+}
+// A scanned television: the scan as it is, with the picture tube laid on its
+// own glass. screen is the glass in the scan's metres: { x, y, w, h, z, bulge }
+// (centre, size, the depth of its rim and how far its middle bulges).
+function scannedCrt({ width, scan, screen }) {
+  const m = model(scan, { width }), sc = screen;
+  const u = { map: { value: null }, hasMap: { value: 0 }, aspect: { value: 4 / 3 }, screenAspect: { value: sc.w / sc.h }, time: { value: 0 }, noise: { value: 1 }, on: { value: 1 } };
+  const tube = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
+  const geo = tubeGeometry(sc.w, sc.h, sc.bulge), face = new THREE.Group();
+  face.add(mesh(geo, tube, sc.x, sc.y, sc.z + 0.0015), mesh(geo.clone(), finish.glass(0.45), sc.x, sc.y, sc.z + 0.003));
+  const glow = new THREE.PointLight(0xc4d6ff, 0, 1.4, 2); glow.position.set(sc.x, sc.y, sc.z + 0.16); face.add(glow);
+  m.done.then(() => { const k = m.size.scale; face.scale.setScalar(k); face.position.y = m.group.children[0].position.y; });
+  m.group.add(face);
+  let burst = 1, video = null;
+  const show = (tex, aspect) => { u.map.value = tex; u.hasMap.value = tex ? 1 : 0; u.aspect.value = aspect || (tex && tex.userData.aspect) || 4 / 3; video = tex && tex.userData.video ? tex.userData.video : null; burst = 1; };
+  const tick = (dt) => { u.time.value += dt; burst = Math.max(0, burst - dt * 2.4); u.noise.value = 0.03 + burst * burst * 0.97; glow.intensity = (u.hasMap.value * 0.9 + burst * 0.6) * (0.94 + 0.06 * Math.sin(u.time.value * 113)); return burst + (video && !video.paused ? 1 : 0); };
+  return { group: m.group, screen: tube, show, tick, size: m.size, done: m.done };
+}
+export function crt({ width = 2, cabinet, antenna = false, scan, screen } = {}) {
+  if (scan && screen) return scannedCrt({ width, scan, screen });
+  const W = width, H = W * 0.72, D = W * 0.9, sw = W * 0.56, sh = sw * 0.76, sx = -W * 0.12, front = D / 2 + D * 0.0;
+  const u = { map: { value: null }, hasMap: { value: 0 }, aspect: { value: 4 / 3 }, screenAspect: { value: sw / sh }, time: { value: 0 }, noise: { value: 1 }, on: { value: 1 } };
+  const tubeMat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
+  const tube = tubeGeometry(sw, sh, W * 0.026), face = front - W * 0.006;
+  const g = group(crtCabinet(W, H, D, cabinet), crtFace({ W, H, sw, sh, sx, front }), mesh(tube, tubeMat, sx, H * 0.03, face), mesh(tube.clone(), finish.glass(0.6), sx, H * 0.03, face + W * 0.006));
+  if (antenna) g.add(crtAntenna(W, H));
+  // The picture lights the room: a soft cool glow in front of the tube that flickers with it.
+  const glow = new THREE.PointLight(0xc4d6ff, 0, W * 3.2, 2); glow.position.set(sx, H * 0.03, front + W * 0.35); g.add(glow);
+  let burst = 1, video = null;
+  const show = (tex, aspect) => { u.map.value = tex; u.hasMap.value = tex ? 1 : 0; u.aspect.value = aspect || (tex && tex.userData.aspect) || 4 / 3; video = tex && tex.userData.video ? tex.userData.video : null; burst = 1; };
+  const tick = (dt) => { u.time.value += dt; burst = Math.max(0, burst - dt * 2.4); u.noise.value = 0.03 + burst * burst * 0.97; glow.intensity = (u.hasMap.value * 0.9 + burst * 0.6) * W * (0.94 + 0.06 * Math.sin(u.time.value * 113)); return burst + (video && !video.paused ? 1 : 0); };
+  return { group: g, screen: tubeMat, show, tick, size: { width: W, height: H, depth: D } };
+}
+
+// Football panels: every point on a sphere belongs to the nearest of the 32
+// faces of a truncated icosahedron (12 pentagons, 20 hexagons; pentagons are
+// weighted down, since they are the smaller faces). Returns
+// { map, bump } with dark pentagons, light hexagons and stitched seams in the
+// bump, for a ball, a Ballon d'Or or anything panelled like one.
+function ballCentres() {
+  const f = (1 + Math.sqrt(5)) / 2, cyc = (a, b, c) => [[a, b, c], [b, c, a], [c, a, b]], pent = [], hex = [];
+  for (const s1 of [1, -1]) for (const s2 of [1, -1]) pent.push(...cyc(0, s1, s2 * f).map((v) => new THREE.Vector3(...v).normalize()));
+  for (const a of [1, -1]) for (const b of [1, -1]) for (const c of [1, -1]) hex.push(new THREE.Vector3(a, b, c).normalize());
+  for (const s1 of [1, -1]) for (const s2 of [1, -1]) hex.push(...cyc(0, s1 / f, s2 * f).map((v) => new THREE.Vector3(...v).normalize()));
+  return { pent, hex };
+}
+texture.panels = once(() => {
+  const { pent, hex } = ballCentres(), all = pent.concat(hex), n = 768, d = new THREE.Vector3();
+  const mapC = document.createElement("canvas"), bumpC = document.createElement("canvas");
+  mapC.width = mapC.height = bumpC.width = bumpC.height = n;
+  const mg = mapC.getContext("2d"), bg = bumpC.getContext("2d"), mi = mg.createImageData(n, n), bi2 = bg.createImageData(n, n);
+  for (let y = 0; y < n; y++) {
+    const th = ((y + 0.5) / n) * Math.PI, sn = Math.sin(th), cs = Math.cos(th);
+    for (let x = 0; x < n; x++) {
+      const ph = ((x + 0.5) / n) * Math.PI * 2; d.set(-Math.cos(ph) * sn, cs, Math.sin(ph) * sn);
+      let b1 = -2, b2 = -2, bi = 0;
+      for (let i = 0; i < all.length; i++) { const v = all[i].dot(d) - (i < 12 ? 0.032 : 0); if (v > b1) { b2 = b1; b1 = v; bi = i; } else if (v > b2) b2 = v; }
+      const edge = Math.min(1, (b1 - b2) / 0.012), k = (y * n + x) * 4, sv = 255 * Math.pow(edge, 0.6), cv = (bi < 12 ? 22 : 238) * (0.25 + 0.75 * edge);
+      mi.data[k] = mi.data[k + 1] = mi.data[k + 2] = cv; mi.data[k + 3] = 255;
+      bi2.data[k] = bi2.data[k + 1] = bi2.data[k + 2] = sv; bi2.data[k + 3] = 255;
+    }
+  }
+  mg.putImageData(mi, 0, 0); bg.putImageData(bi2, 0, 0);
+  const map = new THREE.CanvasTexture(mapC), bump = new THREE.CanvasTexture(bumpC);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = bump.anisotropy = 8;
+  return { map, bump };
+});
+// A real-looking match ball: panels, seams and a slightly glossy coating.
+export function ball(r = 0.11) {
+  const p = texture.panels();
+  return mesh(new THREE.SphereGeometry(r, 96, 64), phys({ map: p.map, bumpMap: p.bump, bumpScale: 3, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.3, metalness: 0 }));
+}
+// A framed picture for walls and shelves: a moulding (material edge), a
+// mount colour, the image fitted inside and a sheet of glass over it.
+export function frame({ image, w = 1, h = 1.3, depth = 0.05, edge, mount = "#f1ece3", pad = 0.12 } = {}) {
+  const ring = shape.cut(shape.rounded(w, h, 0.01), w * 0.86, h - w * 0.14, 0.004);
+  const moulding = mesh(shape.extrude(ring, depth, 0.012), edge || finish.gilt(0xc9a24b));
+  const art = std({ color: 0xffffff, roughness: 0.6 });
+  const pic = mesh(plateGeometry(w * 0.86, h - w * 0.14, 0.002), art, 0, 0, -depth * 0.2);
+  const glass = mesh(plateGeometry(w * 0.86, h - w * 0.14, 0.002), finish.glass(0.3), 0, 0, depth * 0.1);
+  const done = !image ? Promise.resolve() : new Promise((res) => { const img = new Image(); img.onload = () => { art.map = printCentred(img, { face: mount, pad, w: w * 0.86, h: h - w * 0.14 }); art.needsUpdate = true; res(); }; img.onerror = () => res(); img.src = image; });
+  return { group: group(moulding, pic, glass), done };
+}
+
+// Turns an object about its vertical axis by hand: drag it, or swipe two
+// fingers left and right on a trackpad over el. It keeps a slow idle turn
+// (auto, radians a second) and coasts to rest. Returns tick(dt) for live(),
+// which returns energy while it moves.
+export function turntable(st, object, el, { auto = 0.15, tilt = 0.12 } = {}) {
+  const s = { v: 0, down: null, hover: 0 };
+  el.addEventListener("pointerdown", (e) => { s.down = e.clientX; el.setPointerCapture?.(e.pointerId); });
+  el.addEventListener("pointermove", (e) => { if (s.down !== null) { s.v = (e.clientX - s.down) * 0.012; object.rotation.y += s.v; s.down = e.clientX; st.request(); } s.hover = ((e.clientY - el.getBoundingClientRect().top) / el.clientHeight - 0.5) * tilt; });
+  el.addEventListener("pointerup", () => { s.down = null; });
+  el.addEventListener("wheel", (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); s.v = -e.deltaX * 0.004; }, { passive: false });
+  return (dt) => {
+    if (s.down === null) { object.rotation.y += s.v + auto * dt; s.v *= Math.pow(0.04, dt); }
+    object.rotation.x += (s.hover - object.rotation.x) * Math.min(1, dt * 4);
+    return Math.abs(s.v) + (auto ? 0.03 : 0);
+  };
+}
 
 // Fades materials toward invisible (amount 0 to 1) from their own opacity.
 export function fade(materials, amount) {
@@ -1913,7 +2223,10 @@ const MIX_SHADER = {
   vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: "uniform sampler2D baseTexture, bloomTexture; uniform float amount; varying vec2 vUv; void main() { vec4 b = texture2D(baseTexture, vUv); gl_FragColor = vec4(b.rgb + texture2D(bloomTexture, vUv).rgb * amount, b.a); }",
 };
-export function post(st, { bloom = 0.7, radius = 0.5, lift = [0, 0, 0], gain = [1, 1, 1], sat = 1, vignette = 0.24, grain = 0.022 } = {}) {
+// ao (0 to 1) adds ground-truth ambient occlusion, so corners, contacts and
+// folds darken the way they do in a photograph; aa smooths edges with SMAA
+// (the composer bypasses the canvas's own antialiasing).
+export function post(st, { bloom = 0.7, radius = 0.5, lift = [0, 0, 0], gain = [1, 1, 1], sat = 1, vignette = 0.24, grain = 0.022, ao = 0, aoRadius = 0.4, aa = true } = {}) {
   if (!st) return null;
   const r = st.renderer, black = new THREE.MeshBasicMaterial({ color: 0x000000 }), saved = new Map();
   let glows = false;
@@ -1922,6 +2235,7 @@ export function post(st, { bloom = 0.7, radius = 0.5, lift = [0, 0, 0], gain = [
   Object.assign(finish.uniforms, { lift: { value: new THREE.Vector3(...lift) }, gain: { value: new THREE.Vector3(...gain) } });
   finish.uniforms.sat.value = sat; finish.uniforms.vignette.value = vignette; finish.uniforms.grain.value = grain;
   composer.addPass(new RenderPass(st.scene, st.camera));
+  if (ao > 0) { const gtao = new GTAOPass(st.scene, st.camera, st.width, st.height); gtao.blendIntensity = ao; gtao.updateGtaoMaterial({ radius: aoRadius, distanceExponent: 1.4, thickness: 1, scale: 1, samples: 16 }); composer.addPass(gtao); }
   let glowPass = null, bloomPass = null;
   if (glows && bloom > 0) {
     glowPass = new EffectComposer(r); glowPass.renderToScreen = false;
@@ -1932,6 +2246,7 @@ export function post(st, { bloom = 0.7, radius = 0.5, lift = [0, 0, 0], gain = [
     composer.addPass(mix);
   }
   composer.addPass(new OutputPass()); composer.addPass(finish);
+  if (aa) composer.addPass(new SMAAPass());
   const darken = () => st.scene.traverse((o) => { if (o.isMesh && o.material && ![].concat(o.material).some((m) => m.userData.glow)) { saved.set(o, o.material); o.material = black; } });
   const restore = () => { saved.forEach((m, o) => { o.material = m; }); saved.clear(); };
   st.render = () => {
@@ -1949,7 +2264,7 @@ export function post(st, { bloom = 0.7, radius = 0.5, lift = [0, 0, 0], gain = [
 // up is the axis that points away from the floor (y by default).
 export function ground(st, { at = -1, size = 40, opacity = 0.42, contact = 0.55, up = "y" } = {}) {
   if (!st) return null;
-  st.renderer.shadowMap.enabled = true; st.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  st.renderer.shadowMap.enabled = true; st.renderer.shadowMap.type = THREE.PCFShadowMap;
   st.scene.traverse((o) => { if (o.isMesh && !o.userData.backdrop) { o.castShadow = true; o.receiveShadow = true; } if (o.isDirectionalLight) { o.castShadow = true; o.shadow.mapSize.set(2048, 2048); Object.assign(o.shadow.camera, { left: -size / 3, right: size / 3, top: size / 3, bottom: -size / 3, near: 0.5, far: 60 }); o.shadow.bias = -0.0004; o.shadow.normalBias = 0.02; } });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.ShadowMaterial({ opacity, transparent: true }));
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(size / 2.2, size / 2.2), new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, opacity: contact, depthWrite: false, toneMapped: false }));
@@ -2056,22 +2371,37 @@ function recolour(materials, scheme) {
 }
 
 export function ready(st) {
-  if (st) { st.frame(); st.canvas.classList.add("is-live"); }
+  if (st) { if (st.renderer.compile) st.renderer.compile(st.scene, st.camera); st.frame(); st.canvas.classList.add("is-live"); }
   document.dispatchEvent(new Event("scene:ready"));
+}
+
+// Builds a lower scene ahead of time, so its camera is already showing a
+// picture when the visitor arrives: once the browser is idle after load, or
+// as soon as the canvas comes within two screens, whichever is first. Scenes
+// build one at a time, so the page never stalls on several at once.
+let buildQueue = Promise.resolve();
+export function soon(canvas, build) {
+  let done = false;
+  const go = () => { if (done) return; done = true; io.disconnect(); buildQueue = buildQueue.then(() => new Promise((res) => { setTimeout(() => { try { build(); } finally { setTimeout(res, 60); } }, 0); })); };
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) go(); }, { rootMargin: "200% 0px" });
+  io.observe(canvas);
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+  const later = () => idle(go, { timeout: 4000 });
+  if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
 }
 `;
 
 // The kit's two module imports are joined at emit time: written out whole in
 // this file, the policy scan reads them as imports of the agent itself.
 const IMPORT = 'im' + 'port';
-const sceneKit = () => SCENE_KIT.replace('%KIT-IMPORTS%', `${IMPORT} * as THREE from "three";\n${IMPORT} { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";\n${IMPORT} { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";\n${IMPORT} { RenderPass } from "three/addons/postprocessing/RenderPass.js";\n${IMPORT} { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";\n${IMPORT} { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";\n${IMPORT} { OutputPass } from "three/addons/postprocessing/OutputPass.js";`);
+const sceneKit = () => SCENE_KIT.replace('%KIT-IMPORTS%', `${IMPORT} * as THREE from "three";\n${IMPORT} { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";\n${IMPORT} { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";\n${IMPORT} { RenderPass } from "three/addons/postprocessing/RenderPass.js";\n${IMPORT} { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";\n${IMPORT} { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";\n${IMPORT} { OutputPass } from "three/addons/postprocessing/OutputPass.js";\n${IMPORT} { HDRLoader } from "three/addons/loaders/HDRLoader.js";\n${IMPORT} { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";\n${IMPORT} { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";\n${IMPORT} { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";`);
 
 const BUILD_LIMITS = {
   maxModelCalls: 24,
   maxContinuations: 2,
   // A 3D scene section is several replies long at a 1024-token output cap.
   maxSceneContinuations: 9,
-  maxRequestChars: 6000,
+  maxRequestChars: 9000,
   maxSectionLines: 180,
   maxSceneLines: 480,
 };
@@ -2102,7 +2432,12 @@ const FONT_PAIRS = {
   credible: { label: 'Newsreader / Public Sans, accent Shadows Into Light', display: 'Newsreader', body: 'Public Sans', accent: 'Shadows Into Light', displayWeights: ['400', '700'], bodyWeights: ['400', '700'], displayWeight: 700, displayFallback: 'Georgia, serif' },
   expressive: { label: 'Syncopate / Work Sans, accent Gloria Hallelujah', display: 'Syncopate', body: 'Work Sans', accent: 'Gloria Hallelujah', displayWeights: ['400', '700'], bodyWeights: ['400', '700'], displayWeight: 700, displayFallback: 'ui-sans-serif, sans-serif', wide: true },
   refined: { label: 'Instrument Serif / Instrument Sans, accent Monsieur La Doulaise', display: 'Instrument Serif', body: 'Instrument Sans', accent: 'Monsieur La Doulaise', displayWeights: ['400'], bodyWeights: ['400', '700'], displayWeight: 400, displayFallback: 'Georgia, serif' },
+  // A tall, heavy condensed face for a brief that asks for tough or dramatic
+  // type (an athlete, a fight night, a campaign), with a signature-like hand.
+  dramatic: { label: 'Anton / Manrope, accent Oooh Baby', display: 'Anton', body: 'Manrope', accent: 'Oooh Baby', displayWeights: ['400'], bodyWeights: ['400', '700'], displayWeight: 400, displayFallback: 'Impact, sans-serif', upper: true },
 };
+// Type the brief asks for by its character overrides the palette's pair.
+const FONT_ASKS = [[/\b(tough|dramatic|hard[- ]hitting|condensed|athletic)\b[^.\n]{0,40}\b(font|type|typeface|lettering|headline)s?\b|\b(font|type|typeface)\b[^.\n]{0,24}\b(tough|dramatic|condensed)\b/i, 'dramatic']];
 for (const f of Object.values(FONT_PAIRS)) f.accentWeights = ACCENT;
 
 // Measured in Chromium with canvas measureText at 1000px, as fractions of the
@@ -2111,7 +2446,7 @@ for (const f of Object.values(FONT_PAIRS)) f.accentWeights = ACCENT;
 // (Monsieur La Doulaise has a 0.17 x-height, Shadows Into Light 0.60), so one
 // fixed size can never sit naturally beside a display face.
 const FONT_METRICS = {
-  'Syncopate': { cap: 0.671 }, 'Cinzel Decorative': { cap: 0.831 }, 'Fraunces': { cap: 0.7 },
+  'Syncopate': { cap: 0.671 }, 'Cinzel Decorative': { cap: 0.831 }, 'Fraunces': { cap: 0.7 }, 'Anton': { cap: 0.859 },
   'Newsreader': { cap: 0.676 }, 'Bricolage Grotesque': { cap: 0.66 }, 'Instrument Serif': { cap: 0.72 },
   'Monsieur La Doulaise': { x: 0.172, asc: 0.59 }, 'Oooh Baby': { x: 0.381, asc: 0.783 },
   'Shadows Into Light': { x: 0.604, asc: 0.899 }, 'Gloria Hallelujah': { x: 0.525, asc: 0.893 },
@@ -2138,7 +2473,7 @@ const BANNED_FONTS = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Arial', 'Helvetic
 const PALETTES = {
   'paper-terracotta': {
     label: 'warm paper, ink and terracotta', fonts: 'editorial',
-    moods: /\b(coffee|cafe|caf[eé]|bakery|bread|food|restaurant|recipe|tea|craft|handmade|artisan|book|journal|ceramic|pottery|kitchen|cook)/i,
+    moods: /\b(coffee|cafe|caf[eé]|bakery|bread|food|restaurant|recipe|tea\b|craft|handmade|artisan|book|journal|ceramic|pottery|kitchen|cook)/i,
     light: { bg: '#F4EFE6', surface: '#FBF8F2', ink: '#1F1B16', muted: '#5E554A', line: '#DDD3C4', accent: '#A84A27', accentInk: '#FFF8F2' },
     dark: { bg: '#17130F', surface: '#211C17', ink: '#F1EADF', muted: '#B3A795', line: '#3A3229', accent: '#E07A50', accentInk: '#1A0F0A' },
   },
@@ -2325,14 +2660,75 @@ function titleCase(s) {
   return s.trim().split(/\s+/).slice(0, 4).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 
+// A brief may carry lists the planner reads literally: "Sections:" (the page's
+// own chapters, in order) and "Media:" (files the owner supplies next to the
+// page). A block is its heading line plus the "-" or "1." items under it.
+const BLOCK_HEAD = /^\s*(sections|media)\s*:\s*$/i;
+const BLOCK_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+(.+)$/;
+export function readBlocks(request) {
+  const blocks = { sections: [], media: [] };
+  const prose = [];
+  let open = null;
+  for (const line of request.split('\n')) {
+    const head = line.match(BLOCK_HEAD);
+    if (head) { open = head[1].toLowerCase(); continue; }
+    const item = open && line.match(BLOCK_ITEM);
+    if (item) { blocks[open].push(item[1].trim()); continue; }
+    if (open && !line.trim()) continue;
+    open = null;
+    prose.push(line);
+  }
+  return { ...blocks, prose: prose.join('\n').trim() };
+}
+
+const RESERVED_SECTIONS = new Set(['intro', 'hero']);
+// "- clubs (3d): what it holds" -> { id: 'clubs', guide, threeD }.
+function customSections(items, notes) {
+  const out = [];
+  for (const item of items) {
+    const m = item.match(/^([a-z]{2,20})\s*(\((?:3d|webgl)\))?\s*[:—–-]\s*(.{8,})$/i);
+    const id = m && m[1].toLowerCase();
+    if (!m || RESERVED_SECTIONS.has(id) || out.some((s) => s.id === id)) { notes.push(`ignored section line "${item.slice(0, 40)}": write it as "- name: what it shows", one lowercase word per name`); continue; }
+    out.push({ id, guide: m[3].trim(), threeD: Boolean(m[2]) });
+  }
+  return out.slice(0, 9);
+}
+
+const MEDIA_EXT = { png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', avif: 'image', gif: 'image', svg: 'image', mp4: 'video', webm: 'video', mov: 'video', hdr: 'light', gltf: 'model', glb: 'model' };
+// "- assets/a.png: what it shows" -> { src, kind, about }. A .hdr is studio
+// light for 3D scenes (studio(st, { hdri })). Relative paths only:
+// the files ship beside the page, so nothing is fetched from elsewhere.
+function suppliedMedia(items, notes) {
+  const out = [];
+  for (const item of items) {
+    const m = item.match(/^`?([\w./-]+\.([a-z0-9]{2,4}))`?\s*[:—–-]\s*(.+)$/i);
+    const kind = m && MEDIA_EXT[m[2].toLowerCase()];
+    if (!m || !kind || /^\/|\.\.|:\/\//.test(m[1])) { notes.push(`ignored media line "${item.slice(0, 40)}": write it as "- folder/file.png: what it shows", a relative path`); continue; }
+    out.push({ src: m[1], kind, about: m[3].trim() });
+  }
+  return out.slice(0, 40);
+}
+
+// Physical surfaces the page itself can render in CSS and the scene kit in 3D.
+const SURFACES = [[/\bleather\b/i, 'leather']];
+
 // Reads a plain-language request into a build plan. No model call.
 export function buildPlan(rawText) {
   const raw = String(rawText ?? '');
   let prior = null;
   const pm = raw.match(RE.project);
   if (pm) { try { prior = JSON.parse(pm[1]); } catch { prior = null; } }
-  const request = raw.replace(RE.project, '').trim().slice(0, BUILD_LIMITS.maxRequestChars);
-  if (!request) return { ok: false, reason: 'empty' };
+  const brief = raw.replace(RE.project, '').trim().slice(0, BUILD_LIMITS.maxRequestChars);
+  if (!brief) return { ok: false, reason: 'empty' };
+  const blockNotes = [];
+  const whole = raw.replace(RE.project, '').trim().length;
+  if (whole > BUILD_LIMITS.maxRequestChars) blockNotes.push(`the brief was cut at ${BUILD_LIMITS.maxRequestChars} characters (it had ${whole}); anything after that was not read`);
+  const blocks = readBlocks(brief);
+  const custom = customSections(blocks.sections, blockNotes);
+  const media = suppliedMedia(blocks.media, blockNotes);
+  // Classify on the prose only: media captions and section notes describe the
+  // content, not the kind of page. The prompts get the whole brief.
+  const request = blocks.prose || brief;
 
   let kind = null;
   if (RE.landing.test(request)) kind = 'landing';
@@ -2342,7 +2738,7 @@ export function buildPlan(rawText) {
   else if (RE.genericUi.test(request)) kind = /\bapp\b/i.test(request) ? 'app' : 'landing';
   if (!kind) return { ok: false, reason: 'not-ui' };
 
-  const notes = [];
+  const notes = [...blockNotes];
   let stack = 'html';
   if (RE.next.test(request)) stack = 'next';
   else if (RE.vite.test(request)) stack = 'vite';
@@ -2352,7 +2748,7 @@ export function buildPlan(rawText) {
   if (prior && ['html', 'next', 'vite'].includes(prior.stack) && !RE.next.test(request) && !RE.vite.test(request)) stack = prior.stack;
 
   const scrollTier = RE.heavyScroll.test(request) ? 'heavy' : 'native';
-  const depthTier = RE.webgl.test(request) || RE.explode.test(request) || RE.physics.test(request) ? 'webgl' : RE.css3d.test(request) ? 'css3d' : 'none';
+  const depthTier = RE.webgl.test(request) || RE.explode.test(request) || RE.physics.test(request) || custom.some((s) => s.threeD) ? 'webgl' : RE.css3d.test(request) ? 'css3d' : 'none';
   const register = kind === 'landing' || /\b(bold|striking|loud|playful|daring)\b/i.test(request) ? 'bold' : 'restrained';
   // Interaction is the default for landing pages: a cursor ring and hover
   // moments. Apps and components get it only when asked for.
@@ -2376,7 +2772,9 @@ export function buildPlan(rawText) {
     paletteId = ids[hashString(request.toLowerCase()) % ids.length];
   }
   const palette = PALETTES[paletteId];
-  const fontsId = prior && FONT_PAIRS[prior.fonts] ? prior.fonts : palette.fonts;
+  const asked = FONT_ASKS.find(([re]) => re.test(request));
+  const fontsId = prior && FONT_PAIRS[prior.fonts] ? prior.fonts : asked ? asked[1] : palette.fonts;
+  const surface = (SURFACES.find(([re]) => re.test(request)) || [])[1] ?? null;
 
   let tokens = { light: { ...palette.light }, dark: { ...palette.dark } };
   const accentHex = (prior && normHex(prior.accent ?? '')) || (request.match(RE.hex) ? normHex(request.match(RE.hex)[0]) : null);
@@ -2387,14 +2785,19 @@ export function buildPlan(rawText) {
   }
 
   let sectionIds;
-  if (kind === 'landing') {
+  const wantsIntro = /\b(intro(duction)? screen|loader|loading screen|preloader|splash)\b/i.test(request);
+  const noIntro = /\bno (intro|loader|loading screen|preloader|splash)\b/i.test(request);
+  const introOn = !noIntro && (wantsIntro || scrollTier === 'heavy' || depthTier === 'webgl');
+  if (kind === 'landing' && custom.length) {
+    // The brief named its own chapters: the hero, those, then a closing.
+    const closes = custom.some((s) => ['cta', 'waitlist', 'footer', 'contact'].includes(s.id));
+    sectionIds = [...(introOn ? ['intro'] : []), 'hero', ...custom.map((s) => s.id), ...(closes ? [] : ['cta'])];
+  } else if (kind === 'landing') {
     sectionIds = ['hero', 'features'];
     // A cinematic or 3D page takes time to load, so it opens on an intro
     // screen: a rough blueprint of the subject that draws itself while assets
     // load, then slides away. Other pages get one only when asked.
-    const wantsIntro = /\b(intro(duction)? screen|loader|loading screen|preloader|splash)\b/i.test(request);
-    const noIntro = /\bno (intro|loader|loading screen|preloader|splash)\b/i.test(request);
-    if (!noIntro && (wantsIntro || scrollTier === 'heavy' || depthTier === 'webgl')) sectionIds.unshift('intro');
+    if (introOn) sectionIds.unshift('intro');
     if (/\b(gallery|showcase|portfolio|work|projects|screenshots?)\b/i.test(request)) sectionIds.push('showcase');
     sectionIds.push('how');
     if (/\b(pricing|plans?|prices?|tiers?)\b/i.test(request)) sectionIds.push('pricing');
@@ -2405,23 +2808,32 @@ export function buildPlan(rawText) {
   } else {
     sectionIds = ['component'];
   }
-  const sections = sectionIds.map((id) => ({
-    id, name: COMPONENT_NAME[id], guide: id === 'showcase' && depthTier === 'webgl' && !physics ? SHOWCASE_3D_GUIDE : SECTION_GUIDE[id],
-    // The 3D scene, when there is one, lives in the first content section.
-    threeD: depthTier === 'webgl' && id === sectionIds.find((x) => x !== 'intro'),
-  }));
+  const sections = sectionIds.map((id) => {
+    const own = custom.find((s) => s.id === id);
+    return {
+      id, name: COMPONENT_NAME[id] ?? titleCase(id).replace(/\s+/g, ''), guide: own ? own.guide : id === 'showcase' && depthTier === 'webgl' && !physics ? SHOWCASE_3D_GUIDE : SECTION_GUIDE[id],
+      // The main 3D scene lives in the first content section; a section the
+      // brief marked "(3d)" owns a scene of its own.
+      threeD: depthTier === 'webgl' && (id === sectionIds.find((x) => x !== 'intro') || Boolean(own && own.threeD)),
+      ...(own ? { custom: true } : {}),
+    };
+  });
 
   // A 3D page with a showcase shows the real model there, not a CSS drawing of it.
-  const screensOn = depthTier === 'webgl' && sectionIds.includes('showcase') && !physics;
+  const screensOn = depthTier === 'webgl' && sectionIds.includes('showcase') && !physics && !custom.length;
   // One ribbon on heavy landing pages: across the gap after the section that
   // follows the landing screen, so it joins two big sections without covering type.
   const afterLanding = sectionIds.filter((x) => x !== 'intro');
-  const ribbons = kind === 'landing' && scrollTier === 'heavy' && afterLanding.length > 2 && !/\bno (?:line|ribbon)s?\b/i.test(request) ? [`s-${afterLanding[1]}`] : [];
+  // Only when asked for: the owner found the default ribbon read as a stray
+  // calligraphy stroke rather than a clean transition (2026-12-01).
+  const ribbons = kind === 'landing' && scrollTier === 'heavy' && afterLanding.length > 2 && /\b(ribbon|flowing line|drawn line)s?\b/i.test(request) && !/\bno (?:line|ribbon)s?\b/i.test(request) ? [`s-${afterLanding[1]}`] : [];
   return {
     ok: true,
     plan: {
-      request, title, subject, kind, register, stack, scrollTier, depthTier, interactive, explode, physics, portal, screens: screensOn, ribbons, liquid: /\b(liquid|glass)[- ]?(glass )?(cursor|hover|pointer)\b|\bliquid glass\b/i.test(request),
-      paletteId, paletteLabel: palette.label, darkFirst: Boolean(palette.darkFirst), tokens, fontsId, fonts: FONT_PAIRS[fontsId],
+      request: brief, title, subject, kind, register, stack, scrollTier, depthTier, interactive, explode, physics, portal, screens: screensOn, ribbons, liquid: /\b(liquid|glass)[- ]?(glass )?(cursor|hover|pointer)\b|\bliquid glass\b/i.test(request),
+      media, surface,
+      // Leather and other dark physical surfaces read as a night scene first.
+      paletteId, paletteLabel: palette.label, darkFirst: Boolean(palette.darkFirst) || surface === 'leather', tokens, fontsId, fonts: FONT_PAIRS[fontsId],
       accent: accentHex, sections, notes, continued: Boolean(prior),
     },
   };
@@ -2430,10 +2842,10 @@ export function buildPlan(rawText) {
 // --------------------------------------------------------------- prompting
 
 const BUILD_RULES = [
-  'Use only the CSS variables listed below for colour, type, spacing, radius and motion. Never write a hex, rgb, hsl or named colour, and never set font-family to anything except var(--font-display), var(--font-body) or var(--font-accent).',
+  'Use only the CSS variables listed below for colour, type, spacing, radius and motion. Never write a hex, rgb, hsl or named colour, and never set font-family to anything except var(--font-display), var(--font-body) or var(--font-accent). The one exception is a colour the brief names as the subject\'s own (a team\'s strip, a brand\'s mark): declare it once as a custom property named --brand-<name> on the element it belongs to (for example --brand-red: #DA291C) and use var(--brand-red) inside that element.',
   'Headings already use var(--font-display); body text already uses var(--font-body). Mix type by purpose: put ONE word (two at most) of a heading in the accent face with <span data-accent>, on the noun or verb the heading is about, ideally its last word, written in lowercase, never on an article, preposition, pronoun or number word. Headings of five words or fewer take that inline accent; longer ones take no inline accent and instead end with <span data-accent="note"> on its own line (a short handwritten annotation, tilted by the page); never both in one heading. The page sizes and aligns the accent face to the heading from measured font metrics, so never set font-size, vertical-align, line-height, margin, padding or transform on [data-accent]; its colour is yours. Labels and numbers may use the display face small and widely tracked. Never set body text or a whole heading in the accent face.',
   'Place type deliberately: one shared left edge (or one centre line) per section, one clear hierarchy per block (the heading, then class "lede" for one sentence; the class is provided, do not restyle its size), text on the quiet side of any visual rather than over it, no centred body paragraphs, and no more than two type sizes competing in view. Never put a kicker or eyebrow label above a heading (the heading carries its own weight), and never number sections or items (01, 02) unless the order itself is information the reader needs.',
-  'Layout and rhythm: group by meaning with proximity before adding containers; tight spacing inside a group, generous between groups, and more space above a heading than below it, all from --space-1 to --space-8. Body copy stays between 45 and 75 characters a line; display type never exceeds 6rem. Let structure follow the content: no rows of same-size cards of icon, heading and text, no big-number stat strips, no nested cards.',
+  'Layout and rhythm: group by meaning with proximity before adding containers; tight spacing inside a group, generous between groups, and more space above a heading than below it, all from --space-1 to --space-8. Body copy stays between 45 and 75 characters a line; display type never exceeds 6rem, except one decorative wordmark on the landing screen (a name or monogram set huge behind the subject, aria-hidden when it repeats the heading). Let structure follow the content: no rows of same-size cards of icon, heading and text, no big-number stat strips, no nested cards.',
   'Media layout: give product imagery room. Two or three large pieces of media, each beside its own text in an alternating row, beat three small cards squeezed into columns. Put labels and captions below or beside the media, never as pills on top of the subject, and never let a label wrap onto two lines inside a pill. Keep sibling cards aligned to the same top edge and height; stagger only when the offset carries meaning. Crop media so the subject is centred with a margin around it, never cut by the frame.',
   'Surface craft: emphasis comes from weight or size, never gradient text; never a coloured bar down one side of a box (use a full hairline border or a tint); every shadow has an offset and a soft blur (never a hard zero-blur block or a zero-offset coloured halo); glass and blur only as a specific effect, not decoration; monospace only for code, data or measurement; figures in tables, prices and specs use font-variant-numeric: tabular-nums.',
   'Clarity: every visual must make its claim legible at a glance. If a drawing could be mistaken for something else (a grid of squares that reads as a chart, an abstract shape that reads as a logo), show the real object, a labelled close-up or nothing. At most four choices in a group and one primary action per screen. Nothing fixed or sticky may cover content except the site navigation: no floating call-to-action bars.',
@@ -2443,14 +2855,14 @@ const BUILD_RULES = [
   'Root the section in one element with class "s-{id}" and start every CSS selector with ".s-{id}".',
   'Mobile-first layout with CSS grid or flex, one breakpoint at 48rem unless more is needed. Vary the composition; avoid identical card grids and uniform border radius.',
   'Motion: add data-reveal to elements that should rise in on scroll. The page wires it up; do not write scroll listeners.',
-  'Imagery: no external images, image URLs or icon fonts. When a visual helps, draw a small inline SVG with stroke="currentColor", stroke-linecap="round" and slightly irregular, hand-drawn paths. A drawn line may animate with stroke-dashoffset, disabled under prefers-reduced-motion.',
+  'Imagery: no external images, image URLs or icon fonts (files listed under SUPPLIED MEDIA ship with the page and are not external). When a visual helps, draw a small inline SVG with stroke="currentColor", stroke-linecap="round" and slightly irregular, hand-drawn paths. A drawn line may animate with stroke-dashoffset, disabled under prefers-reduced-motion.',
   'Copy: plain, warm and specific to this product. No invented numbers, testimonials, customer logos or awards. No emoji.',
   'Accessibility: semantic elements, alt text, labelled inputs, buttons that are buttons, visible focus.',
 ];
 
 const FEEL_RULE = 'Scroll should feel different where the content changes. Put data-feel="heavy" on a cinematic or 3D stretch (weighty, slow inertia) and data-feel="quick" on lists and reference content (snappy); everything else glides. Put data-slide on this section\'s root to make it slide up over the previous section like a new page turning over it (give the root an opaque background; the page handles stacking and shading). data-reveal="mask" makes a heading rise out of a clipped line instead of fading in.';
 const INTERACTIVE_RULE = 'Interaction is the default, not an extra. Give this section one or two hover moments through data-hover on real elements, chosen to fit what they show: "trail" (the liquid-glass cursor drop swells inside it: only on the hero stage, because the glass lives on the landing screen alone), "reveal" (a decorative [data-hover-layer] child, such as a blueprint, schematic or alternate state, shows only under the cursor as a spotlight), "tilt" (the element leans toward the cursor: product tiles and panels), "magnet" (the element drifts toward the cursor: buttons and links that should feel alive), "lift" ([data-hover-show] children rise in on hover or focus: tiles that hold secondary detail). The page sets --mx and --my (cursor in px inside the element) and --px and --py (-1 to 1), adds the class is-hover and dispatches a "hover" event, so custom effects are a few lines of CSS or JS. Hover only adds: everything stays readable and reachable by touch and keyboard, and nothing essential lives only on hover. Never put data-reveal on an element that also has data-hover="tilt" or "magnet" (wrap it instead). Keep the system cursor: do not build a custom cursor or cursor label (the page adds a glass cursor only when the brief asks for one), and below the hero use reveal, tilt, magnet or lift instead of trail.';
-const ZOOM_DRAW_RULE = 'Scroll can reel, expand, track, zoom and draw. data-reel on a section makes a pinned product film: inside it a [data-reel-stage] holds one wrapper of two or more [data-reel-row] rows (each a flex row of large items wider than the screen); scrolling down snaps the stage from a framed card to the full screen, slides the first row left as if the camera moves right, drops to the next row and slides it the other way; the section gets --reel (0 to 1) so a heading or control can fade out partway. Use it for a collection, its variants and close-ups (for example products on their stands in one row, then close-ups of the same products in the next). data-expand on a large image, reel or panel opens it from a framed card to the full width as it reaches the middle of the screen. data-track on a section pins it while its [data-track-row] child (a horizontal flex row wider than the screen) slides sideways: use it for a timeline, a collection or chapters. data-zoom="0.85,1,0.85" on an image, panel or work sample scales it through those values as it crosses the screen (zoom in toward the middle of the viewport, then back out); use it on featured work. A small hand-drawn flourish or underline: put data-draw on its <svg>, with pathLength="1" on each stroke in drawing order; the strokes draw one after another as it scrolls past. Keep it a quiet background detail: no data-draw-camera, and none in the section right after a portal. The page itself adds one ribbon between two sections, so do not draw a big line.';
+const ZOOM_DRAW_RULE = 'Scroll can reel, expand, track, zoom and draw. data-reel on a section makes a pinned product film: inside it a [data-reel-stage] holds one wrapper of two or more [data-reel-row] rows (each a flex row of large items wider than the screen); scrolling down snaps the stage from a framed card to the full screen, slides the first row left as if the camera moves right, drops to the next row and slides it the other way; the section gets --reel (0 to 1) so a heading or control can fade out partway. Use it for a collection, its variants and close-ups (for example products on their stands in one row, then close-ups of the same products in the next). data-expand on a large image, reel or panel opens it from a framed card to the full width as it reaches the middle of the screen. data-track on a section pins it while its [data-track-row] child (a horizontal flex row wider than the screen) slides sideways: use it for a timeline, a collection or chapters; add data-track-wave="40" to bob the items in a wave as they travel (the page sets --d, 0 at the centre to 1 at the edges, on each item). data-zoom="0.85,1,0.85" on an image, panel or work sample scales it through those values as it crosses the screen (zoom in toward the middle of the viewport, then back out); use it on featured work. A small hand-drawn flourish or underline: put data-draw on its <svg>, with pathLength="1" on each stroke in drawing order; the strokes draw one after another as it scrolls past. Keep it a quiet background detail: no data-draw-camera, and none in the section right after a portal. The page itself adds one ribbon between two sections, so do not draw a big line.';
 const HEAVY_RULE = 'This page has smooth scrolling. You may also add data-parallax="0.1" to "0.4" on decorative layers, and data-pin on one tall wrapper whose content should hold while the page scrolls. Do not import or initialise Lenis or GSAP; the page does.';
 const SCRUB_RULE = 'For a scroll-driven sequence (an object that turns, comes apart or changes as the visitor scrolls), put data-scrub on a tall wrapper (for example height: 400vh) whose child is position: sticky; top: 0; height: 100vh. The page sets the CSS variable --progress (0 to 1) on that wrapper as it scrolls past and dispatches a "scrub" event on it with event.detail set to the same number; read the starting value from el.style.getPropertyValue("--progress"). Map progress to state and never read scroll position yourself. Under prefers-reduced-motion no progress is sent, so give the wrapper its natural height there and show the finished state.';
  // Applies to any 3D object, not just the one this page was first built for.
@@ -2461,18 +2873,33 @@ function portalRule(style) {
 const SCREENS_RULE_SCENE = 'The showcase section shows product screens rendered from your model. Once the object is built and before ready(st), call screens(st, object, { materials, colourways, light }) with the assembled object, a materials object naming the main finishes you created (for example { caps, mods, body }) and two colourways, light and accent, each mapping those keys to a hex colour (for example light: { caps: 0xe8e6e0, mods: 0x9fb6c9, body: 0xd9dde2 }), so the screens show real variants of the real object.';
 const SCREENS_RULE_SHOWCASE = 'Build this section as a product configurator around screens rendered from the real 3D model, never CSS drawings. One large stage: <canvas id="{id}-view" data-screen="three-quarter" data-colourway="" data-orbit role="img" aria-label="..."> (the visitor drags it to turn the model; say so in one quiet line). Beside it, two choice groups built with data-choose: a finish group, data-choose="colourway" data-for="#{id} canvas[data-screen]", whose options are <button type="button" data-value="">, data-value="light" and data-value="accent", each with a small swatch and the finish name; and a view group, data-choose="screen" data-for="#{id}-view", whose options are buttons that each hold a small <canvas data-screen="top|profile|detail|three-quarter" data-colourway=""> thumbnail of that angle and a short label. The 3D section renders every canvas and re-renders when a choice changes. Under the groups, one spec panel per finish marked data-when="colourway:" / "colourway:light" / "colourway:accent" (the first visible, the rest hidden): the finish name and three short spec lines in a definition list with tabular figures. Give the section id="{id}". Style the chosen option (.is-chosen or [aria-checked="true"]) with a full hairline border and a tint, not a side bar; hover, focus-visible and active states on every option. Size each canvas with CSS (position: absolute; inset: 0 inside a sized stage; object-fit: contain), put a quiet backdrop with a soft elliptical floor shadow behind the stage, and follow the main canvas with a small inline SVG outline as the fallback, hidden by canvas.is-live ~ svg { opacity: 0 }.';
 const WORLD_RULE = 'Art direction: the whole page lives in one world that this brief suggests (for example a lit studio, a desk of paper and tape, a CRT and VHS shelf, orbit above the Earth, an arctic plain, a sunlit pantry) and every section borrows its materials, light and vocabulary, so nothing reads as a template. Compose like a film still: one subject per screen, deliberate negative space, a clear first, second and third thing to look at, and an editorial contrast between a large display line and small, calm labels. Motion is continuous and damped, never a gimmick that interrupts reading; small UI answers the hand. This is a quality bar, not a style to copy: a calm product page and a loud campaign both meet it.';
-const UI_RULE = 'Finished UI comes with the page; use it instead of writing your own. Buttons and button-like links: class="btn" (or "btn btn--solid" for the one primary action) with the label inside a <span>, so the label rolls to a fresh copy on hover and the button presses in. Questions and answers: <details data-accordion name="faq"><summary>question</summary><div>answer</div></details> (the answer opens with an animated height, one at a time; style the summary and give the answer padding). A row of cards, testimonials, specs or work to browse: <div data-slider> holding <div data-slides> (its children are the slides) plus <button type="button" class="btn" data-prev> and data-next buttons and a <div data-progress></div> bar; it drags, snaps, answers arrow keys and eases slides down as they leave the centre. A headline that should rise in word by word: data-split on the heading (instead of data-reveal). To flip one section to the other palette (a white stage for product shots, a dark panel on a light page), set data-theme="light" or "dark" on that section: every token swaps by itself, so write no colours of your own. A top navigation: real <a href="#id"> links to section ids in the order they appear on the page, labelled by what the section is (no numbers), grouped as a balanced row with the brand in the middle or at the left; the page glides to them, lands a pinned reel where its zoom has finished, and marks the link for the section in view with aria-current. A menu button for narrow screens is <button aria-controls="panel-id" aria-expanded="false"> with a hidden panel: the page opens and closes it, closes it on Escape, on an outside click and when a link is chosen. Write no scroll or menu JavaScript of your own.';
+const UI_RULE = 'Finished UI comes with the page; use it instead of writing your own. Buttons and button-like links: class="btn" (or "btn btn--solid" for the one primary action) with the label inside a <span>, so the label rolls to a fresh copy on hover and the button presses in. Questions and answers: <details data-accordion name="faq"><summary>question</summary><div>answer</div></details> (the answer opens with an animated height, one at a time; style the summary and give the answer padding). A row of cards, testimonials, specs or work to browse: <div data-slider> holding <div data-slides> (its children are the slides) plus <button type="button" class="btn" data-prev> and data-next buttons and a <div data-progress></div> bar; it drags, snaps, answers arrow keys and eases slides down as they leave the centre. A headline that should rise in word by word: data-split on the heading (instead of data-reveal). To flip one section to the other palette (a white stage for product shots, a dark panel on a light page), set data-theme="light" or "dark" on that section: every token swaps by itself, so write no colours of your own. A top navigation: real <a href="#id"> links to section ids in the order they appear on the page, labelled by what the section is (no numbers), grouped as a balanced row with the brand in the middle or at the left; the page glides to them, lands a pinned reel where its zoom has finished, and marks the link for the section in view with aria-current. A menu button is <button class="menu-bars" aria-label="Menu" aria-controls="panel-id" aria-expanded="false"></button> (the page draws two slanted bars that cross when open; write no label inside it) with a hidden panel: the page opens and closes it, closes it on Escape, on an outside click and when a link is chosen. Write no scroll or menu JavaScript of your own.';
 const CLICK_RULE = 'Below the landing screen, give this section one natural thing to click that changes what is shown, rather than more hover effects: tabs or a segmented control built with data-choose="name" (options are <button type="button" data-value="...">; panels marked data-when="name:value" swap in place, and the page handles clicks, arrow keys and aria-checked), for example plans by billing period, features by use, steps by stage. Keep the panels the same height so nothing jumps, and style the chosen option with a full hairline border and a tint.';
+const TURN_RULE = 'Chapters that turn like the faces of a prism: put data-turn on the section root and, inside it, one [data-turn-stage] holding two to eight [data-turn-face] children, each a full-screen chapter with an opaque background of its own. The page pins the section and, as the visitor scrolls, turns the stage 90 degrees about its vertical axis from one face to the next (a cube rotating in front of the camera), settling on each face; it marks the face in view with is-current, sets --turn (0 to 1) on the root, and dispatches a "turn" event on the root with event.detail = { index, progress }. Give each face its own colours through --brand-* properties when the brief names them. Without the scroll engine (reduced motion) the faces simply stack, so each must read on its own.';
+const TYPE_RULE = 'Prominent lines (the landing statement, section titles, a quote) can type themselves in: data-type on the heading types it letter by letter as dotted type, then a diagonal sweep fills it solid; use it instead of data-split on two to four lines on the page, never on body text. For a full-screen quote, put data-type="scroll" (and optionally data-type-range="0.1,0.85") on the heading inside a tall data-scrub wrapper with a sticky stage: it types, holds dotted and fills as the visitor scrolls, and you can scale the stage down from about 3 to 1 with calc() on --progress so the camera pulls back from giant dotted letters.';
+const MOTION_EXTRA_RULE = 'Transitions that carry the eye: data-slide="tilt" makes this section rise over the previous one with a slanted leading edge, banded in gold, that comes in fast and levels out slowly as it lands (use it for the first section after the landing screen). data-slide="flow" pours the page down from above like a waterfall: it drops in over the page before with a soft wave and a lit rim on its leading edge, its blocks settle a beat after it, and the page before dims and sinks, so there is never an empty frame (use it for the page-to-page changes after that; give the root an opaque background or a surface; never rotate or hide whole pages, and keep 3D canvases still while a page arrives). data-turn="fall" (instead of the prism) pours each face down from above like a waterfall, a soft wave on its leading edge outlined by a striped band and its blocks cascading in after it (never above the top of the screen) while the face before sinks away; set --fall-edge on a face to colour its outline in that face\'s own accent (use it for chapters read in order: a career, a timeline, clubs one after another; prefer it to the sideways prism, which reads as an awkward horizontal scroll). data-turn="fade" (instead of the prism) shows the faces one at a time, each dissolving and settling in as the visitor scrolls (a product sequence, a gallery of single objects). data-carry="name" on an element in an earlier section and data-carry-to="name" on its new place in this section fly a copy of it from one to the other as this section rises (a card from the landing screen landing in its slot); give both the same image and size them with CSS. Add data-carry-grow to the target when it is the next page\'s full-screen ground (its sticky stage or its root): then the source\'s own surface, emptied of its content, grows from the source into that ground as the page arrives, like a card opening into the next page. data-float on a figure holding a photographed cutout (a product, a boot, a bottle) makes it float, lean toward the cursor and turn left and right with a two-finger horizontal swipe or a drag (data-float="40" is the turn limit in degrees); the page draws its floor shadow and a light sweep inside its silhouette, so add no shadow of your own. data-sway on a cutout figure inside a data-hover element makes it drift a little toward the cursor (--sway sets the distance).';
+const COUNT_RULE = 'A figure that should count up as it comes into view: <data value="146" data-count>146</data> (write the final figure as the text too; the page counts from zero once, with tabular figures, and shows the figure at once under reduced motion). Use it only for real figures from the brief.';
+const MEDIA_RULE_HEAD = 'SUPPLIED MEDIA: the owner ships these files beside the page. Use them, at exactly these relative paths, wherever the brief asks; never invent other files, never load images from elsewhere, and do not use one where the brief says it belongs to another section. Images: <img src="..." alt="what it shows" width="..." height="..." loading="lazy" decoding="async"> (eager and fetchpriority="high" only for the landing screen\'s main image); a cutout (a transparent PNG of a person or object) stands free on the page with no frame, box, card or drop shadow, exactly as photographed, scaled so the subject reads first; a photo keeps its own frame. Videos: <video src="..." muted playsinline loop preload="metadata" poster="..."> with a play control of your own if it carries meaning. In a 3D scene, texture.image(src) and texture.video(videoElement) put them on surfaces, and a (light) file is a studio light: pass it to studio(st, { hdri: src }) in every 3D scene so metal, glass and lacquer reflect a real studio. A (model) file is a scanned 3D object (photogrammetry, real-world metres): load it with model(src, { width }) and use it instead of building that object from primitives, since a scan always reads more real than code; a scanned television goes through crt({ scan, screen, width }) with the screen box the brief gives, so pictures and video play on its own glass.';
+function mediaRule(media) {
+  return [MEDIA_RULE_HEAD, ...media.map((m) => `  ${m.src} (${m.kind}): ${m.about}`)].join('\n');
+}
+const SURFACE_RULES = {
+  leather: 'Leather is this page\'s physical surface. data-surface="leather" on any element gives it real pebbled leather in CSS (grain, soft sheen, a rolled edge that curls into shadow, and a raking light that follows the cursor across the grain so the pebbles stand up out of the hide); data-grain="aged" makes it a crackled, mottled aniline hide (use it for every large ground, so all the leather on the page is the same hide) and data-grain="fine" a tight small pebble (for small pieces: cards, tags, straps); adding data-stitch draws a saddle-stitched seam just inside its edge; set --leather to a leather colour (oxblood, tan, black) on that element if the brief asks for one. Use it for large grounds (the landing background, a cabinet, a chapter panel) so the page feels upholstered rather than printed, keep type on it in the palette\'s ink or accent, and use embossing (a light text-shadow above, a dark one below) instead of boxes. In 3D, finish.leather(color) is the same material.',
+};
 const PHYSICS_RULE = 'Give the 3D objects physics. Build them as separate glossy bodies (finish.plastic or finish.polished, bevelled shapes, many() when they repeat), give each a radius, and run physics(bodies, { bounds, gravity: 0 or a small negative, bounce: 0.6 }) with pointer(st) so the cursor pushes them and they collide and tumble. Drive it with live(st, dt => physics.step(dt, ptr)) so frames run only while objects are moving, and let them drop or drift in on the intro:done hand-off. Keep the scroll story readable: the bodies are the hero, text sits outside their bounds.';
 const AFTER_PORTAL_RULE = 'The previous section opens onto this one as a portal. Do not add data-slide to your root. Give your root an opaque background (var(--bg)) and a first screen worth revealing (a strong headline and one visual), because it is held still while the opening plays.';
 function explodeRule(required) {
   return `${required ? 'This page must include an exploded view. ' : ''}Exploded view: if the subject is a product or object made of parts, include a scroll chapter where it bursts apart and each part is shown on its own. Build every part as its own group with its own explosion vector (mostly along the view axis plus a lateral spread, larger for outer parts), stagger the parts so they burst in sequence rather than all at once (exploder), give each part a slow independent spin while apart so its hidden side shows, and finish the burst by 60% of its chapter so labels have time on screen. On load build the object one part at a time with explode(1 - follow().enter). Frame the exploded shot so the object fills at most 60% of the width, then label it with callouts(): the labels sit in columns OUTSIDE the silhouette and each leader line leaves its part from the outer edge, so no label or line ever covers the product. Show numbers only on narrow screens, with the names in a legend. The assembled object must look like the finished product (a closed case, no hardware showing through gaps); the inside appears only in the burst. DETAIL: every part must read as a designed object, never a bare primitive; a plain disc, ring or box means the part is unfinished. Give each part at least one real feature beyond its silhouette (bevelled edges, screw or rivet heads, knurling, serial or engraved text, inner steps, ribs, perforations, chips, connectors, a visible mechanism behind transparent parts), its own finish, and a clear edge highlight. Glass and other clear parts need a visible rim, bevel and reflection or they vanish against the background. Write the parts list first (name, material, three features each) and build every row of it.`;
 }
-const REALISM_RULE = 'Make the object look photographed, not modelled, and never leave it in a void: after building it call atmosphere(st, { top, bottom }) for a graded backdrop and haze in the page palette, ground(st, { at }) so it sits on a floor with real soft shadows and a contact shadow (at is the floor height below the object, up is "y" or "z" to match how your object stands), and post(st, { bloom, gain, vignette, grain }) for selective bloom on light sources only, a gentle grade, a vignette and fine grain (leave lift at 0: raised blacks read as a white haze over the colours). Then: bevel every hard edge (shape.extrude, shape.box), model the small parts that catch light (screws, raised markers, crowns, seams, printed or engraved text via texture.print), and vary finishes across parts. Physical material colours (steel, a blue dial, leather) may be literal; interface colours come from the tokens. Treat each scroll chapter as a shot with its own framing and lighting: relight between shots and mix continuous moves with hard cuts (cut: true). Keep under 500 draw calls (many() for repeats). Call ready() once built so the intro screen can leave, and run entrance motion from follow().enter.';
+const REALISM_RULE = 'Make the object look photographed, not modelled, and never leave it in a void: after building it call atmosphere(st, { top, bottom }) for a graded backdrop and haze in the page palette (or, when the section lays its objects over a CSS ground such as leather, keep the canvas transparent and skip atmosphere and post, whose grade draws an opaque frame), ground(st, { at }) so it sits on a floor with real soft shadows and a contact shadow (at is the floor height below the object, up is "y" or "z" to match how your object stands), and post(st, { bloom, gain, vignette, grain }) for selective bloom on light sources only, a gentle grade, a vignette and fine grain (leave lift at 0: raised blacks read as a white haze over the colours). Then: bevel every hard edge (shape.extrude, shape.box), model the small parts that catch light (screws, raised markers, crowns, seams, printed or engraved text via texture.print), and vary finishes across parts. Physical material colours (steel, a blue dial, leather) may be literal; interface colours come from the tokens. Treat each scroll chapter as a shot with its own framing and lighting: relight between shots and mix continuous moves with hard cuts (cut: true). Keep under 500 draw calls (many() for repeats). Call ready() once built so the intro screen can leave, and run entrance motion from follow().enter.';
 const CSS3D_RULE = 'Depth comes from CSS 3D: perspective on a parent, transform-style: preserve-3d, and small rotateX/rotateY tilts that follow the pointer through a few lines of JS writing CSS variables. Keep it subtle and do nothing under prefers-reduced-motion.';
-const KIT_API = 'Build the scene with the scene kit, which already handles everything that does not change between products, so your code only describes the object and its story. stage(canvas) returns st (renderer, scene, camera; set st.draw = () => pose the scene and st.after = () => post-render work; st.request(), st.wide, st.width, st.height) or null under reduced motion or without WebGL; studio(st) returns { relight(angle, exposure) }; finish.polished() .brushed() .machined() .perlage() .knurled() .gilt() .blued() .paint(color) .plastic(color) .rubber() .lume() .jewel() .glass() .surface(texture.grid({ colors })) are all fadeable; texture.print((ctx, size) => ...) for printed or engraved detail; shape.polygon(sides, r) .rounded(w, h, r) .points([[x, y]]) .hole(shape, r) .slots(shape, [[x, y, w, h]], r) (rounded openings: switch plates, grilles, vents) .cut(shape, w, h, r) .extrude(shape, depth, bevel) (a bevel of 0.05 or more is a rounded fillet, smaller is a crisp chamfer: give outer shells a fillet of 0.08 to 0.14 so their edges read as machined, not cut; pass [faceMaterial, sideMaterial]) .disc(r, h) .box(w, h, d, radius) .cap(w, d, h, { taper, radius, dish }) (a sculpted keycap or button with a dished top, toward +z) .lathe([[r, y]]); mesh(geo, mat, x, y, z), group(...), many(geo, mat, n, place) with around(n, r, z); exploder([{ obj, to: [x, y, z], spin: [x, y, z] }]) returns explode(t); fade(materials, amount) (glass is additive, so it fades by intensity); callouts(st, parts, labelElements, lineGroups) returns update() for st.after: it puts the labels in columns outside the silhouette of the object and starts each leader line on the outer edge of its part, so nothing covers the product; atlas(labels, { color }) and decals(atlas, indices, place) print a different label on each instanced part (keycap legends: pass [primary, secondary] for two-line cells); texture.rainbow(span) with finish.glow(texture or colour) for LED and underglow strips, where span is the width of the object so one wide band of colour sweeps across it rather than thin repeating streaks (scroll it with map.offset.x; add a slightly larger copy with finish.glow(texture, { halo: true }) for soft light spill); physics(bodies [{ obj, r }], { bounds, gravity, bounce }).step(dt, pointer) returns energy, pointer(st) is the cursor in the scene, live(st, tick) runs frames only while tick returns energy above 0.02; shots([{ at, cut, pose(t) }], st) returns play(progress); follow(root, st) returns { progress, open, enter } kept live from the page; chapters(root) toggles is-active on [data-at="from,to"]; atmosphere(st, { top, bottom, near, far }) adds a graded backdrop dome and fog; ground(st, { at, up, opacity }) adds a shadow-catching floor and a contact shadow and turns shadows on; post(st, { bloom, radius, gain, sat, vignette, grain }) renders through selective bloom (only finish.glow materials glow, in their own colour; metal and paint never haze), a colour grade, a vignette and grain; screens(st, object, { materials, colourways, light }) renders a still of the object into every canvas[data-screen] on the page from a named angle and colourway, re-renders it when its data-screen or data-colourway changes (data-choose groups change those), takes angles: { name: { rot: [x, y, z], zoom, light, aim: [x, y] } } to add or override views for objects that stand differently, and variants: { name: (on) => ... } that show or hide parts for a canvas marked data-variant="name" (for example a head-only watch without its bracelet), and lets the visitor drag a canvas[data-orbit] to turn the model; ease.smooth .mix .out3 .clamp; ready(st) renders the first frame, adds is-live to the canvas and tells the intro the scene is ready (ready(null) on fallback). Do not re-implement any of these. Structure the scene code as small named functions of 30 lines or fewer (for example layout(), makeParts(), direct()), and pass one options object to any function that needs more than three inputs, so a reviewer can audit it quickly.';
-const WEBGL_RULE_HTML = `This section owns the page's 3D scene. Put a <canvas data-scene> in it, plus a fallback inline SVG of the same object that stays visible until the canvas has is-live. The JS is an ES module: import { ... } from "druve/scene-kit" (and THREE from it or from "three"). ${KIT_API}`;
-const WEBGL_RULE_REACT = `This section owns the page's 3D scene. Render a <canvas data-scene> with a ref plus a static inline SVG of the object as fallback; build the scene in one useEffect with the scene kit (Next: import from '@/lib/scene-kit'; Vite: from '../lib/scene-kit.js') and dispose the renderer on cleanup. Next files start with 'use client'. ${KIT_API}`;
+const KIT_API = 'Build the scene with the scene kit, which already handles everything that does not change between products, so your code only describes the object and its story. stage(canvas) returns st (renderer, scene, camera; set st.draw = () => pose the scene and st.after = () => post-render work; st.request(), st.wide, st.width, st.height) or null under reduced motion or without WebGL; studio(st) returns { relight(angle, exposure) }; finish.polished() .brushed() .machined() .perlage() .knurled() .gilt() .blued() .paint(color) .plastic(color) .rubber() .lume() .jewel() .glass() .surface(texture.grid({ colors })) are all fadeable; texture.print((ctx, size) => ...) for printed or engraved detail; shape.polygon(sides, r) .rounded(w, h, r) .points([[x, y]]) .hole(shape, r) .slots(shape, [[x, y, w, h]], r) (rounded openings: switch plates, grilles, vents) .cut(shape, w, h, r) .extrude(shape, depth, bevel) (a bevel of 0.05 or more is a rounded fillet, smaller is a crisp chamfer: give outer shells a fillet of 0.08 to 0.14 so their edges read as machined, not cut; pass [faceMaterial, sideMaterial]) .disc(r, h) .box(w, h, d, radius) .cap(w, d, h, { taper, radius, dish }) (a sculpted keycap or button with a dished top, toward +z) .lathe([[r, y]]); mesh(geo, mat, x, y, z), group(...), many(geo, mat, n, place) with around(n, r, z); exploder([{ obj, to: [x, y, z], spin: [x, y, z] }]) returns explode(t); fade(materials, amount) (glass is additive, so it fades by intensity); callouts(st, parts, labelElements, lineGroups) returns update() for st.after: it puts the labels in columns outside the silhouette of the object and starts each leader line on the outer edge of its part, so nothing covers the product; atlas(labels, { color }) and decals(atlas, indices, place) print a different label on each instanced part (keycap legends: pass [primary, secondary] for two-line cells); texture.rainbow(span) with finish.glow(texture or colour) for LED and underglow strips, where span is the width of the object so one wide band of colour sweeps across it rather than thin repeating streaks (scroll it with map.offset.x; add a slightly larger copy with finish.glow(texture, { halo: true }) for soft light spill); physics(bodies [{ obj, r }], { bounds, gravity, bounce }).step(dt, pointer) returns energy, pointer(st) is the cursor in the scene, live(st, tick) runs frames only while tick returns energy above 0.02; shots([{ at, cut, pose(t) }], st) returns play(progress); follow(root, st) returns { progress, open, enter } kept live from the page; chapters(root) toggles is-active on [data-at="from,to"]; atmosphere(st, { top, bottom, near, far }) adds a graded backdrop dome and fog; ground(st, { at, up, opacity }) adds a shadow-catching floor and a contact shadow and turns shadows on; post(st, { bloom, radius, gain, sat, vignette, grain }) renders through selective bloom (only finish.glow materials glow, in their own colour; metal and paint never haze), a colour grade, a vignette and grain; screens(st, object, { materials, colourways, light }) renders a still of the object into every canvas[data-screen] on the page from a named angle and colourway, re-renders it when its data-screen or data-colourway changes (data-choose groups change those), takes angles: { name: { rot: [x, y, z], zoom, light, aim: [x, y] } } to add or override views for objects that stand differently, and variants: { name: (on) => ... } that show or hide parts for a canvas marked data-variant="name" (for example a head-only watch without its bracelet), and lets the visitor drag a canvas[data-orbit] to turn the model; texture.image(src, onLoad) loads a supplied image as a colour texture and texture.video(videoElement) streams a <video> onto a surface; texture.leather() and finish.leather(color) give pebbled leather, texture.wood() and finish.wood(color) a lacquered wood grain; card({ image, w, h, radius, depth, face, edge, pad, back, skin }) returns { group, done } for a rounded slab with the image on its face (trading cards, crests on plaques, photos in a mount; edge is a material such as finish.gilt(); skin: finish.leather(color) wraps the card in leather, raises the image on an inset plate with gilt piping and rolls the edge softly); ball(r) is a real panelled match ball and texture.panels() its { map, bump } (dark pentagons, seams) for anything panelled like one (a Ballon d\'Or uses the bump on polished gold); frame({ image, w, h, edge }) returns { group, done } for a framed picture behind glass; post(st, { ao: 0.6, aa: true }) adds ambient occlusion and SMAA for photographic contact and edges; studio(st, { hdri: "path.hdr" }) lights the scene with a supplied studio light file when the brief lists one (metal and glass then read as photographed); turntable(st, object, element) lets the visitor turn an object by dragging or by a two-finger horizontal swipe, with a slow idle turn, and returns tick(dt) for live(); crt({ width, cabinet, antenna }) returns { group, screen, show(texture, aspect), tick(dt), size } for an early-80s portable television (wood-grain vinyl, a silver bezel, chrome channel dials, a perforated speaker, a black plinth; it stands on its plinth) whose curved, round-cornered glass shows any texture with scanlines, a red-green-blue shadow mask, phosphor bloom, barrel distortion, a window reflection and a burst of static whenever show() changes the picture, and whose picture casts a soft flickering light on the room in front of it (it has cooling slots and rubber feet) (drive it with const wake = live(st, (dt) => tv.tick(dt)) and call wake() after each show(): tick returns energy while the static plays and while a video plays); ease.smooth .mix .out3 .clamp; model(src, { width }) loads a supplied scanned object (glTF/GLB) and returns { group, done, size } standing on its base (use it for every object the brief supplies a scan of); crt({ scan, screen: { x, y, w, h, z, bulge }, width }) is that television scan with the picture tube laid on its own glass (same show/tick API); ready(st) compiles every shader, renders the first frame, adds is-live to the canvas and tells the intro the scene is ready (ready(null) on fallback); soon(canvas, build) builds a lower scene ahead of time (when the browser is idle after load, or once the canvas is within two screens) and one scene at a time. Do not re-implement any of these. Structure the scene code as small named functions of 30 lines or fewer (for example layout(), makeParts(), direct()), and pass one options object to any function that needs more than three inputs, so a reviewer can audit it quickly.';
+// Distilled from the r3f-performance, -animation, -interaction, -postprocessing,
+// -shaders and -physics guidance, so every 3D section, in any stack, is written
+// the way a careful three.js engineer would write it the first time.
+const SCENE_CRAFT_RULE = 'Scene craft: anything that changes every frame is a mutation of an existing object (never React state, never a new Vector3, Color or array inside the loop: allocate once and reuse); every motion is scaled by the frame delta in seconds, and eased motion uses exponential damping (x += (target - x) * (1 - Math.exp(-k * dt))) so it settles the same at 60 and 120 Hz and can come to rest; render on demand and stop asking for frames once nothing moves; cap the pixel ratio at 2; reuse geometries and materials across copies and instance anything repeated (under a few hundred draw calls); one pipeline owns the final image (the composer applies tone mapping and output colour once, so a custom shader written for it must not convert colour again); bloom only what emits light; contact and corners need ambient occlusion (post ao) to read as real; give every surface a physically plausible finish (mirror metals with low roughness under the studio light, satin plastics, cloth that is rough and never shiny) and never leave a supporting part plain: plinths, plates, knobs, screws and bases get the same care as the hero object. Pointer input writes to plain variables that the frame loop reads; important actions also have a real button for keyboard and touch. If physics drives a body, the simulation alone moves it. Shader source must never contain a backtick or a dollar-brace, even in comments.';
+const WEBGL_RULE_HTML = `This section owns a 3D scene of its own (its own canvas and module; any other 3D section owns its own). Put a <canvas data-scene> in it, plus a fallback inline SVG of the same object that stays visible until the canvas has is-live. The JS is an ES module: import { ... } from "druve/scene-kit" (and THREE from it or from "three"). ${KIT_API}`;
+const WEBGL_RULE_REACT = `This section owns a 3D scene of its own. Render a <canvas data-scene> with a ref plus a static inline SVG of the object as fallback; build the scene in one useEffect with the scene kit (Next: import from '@/lib/scene-kit'; Vite: from '../lib/scene-kit.js') and dispose the renderer on cleanup. Next files start with 'use client'. In React, keep the whole scene imperative inside that one effect (the kit owns the frame loop); if you reach for @react-three/fiber instead, follow the same rules with useFrame((state, delta) => ...) mutating refs, frameloop="demand" with invalidate() for still scenes, dpr={[1, 2]}, and one EffectComposer that owns tone mapping. ${KIT_API}`;
 
 function formatSpec(plan, section) {
   const cls = `s-${section.id}`;
@@ -2498,25 +2925,36 @@ function formatSpec(plan, section) {
   ].join('\n');
 }
 
+// The page's main 3D scene: the first section that owns one. It alone takes
+// the portal, the exploded view, physics and product screens.
+export function mainScene(plan) {
+  return (plan.sections.find((s) => s.threeD) || {}).id ?? null;
+}
+
 export function buildSectionPrompt(plan, section) {
   const rules = BUILD_RULES.map((r) => `- ${r.replaceAll('{id}', section.id)}`);
   if (section.id === 'intro') return introPrompt(plan, section);
   if (plan.kind === 'landing') rules.push(`- ${WORLD_RULE}`);
   if (plan.interactive) rules.push(`- ${INTERACTIVE_RULE}`, `- ${UI_RULE}`);
   if (plan.fonts.wide) rules.push(`- ${plan.fonts.display} is very wide: keep display lines short, drop a step on long headings, and let an accent-face word break up the width.`);
-  if (plan.scrollTier === 'heavy') rules.push(`- ${HEAVY_RULE}`, `- ${SCRUB_RULE}`, `- ${FEEL_RULE}`, `- ${ZOOM_DRAW_RULE}`);
+  if (plan.scrollTier === 'heavy') rules.push(`- ${HEAVY_RULE}`, `- ${SCRUB_RULE}`, `- ${FEEL_RULE}`, `- ${ZOOM_DRAW_RULE}`, `- ${TURN_RULE}`);
+  if (plan.interactive) rules.push(`- ${COUNT_RULE}`);
+  if (plan.interactive && plan.scrollTier === 'heavy') rules.push(`- ${TYPE_RULE}`, `- ${MOTION_EXTRA_RULE}`);
+  if (plan.surface) rules.push(`- ${SURFACE_RULES[plan.surface]}`);
   if (plan.depthTier === 'css3d') rules.push(`- ${CSS3D_RULE}`);
+  const main = mainScene(plan) === section.id;
   if (section.threeD) {
-    rules.push(`- ${plan.stack === 'html' ? WEBGL_RULE_HTML : WEBGL_RULE_REACT}`, `- ${REALISM_RULE}`);
-    if (plan.scrollTier === 'heavy') rules.push(`- ${explodeRule(plan.explode)}`);
-    if (plan.portal) rules.push(`- ${portalRule(plan.portal)}`);
-    if (plan.physics) rules.push(`- ${PHYSICS_RULE}`);
-    if (plan.screens) rules.push(`- ${SCREENS_RULE_SCENE}`);
+    rules.push(`- ${plan.stack === 'html' ? WEBGL_RULE_HTML : WEBGL_RULE_REACT}`, `- ${REALISM_RULE}`, `- ${SCENE_CRAFT_RULE}`);
+    if (main && plan.scrollTier === 'heavy') rules.push(`- ${explodeRule(plan.explode)}`);
+    if (main && plan.portal) rules.push(`- ${portalRule(plan.portal)}`);
+    if (main && plan.physics) rules.push(`- ${PHYSICS_RULE}`);
+    if (main && plan.screens) rules.push(`- ${SCREENS_RULE_SCENE}`);
+    if (!main) rules.push('- This scene sits further down the page: build it with soon(canvas, build) so the landing screen loads first and this scene is built, compiled and drawn before the visitor reaches it (a camera that pops in late shows an empty frame), and call ready(st) when it is built.');
   }
   if (plan.screens && section.id === 'showcase') rules.push(`- ${SCREENS_RULE_SHOWCASE.replaceAll('{id}', 'colourways')}`);
   else if (plan.interactive && plan.kind === 'landing' && ['features', 'showcase', 'pricing', 'how'].includes(section.id)) rules.push(`- ${CLICK_RULE}`);
   const at = plan.sections.findIndex((x) => x.id === section.id);
-  if (plan.portal && at > 0 && plan.sections[at - 1].threeD) rules.push(`- ${AFTER_PORTAL_RULE}`);
+  if (plan.portal && at > 0 && plan.sections[at - 1].id === mainScene(plan)) rules.push(`- ${AFTER_PORTAL_RULE}`);
   const what = plan.kind === 'app' ? 'a web app screen' : plan.kind === 'component' ? 'a UI component' : 'a landing page';
   return [
     `You write one section of ${what}. Each section is written separately and assembled by code.`,
@@ -2531,6 +2969,7 @@ export function buildSectionPrompt(plan, section) {
     'RULES:',
     ...rules,
     '',
+    ...(plan.media?.length ? [mediaRule(plan.media), ''] : []),
     'AVAILABLE CSS VARIABLES (defined for light and dark themes): --bg --surface --ink --muted --line --accent --accent-ink; --font-display --font-body --font-accent; --step--1 to --step-5 (fluid type scale); --space-1 to --space-8; --radius-s --radius-m --radius-l --radius-pill; --ease --dur-1 --dur-2 --dur-3. Class "wrap" centres content at page width.',
     '',
     formatSpec(plan, section),
@@ -2553,6 +2992,8 @@ function introPrompt(plan, section) {
     '- Strokes between 0.6 and 1.6, round caps and joins, no fills except tiny label text (fill="currentColor", font-size 6 to 9 in viewBox units).',
     '- About 12 to 30 paths: enough to read as a technical sketch, few enough to draw in under two seconds.',
     '- No comments, no style attributes, no colours.',
+    '- After the svg, one <p class="intro-line"> of at most 14 words saying what this site is about, in the brief\'s own terms (the page shows it under the drawing).',
+    ...(plan.surface === 'leather' ? ['- The page presses this screen into stitched leather: the drawing is debossed into the hide and the title is embossed in foil, so draw a clean emblem or outline of the subject (a monogram, a crest, a silhouette) rather than a construction drawing with dimension lines.'] : []),
     '',
     formatSpec(plan, section),
   ].join('\n');
@@ -2772,13 +3213,23 @@ function sceneIssues(plan, section, source) {
   if (plan.sections.some((x) => x.id === 'intro') && !/scene:ready|\bready\(/.test(source)) issues.push({ rule: 'scene-ready', fixed: false, detail: 'never dispatches "scene:ready"; the intro screen will wait out its 9 second limit' });
   const long = longestFunction(source);
   if (long.lines > 60) issues.push({ rule: 'scene-structure', fixed: false, detail: `function ${long.name} is ${long.lines} lines; split the scene into named functions of 30 lines or fewer (for example layout(), makeCaps(), direct())` });
-  if (plan.screens && !/\bscreens\(/.test(source)) issues.push({ rule: 'screens', fixed: false, detail: 'the showcase expects product screens, but the scene never calls screens(); its canvases will stay empty' });
+  const main = mainScene(plan) === section.id;
+  if (main && plan.screens && !/\bscreens\(/.test(source)) issues.push({ rule: 'screens', fixed: false, detail: 'the showcase expects product screens, but the scene never calls screens(); its canvases will stay empty' });
   if (/\.project\(/.test(source) && !/\bcallouts\(/.test(source)) issues.push({ rule: 'labels', fixed: false, detail: 'projects labels itself; use callouts() so labels and leader lines stay outside the product' });
-  if (plan.portal) {
+  if (main && plan.portal) {
     if (!/\bdata-portal\b/.test(source) || !/\bdata-stage\b/.test(source)) issues.push({ rule: 'portal', fixed: false, detail: `the section root needs data-portal="${plan.portal}" and a sticky child marked data-stage` });
     else if (!/['"]portal['"]|\bfollow\(/.test(source)) issues.push({ rule: 'portal', fixed: false, detail: 'the scene never listens for the "portal" event, so its objects will not move out of the way of the opening' });
   }
   return issues;
+}
+
+// Every file a section points at must be one the owner supplied: a made-up
+// path is a broken image on the finished page.
+function mediaIssues(plan, source) {
+  const known = new Set((plan.media ?? []).map((m) => m.src));
+  const used = [...source.matchAll(/\b(?:src|poster)=["']([^"'{}]+)["']|texture\.(?:image)\(\s*["']([^"']+)["']/g)].map((m) => m[1] || m[2]).filter((u) => !/^(?:data:|https?:|blob:|#)/.test(u) && /\.[a-z0-9]{2,4}$/i.test(u));
+  const unknown = [...new Set(used.filter((u) => !known.has(u)))];
+  return unknown.length ? [{ rule: 'media', fixed: false, detail: `points at ${unknown.length} file(s) the brief did not supply (${unknown.slice(0, 3).join(', ')}); use only the SUPPLIED MEDIA paths` }] : [];
 }
 
 export function lintSection(plan, section, parsed) {
@@ -2865,6 +3316,7 @@ export function lintSection(plan, section, parsed) {
 
   if (!markup.includes(`s-${section.id}`)) issues.push({ rule: 'root-class', fixed: false, detail: `root element is missing class "s-${section.id}"` });
   if (/<img\b[^>]*\bsrc=["']https?:/i.test(markup)) issues.push({ rule: 'images', fixed: false, detail: 'loads an external image' });
+  issues.push(...mediaIssues(plan, `${markup}\n${out.js ?? ''}`));
   const emoji = (markup.match(/\p{Extended_Pictographic}/gu) ?? []).filter((c) => !'©®™'.includes(c));
   if (emoji.length) issues.push({ rule: 'emoji', fixed: false, detail: `uses ${emoji.length} emoji` });
   const cards = (markup.match(/class(?:Name)?=["'][^"']*\bcard\b/g) ?? []).length;
@@ -2950,7 +3402,7 @@ function tokenCss(plan) {
     `  --font-accent: ${accent}, cursive;`,
     `  --accent-scale: ${f.accentScale};`,
     `  --display-weight: ${f.displayWeight};`,
-    `  --display-tracking: ${f.wide ? '0.01em' : '-0.02em'}; --display-case: ${f.wide ? 'uppercase' : 'none'};`,
+    `  --display-tracking: ${f.wide ? '0.01em' : f.upper ? '0.005em' : '-0.02em'}; --display-case: ${f.wide || f.upper ? 'uppercase' : 'none'};`,
     '  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.9rem); --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);',
     '  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem); --step-2: clamp(1.45rem, 1.25rem + 1vw, 2rem);',
     f.wide ? '  --step-3: clamp(1.7rem, 1.3rem + 1.6vw, 2.6rem); --step-4: clamp(1.9rem, 1.3rem + 2.6vw, 3.4rem);' : '  --step-3: clamp(1.8rem, 1.4rem + 2vw, 3rem); --step-4: clamp(2.3rem, 1.6rem + 3.5vw, 4.5rem);',
@@ -3008,6 +3460,8 @@ const BASE_CSS = [
   '[data-zoom] { scale: var(--zoom, 1); }',
   '[data-hover="tilt"] { transform: perspective(60rem) rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 9deg)); transition: transform var(--dur-1) var(--ease); }',
   '[data-hover="magnet"] { transition: translate var(--dur-1) var(--ease); }',
+  // A reveal layer is decoration under the cursor: without a cursor it never shows.
+  '@media not ((hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)) { [data-hover="reveal"] > [data-hover-layer] { display: none; } }',
   '@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {',
   '  [data-hover="reveal"] > [data-hover-layer] { position: absolute; inset: 0; pointer-events: none; opacity: 0; -webkit-mask-image: radial-gradient(circle 9rem at var(--mx, 50%) var(--my, 50%), #000 55%, transparent); mask-image: radial-gradient(circle 9rem at var(--mx, 50%) var(--my, 50%), #000 55%, transparent); transition: opacity var(--dur-2) var(--ease); }',
   '  [data-hover="reveal"].is-hover > [data-hover-layer] { opacity: 1; }',
@@ -3015,6 +3469,32 @@ const BASE_CSS = [
   '  [data-hover="lift"].is-hover [data-hover-show], [data-hover="lift"]:focus-within [data-hover-show] { opacity: 1; transform: none; }',
   '  [data-hover="lift"] [data-hover-show]:nth-child(2) { transition-delay: 60ms; } [data-hover="lift"] [data-hover-show]:nth-child(3) { transition-delay: 120ms; }',
   '}',
+  // Dotted type: each letter a halftone of its own colour until the sweep fills it.
+  '.type-w { display: inline-block; white-space: nowrap; }',
+  '.is-type .type-c { opacity: 0; -webkit-text-fill-color: transparent; background-image: radial-gradient(circle, currentColor 0 30%, transparent 36%); background-size: 0.07em 0.07em; -webkit-background-clip: text; background-clip: text; transition: opacity 0.08s linear, -webkit-text-fill-color 0.5s ease; }',
+  '.is-type .type-c.is-typed { opacity: 1; }',
+  // A line typed on scroll is already there as faint dots before its typing reaches it, so a full-screen quote never opens on an empty page.
+  '.is-type[data-type="scroll"] .type-c { opacity: 0.3; }',
+  '.is-type[data-type="scroll"] .type-c.is-typed { opacity: 1; }',
+  '.is-type .type-c.is-filled { -webkit-text-fill-color: currentColor; }',
+  '.is-type.is-typing .type-c.is-caret::after { content: ""; display: inline-block; width: 0.06em; height: 0.8em; margin-left: 0.04em; background: currentColor; -webkit-text-fill-color: currentColor; vertical-align: -0.05em; animation: type-caret 0.7s steps(1) infinite; }',
+  '@keyframes type-caret { 50% { opacity: 0; } }',
+  // Floating objects: a lean, a bob, a light sweep inside the silhouette and a floor shadow.
+  '[data-float] { position: relative; perspective: 1400px; touch-action: pan-y; cursor: grab; }',
+  '[data-float] > img { display: block; width: 100%; height: auto; transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); animation: float-bob 6.5s ease-in-out infinite; will-change: transform; }',
+  '[data-float]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent calc(var(--sheen, 50%) - 16%), rgb(255 255 255 / 0.32) var(--sheen, 50%), transparent calc(var(--sheen, 50%) + 16%)); mix-blend-mode: soft-light; -webkit-mask: var(--float-mask) center / 100% 100% no-repeat; mask: var(--float-mask) center / 100% 100% no-repeat; transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); animation: float-bob 6.5s ease-in-out infinite; }',
+  '[data-float]::before { content: ""; position: absolute; left: 18%; right: 18%; bottom: -7%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.42), transparent); animation: float-shadow 6.5s ease-in-out infinite; }',
+  '@keyframes float-bob { 50% { translate: 0 -2.4%; } } @keyframes float-shadow { 50% { scale: 0.82; opacity: 0.7; } }',
+  // Cutouts that answer the cursor: they drift toward it, inheriting --px from a data-hover ancestor.
+  '[data-sway] { translate: calc(var(--px, 0) * var(--sway, 18px)) 0; rotate: y calc(var(--px, 0) * 3deg); transition: translate 1.1s cubic-bezier(0.16, 1, 0.3, 1), rotate 1.1s cubic-bezier(0.16, 1, 0.3, 1); }',
+  // The menu button: two slanted bars that cross when open.
+  '.menu-bars { position: relative; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }',
+  '.menu-bars::before, .menu-bars::after { content: ""; position: absolute; right: 18%; height: 3px; border-radius: 1px; background: currentColor; transform: skewX(-28deg); transition: top var(--dur-2) var(--ease), rotate var(--dur-2) var(--ease), left var(--dur-2) var(--ease); }',
+  '.menu-bars::before { top: 38%; left: 18%; } .menu-bars::after { top: 56%; left: 32%; }',
+  '.menu-bars:hover::after { left: 18%; } .menu-bars[aria-expanded="true"]::before { top: 47%; rotate: 45deg; } .menu-bars[aria-expanded="true"]::after { top: 47%; left: 18%; rotate: -45deg; }',
+  '@media (prefers-reduced-motion: reduce) { [data-float] > img, [data-float]::after, [data-float]::before { animation: none; } [data-sway] { translate: none; rotate: none; } }',
+  '.carry-ghost { position: fixed; z-index: 45; margin: 0; pointer-events: none; visibility: hidden; transform-origin: 50% 50%; will-change: transform, left, top, width, height; }',
+  '.carry-grow { z-index: 40; border-style: solid; box-shadow: 0 2rem 5rem rgb(0 0 0 / 0.5); }',
   '.scene-cut { position: absolute; inset: 0; z-index: 2; background: var(--bg); opacity: 0; pointer-events: none; } .scene-cut.is-cut { animation: scene-cut 380ms cubic-bezier(0.3, 0, 0.2, 1); } @keyframes scene-cut { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }',
   // Liquid glass: each drop refracts the page through an SVG lens filter
   // (frosted blur where that is unsupported). The gloss is drawn here: a
@@ -3074,8 +3554,26 @@ const BASE_CSS = [
   '.portal-ring { position: fixed; left: 50%; top: 50%; z-index: 5; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, #fff 80%, var(--accent)), 0 0 28px 6px color-mix(in srgb, var(--accent) 55%, transparent); opacity: 0; will-change: transform, opacity; }',
   '[data-portal="wipe-x"] > [data-stage] { translate: calc(var(--open, 0) * -100%) 0; }',
   '[data-portal="wipe-y"] > [data-stage] { translate: 0 calc(var(--open, 0) * -100%); }',
+  // Turning chapters: once the page takes over, the faces sit on the sides of a
+  // prism that turns 90 degrees per chapter; without it they simply stack.
+  '.is-turning [data-turn-stage] { position: relative; height: 100vh; overflow: hidden; perspective: 2200px; perspective-origin: 50% 50%; }',
+  '.is-turning [data-turn-face] { position: absolute; inset: 0; backface-visibility: hidden; transform-origin: 50% 50%; will-change: transform; filter: brightness(calc(0.45 + var(--face, 1) * 0.55)); }',
+  // data-turn="fade": one face at a time, the next settling in as the last dissolves.
+  '.is-fading [data-turn-stage] { perspective: none; } .is-fading [data-turn-face] { will-change: transform, opacity, filter; }',
+  // The waterfall: no perspective and no brightness filter (a filter on a full-screen face repaints it every frame).
+  '.is-falling [data-turn-stage] { perspective: none; } .is-falling [data-turn-face] { filter: none; will-change: transform, clip-path; }',
+  '.fall-edge { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; visibility: hidden; pointer-events: none; background: linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 45%, rgb(0 0 0 / 0.35)), repeating-linear-gradient(-58deg, var(--fall-edge, var(--accent)) 0 8px, color-mix(in srgb, var(--fall-edge, var(--accent)) 58%, black) 8px 11px); }',
   // Pages that slide up over the previous one.
   '[data-slide] { position: relative; background: var(--bg); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: 0 -1px 0 var(--line), 0 -1.5rem 3rem rgb(0 0 0 / 0.28); }',
+  // data-slide="tilt": the page rises with a slanted leading edge that levels out as it lands.
+  '[data-slide="tilt"] { border-radius: 0; box-shadow: none; clip-path: polygon(0 calc(var(--tilt, 0) * 22vh), 100% 0, 100% 100%, 0 100%); }',
+  // The slanted edge carries a thick gold band with fine diagonal stripes, following the slant as it levels out.
+  '.slide-edge { position: absolute; inset: 0 0 auto; z-index: 20; height: calc(22vh + 30px); pointer-events: none; opacity: min(1, calc(var(--tilt, 0) * 6)); clip-path: polygon(0 calc(var(--tilt, 0) * 22vh), 100% 0, 100% 24px, 0 calc(var(--tilt, 0) * 22vh + 24px)); background: repeating-linear-gradient(-58deg, var(--accent) 0 8px, color-mix(in srgb, var(--accent) 62%, var(--bg)) 8px 11px), var(--accent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 50%, transparent); }',
+  '.slide-edge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 40%, rgb(0 0 0 / 0.25)); }',
+  // data-slide="flow": the page's edge is the wave of its own surface running ahead of it.
+  '[data-slide="flow"] { border-radius: 0; box-shadow: none; }',
+  '.flow-backing { position: fixed; inset: 0; z-index: -1; visibility: hidden; pointer-events: none; }',
+  '.flow-rim { position: absolute; left: 0; right: 0; top: 0; height: 100vh; z-index: 40; visibility: hidden; pointer-events: none; background: var(--flow-edge, color-mix(in srgb, var(--accent) 75%, white 10%)); }',
   '.is-under { position: sticky; }',
   '.slide-shade { position: absolute; inset: 0; z-index: 30; background: var(--bg); opacity: 0; pointer-events: none; }',
   // The intro screen: the section supplies only the drawing.
@@ -3086,20 +3584,169 @@ const BASE_CSS = [
   '.intro-title { position: absolute; left: var(--space-5); top: var(--space-5); margin: 0; font-family: var(--font-display); font-size: var(--step-0); letter-spacing: 0.35em; text-transform: uppercase; }',
   '.intro-count { position: absolute; right: var(--space-5); bottom: var(--space-5); margin: 0; font-family: var(--font-display); font-size: var(--step-3); font-variant-numeric: tabular-nums; }',
   '.intro-note { position: absolute; left: var(--space-5); bottom: var(--space-5); margin: 0; font-size: var(--step--1); letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }',
+  '.intro-line { position: absolute; left: 50%; bottom: max(var(--space-8), 13vh); translate: -50% 0; width: min(34ch, 86vw); margin: 0; text-align: center; font-size: var(--step-0); line-height: 1.5; color: var(--muted); opacity: 0; animation: intro-fade 0.9s 0.5s forwards; }',
   '.s-intro.is-out { transform: translateY(-100%); visibility: hidden; }',
   '.intro-lock, .intro-lock body { overflow: hidden; }',
   '@keyframes intro-draw { to { stroke-dashoffset: 0; } } @keyframes intro-fade { to { opacity: 1; } } @keyframes intro-fallback { to { visibility: hidden; } }',
   '@media (prefers-reduced-motion: reduce) { .s-intro { display: none; } }',
   '@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }',
 ].join('\n');
-// The mirror portal's glint ring ships only on pages that use the mirror.
-const baseCss = (plan) => (plan.portal === 'mirror' ? BASE_CSS : BASE_CSS.split('\n').filter((l) => !l.startsWith('.portal-ring')).join('\n'));
+// Leather the way premium sites build it: a flat hide colour with a pebble
+// tile laid over it twice, its lit rims in screen and its crevices in
+// multiply, then a soft light falloff and a darkened edge. The tiles are
+// generated once in the page (initLeather), so the page ships no image.
+// data-grain="fine" is a tight, small pebble (a football, a wallet); the
+// default is a soft, large pebble like a luxury bag; data-grain="aged" is a
+// crackled, mottled aniline hide. data-stitch adds a
+// saddle-stitched seam just inside the edge.
+const LEATHER_CSS = [
+  ':where([data-surface="leather"]) { --leather: #3a0d10; --grain-size: 300px; --leather-hi: var(--leather-hi-bag, none); --leather-lo: var(--leather-lo-bag, none); position: relative; isolation: isolate; }',
+  ':where([data-surface="leather"][data-grain="aged"]) { --grain-size: 420px; --leather-hi: var(--leather-hi-aged, none); --leather-lo: var(--leather-lo-aged, none); }',
+  ':where([data-surface="leather"][data-grain="fine"]) { --grain-size: 150px; --leather-hi: var(--leather-hi-fine, none); --leather-lo: var(--leather-lo-fine, none); }',
+  '[data-surface="leather"], .s-intro[data-surface="leather"] { background-color: var(--leather); background-image: radial-gradient(ellipse 70% 55% at 34% 16%, rgb(255 236 214 / 0.2), transparent 62%), radial-gradient(ellipse 120% 100% at 50% 42%, transparent 46%, rgb(0 0 0 / 0.6)), var(--leather-hi), var(--leather-lo); background-size: 100% 100%, 100% 100%, var(--grain-size) var(--grain-size), var(--grain-size) var(--grain-size); background-blend-mode: soft-light, multiply, screen, multiply; }',
+  // A rolled edge: a lit lip on top, a hairline where the hide is cut, and the edge curling away into shadow.
+  '[data-surface="leather"] { box-shadow: inset 0 1px 0 rgb(255 238 216 / 0.09), inset 0 0 0 1px rgb(0 0 0 / 0.28), inset 0 0.7rem 1.4rem -0.7rem rgb(0 0 0 / 0.4), inset 0 -0.9rem 1.6rem -0.8rem rgb(0 0 0 / 0.5); }',
+  // The seam: thread standing proud (its own lit top and cast shadow) in a pressed groove with a lit lower lip.
+  '[data-surface="leather"][data-stitch]::after { content: ""; position: absolute; inset: clamp(10px, 1.4vw, 18px); z-index: 0; border-radius: inherit; border: 1.6px dashed color-mix(in srgb, var(--stitch, var(--accent)) 78%, white 8%); filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.7)) drop-shadow(0 -0.5px 0 rgb(255 240 220 / 0.25)); pointer-events: none; }',
+  '[data-surface="leather"][data-stitch]::before { content: ""; position: absolute; inset: calc(clamp(10px, 1.4vw, 18px) - 3px); z-index: 0; border-radius: inherit; box-shadow: inset 0 1.5px 2px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 240 220 / 0.07); pointer-events: none; }',
+  // A raking light that follows the cursor: it brightens the grain's lit rims near it (the same tile, kept in register), so the pebbles stand up out of the hide.
+  '.leather-light { position: absolute; z-index: -1; left: 0; top: 0; width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease); background-image: radial-gradient(closest-side, rgb(255 226 190 / 0.12), transparent), var(--leather-hi); background-size: 100% 100%, var(--grain-size) var(--grain-size); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent); mask: radial-gradient(closest-side, #000 10%, transparent); mix-blend-mode: screen; will-change: transform; }',
+  '.is-lit > .leather-light { opacity: 1; }',
+  '.s-intro[data-surface="leather"] { color: var(--accent); }',
+  // No filter on the drawing, so its stroke animation stays cheap to repaint.
+  '.s-intro[data-surface="leather"] svg { color: color-mix(in srgb, var(--accent) 82%, var(--leather)); }',
+  '.s-intro[data-surface="leather"] .intro-title { left: 50%; top: max(var(--space-7), 9vh); translate: -50% 0; width: max-content; max-width: 90vw; text-align: center; font-size: var(--step-4); letter-spacing: 0.16em; color: var(--accent); text-shadow: 0 0.06em 0.18em rgb(0 0 0 / 0.45); }',
+  '.s-intro[data-surface="leather"] .intro-count, .s-intro[data-surface="leather"] .intro-note { color: color-mix(in srgb, var(--accent) 70%, var(--ink)); }',
+].join('\n');
+
+// Seamless pebble tiles, made once: jittered cells on a wrapping grid, each a
+// soft dome (distance to the cell border), lit from the top left. "hi" is the
+// lit rims on black (for screen), "lo" the crevices on white (for multiply).
+const LEATHER_FN = String.raw`function blurWrap(H, n, r) {
+  var T = new Float32Array(n * n), O = new Float32Array(n * n), x, y, k, a;
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) { a = 0; for (k = -r; k <= r; k++) a += H[y * n + (x + k + n) % n]; T[y * n + x] = a / (2 * r + 1); }
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) { a = 0; for (k = -r; k <= r; k++) a += T[((y + k + n) % n) * n + x]; O[y * n + x] = a / (2 * r + 1); }
+  return O;
+}
+function leatherTiles(n, cells, soft) {
+  var cs = n / cells, pts = [], H = new Float32Array(n * n), x, y, i, j;
+  for (j = 0; j < cells; j++) for (i = 0; i < cells; i++) pts.push([(i + 0.18 + Math.random() * 0.64) * cs, (j + 0.18 + Math.random() * 0.64) * cs]);
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    var gi = Math.floor(x / cs), gj = Math.floor(y / cs), f1 = 1e9, f2 = 1e9;
+    for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+      var ci = gi + di, cj = gj + dj, wi = (ci + cells) % cells, wj = (cj + cells) % cells, p = pts[wj * cells + wi];
+      var px = p[0] + (ci - wi) * cs, py = p[1] + (cj - wj) * cs, d = Math.hypot(px - x, py - y);
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+    }
+    var e = Math.min(1, (f2 - f1) / (cs * soft));
+    H[y * n + x] = Math.pow(e, 0.45) + (Math.random() - 0.5) * 0.05;
+  }
+  H = blurWrap(blurWrap(H, n, 2), n, 1);
+  var hi = new ImageData(n, n), lo = new ImageData(n, n), L = [-0.55, -0.62, 0.56];
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    var k = y * n + x, nx = (H[y * n + (x + n - 1) % n] - H[y * n + (x + 1) % n]) * 2.2, ny = (H[((y + n - 1) % n) * n + x] - H[((y + 1) % n) * n + x]) * 2.2;
+    var len = Math.hypot(nx, ny, 1), dif = (nx * L[0] + ny * L[1] + L[2]) / len;
+    var lit = Math.max(0, dif - 0.58) * 2.2, crev = 1 - Math.min(1, H[k] / 0.5), shade = Math.max(0, 0.52 - dif) * 0.7;
+    var h = Math.min(255, Math.pow(lit, 1.5) * 190), l = 255 * (1 - Math.min(0.7, crev * 0.5 + shade));
+    hi.data[k * 4] = hi.data[k * 4 + 1] = hi.data[k * 4 + 2] = h; hi.data[k * 4 + 3] = 255;
+    lo.data[k * 4] = lo.data[k * 4 + 1] = lo.data[k * 4 + 2] = l; lo.data[k * 4 + 3] = 255;
+  }
+  return [hi, lo];
+}
+// Aged, crackled hide (aniline leather): a fine network of creases that catch
+// the light over a mottled, uneven tone, darker in some patches than others.
+function mottle(n, cells) {
+  var g = [], i, j, M = new Float32Array(n * n), cs = n / cells;
+  for (i = 0; i < cells * cells; i++) g.push(Math.random());
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+    var gx = x / cs, gy = y / cs, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    var v = function (a, b) { return g[((b + cells) % cells) * cells + (a + cells) % cells]; };
+    M[y * n + x] = (v(x0, y0) * (1 - sx) + v(x0 + 1, y0) * sx) * (1 - sy) + (v(x0, y0 + 1) * (1 - sx) + v(x0 + 1, y0 + 1) * sx) * sy;
+  }
+  return M;
+}
+function crackLayer(n, cells, warp) {
+  var cs = n / cells, pts = [], C = new Float32Array(n * n), x, y, i, j;
+  for (j = 0; j < cells; j++) for (i = 0; i < cells; i++) pts.push([(i + Math.random()) * cs, (j + Math.random()) * cs]);
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+    var k = y * n + x, wx = (x + (warp[0][k] - 0.5) * cs * 0.55 + n) % n, wy = (y + (warp[1][k] - 0.5) * cs * 0.55 + n) % n;
+    var gi = Math.floor(wx / cs), gj = Math.floor(wy / cs), f1 = 1e9, f2 = 1e9;
+    for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+      var ci = gi + di, cj = gj + dj, wi = (ci + cells) % cells, wj = (cj + cells) % cells, p = pts[wj * cells + wi];
+      var d = Math.hypot(p[0] + (ci - wi) * cs - wx, p[1] + (cj - wj) * cs - wy);
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+    }
+    C[k] = Math.max(0, 1 - (f2 - f1) / 0.9);
+  }
+  return C;
+}
+function crackleTiles(n) {
+  var warp = [mottle(n, 12), mottle(n, 12)], fine = crackLayer(n, 88, warp), wide = crackLayer(n, 34, [mottle(n, 8), mottle(n, 8)]);
+  // Three octaves of mottle, so the blotches are soft clouds with no grid in them (a single coarse octave showed as blocky squares on a pale hide).
+  var big = mottle(n, 4), mid = mottle(n, 13), small = mottle(n, 29), breakA = mottle(n, 24), hi = new ImageData(n, n), lo = new ImageData(n, n);
+  for (var k = 0; k < n * n; k++) {
+    var tone = big[k] * 0.42 + mid[k] * 0.36 + small[k] * 0.22, open = Math.max(0, (breakA[k] - 0.46) / 0.54);
+    // Fine, broken crazing that shows in the light, not a white web over the whole hide.
+    var crack = Math.min(1, fine[k] * open * 0.7 + wide[k] * 0.22), grain = Math.random();
+    var h = Math.min(255, (crack * (0.07 + tone * 0.2) + grain * 0.045) * 255);
+    var l = 255 * (1 - Math.min(0.8, (1 - tone) * 0.26 + crack * 0.16 + grain * 0.05));
+    hi.data[k * 4] = hi.data[k * 4 + 1] = hi.data[k * 4 + 2] = h; hi.data[k * 4 + 3] = 255;
+    lo.data[k * 4] = lo.data[k * 4 + 1] = lo.data[k * 4 + 2] = l; lo.data[k * 4 + 3] = 255;
+  }
+  return [hi, lo];
+}
+function initLeather() {
+  if (!document.querySelector('[data-surface="leather"]')) return;
+  var root = document.documentElement;
+  var put = function (name, img) {
+    var c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height; c.getContext("2d").putImageData(img, 0, 0);
+    c.toBlob(function (b) { if (b) root.style.setProperty(name, "url(" + URL.createObjectURL(b) + ")"); });
+  };
+  var bag = leatherTiles(512, 46, 0.55), fine = leatherTiles(384, 48, 0.5);
+  put("--leather-hi-bag", bag[0]); put("--leather-lo-bag", bag[1]);
+  put("--leather-hi-fine", fine[0]); put("--leather-lo-fine", fine[1]);
+  if (document.querySelector('[data-grain="aged"]')) { var aged = crackleTiles(512); put("--leather-hi-aged", aged[0]); put("--leather-lo-aged", aged[1]); }
+  leatherLight();
+}
+// The raking light: one lamp per leather surface, made when the cursor first
+// crosses it. It moves by transform only, once a frame, and counter-shifts
+// its grain so the lit pebbles stay in register with the hide underneath.
+function leatherLight() {
+  if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var on = null, x = -1, y = -1, raf = 0;
+  var lamp = function (el) { var l = el.querySelector(":scope > .leather-light"); if (!l) { l = document.createElement("span"); l.className = "leather-light"; l.setAttribute("aria-hidden", "true"); el.insertBefore(l, el.firstChild); } return l; };
+  var paint = function () {
+    raf = 0;
+    var hit = document.elementFromPoint(x, y), el = hit && hit.closest('[data-surface="leather"]:not(.s-intro)');
+    if (on && on !== el) on.classList.remove("is-lit");
+    on = el; if (!el) return;
+    var b = el.getBoundingClientRect(), l = lamp(el), lx = x - b.left, ly = y - b.top;
+    l.style.transform = "translate3d(" + lx.toFixed(0) + "px, " + ly.toFixed(0) + "px, 0)";
+    l.style.backgroundPosition = "0 0, calc(35vmax - " + lx.toFixed(0) + "px) calc(35vmax - " + ly.toFixed(0) + "px)";
+    el.classList.add("is-lit");
+  };
+  var ask = function () { if (!raf && x >= 0) raf = requestAnimationFrame(paint); };
+  addEventListener("pointermove", function (e) { x = e.clientX; y = e.clientY; ask(); }, { passive: true });
+  addEventListener("scroll", ask, { passive: true });
+}`;
+// The mirror portal's glint ring ships only on pages that use the mirror, and
+// a surface's CSS only on pages made of it.
+const baseCss = (plan) => [plan.portal === 'mirror' ? BASE_CSS : BASE_CSS.split('\n').filter((l) => !l.startsWith('.portal-ring')).join('\n'), plan.surface === 'leather' ? LEATHER_CSS : ''].filter(Boolean).join('\n');
 
 const APP_LAYOUT_CSS = '.app-layout { display: grid; gap: var(--space-5); padding: var(--space-5); min-height: 100vh; } @media (min-width: 64rem) { .app-layout { grid-template-columns: 16rem minmax(0, 1fr) 22rem; align-items: start; } }';
 
 // Runs before first paint so the saved or system theme never flashes.
 // Also notes a 3D scene that finished before the motion code was listening
 // (React runs a section's effect before the motion root's).
+// A monogram favicon from the title's initials in the page's own colours, so
+// the tab is branded and the browser never asks for a missing /favicon.ico.
+const faviconTag = (plan) => {
+  const t = (plan.tokens && plan.tokens.dark) || { bg: '#111111', accent: '#dddddd' };
+  const letters = (String(plan.title || 'S').match(/\b[A-Za-z0-9]/g) || ['S']).slice(0, 2).join('').toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${t.bg}"/><text x="32" y="43" font-family="Georgia, serif" font-size="${letters.length > 1 ? 28 : 36}" font-weight="700" text-anchor="middle" fill="${t.accent}">${escapeHtml(letters)}</text></svg>`;
+  return `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+};
 function themeScript(plan) {
   const sys = plan.darkFirst ? 'true' : 'window.matchMedia("(prefers-color-scheme: dark)").matches';
   return `(function(){var r=document.documentElement;document.addEventListener("scene:ready",function(){r.setAttribute("data-scene-ready","")});try{var k="site-theme",s=localStorage.getItem(k),d=${sys};r.setAttribute("data-theme",s||(d?"dark":"light"))}catch(e){r.setAttribute("data-theme","${plan.darkFirst ? 'dark' : 'light'}")}})();`;
@@ -3115,9 +3762,10 @@ const TOGGLE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
 // hidden: a footer whose top sits below the trigger line at maximum scroll
 // otherwise stays invisible forever (seen in a real browser).
 // The intro screen: draws the section's blueprint, counts up while fonts, the
-// page and any 3D scene load (never longer than 9s), then slides up and fires
+// page and any 3D scene load (at least long enough to finish the drawing,
+// never longer than 9s), then slides up and fires
 // "intro:done". Scroll stays locked while it shows.
-function introFn(title) {
+function introFn(title, surface = null) {
   const t = JSON.stringify(String(title)).replace(/</g, '\\u003c');
   return [
     'function initIntro() {',
@@ -3125,11 +3773,12 @@ function introFn(title) {
     '  if (!el) return false;',
     '  var done = function () { document.dispatchEvent(new Event("intro:done")); };',
     '  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.classList.add("is-out"); setTimeout(done); return false; }',
+    surface ? `  el.setAttribute("data-surface", ${JSON.stringify(surface)}); el.setAttribute("data-stitch", "");` : '',
     '  root.classList.add("intro-lock");',
     '  var add = function (cls, text) { var p = document.createElement("p"); p.className = cls; p.textContent = text; p.setAttribute("aria-hidden", "true"); el.appendChild(p); return p; };',
     `  add("intro-title", ${t}); add("intro-note", "Loading"); var count = add("intro-count", "000");`,
     '  el.querySelectorAll("[pathLength]").forEach(function (p, i) { p.style.setProperty("--i", i); });',
-    '  var need = [document.fonts ? document.fonts.ready : 0, new Promise(function (r) { if (document.readyState === "complete") r(); else window.addEventListener("load", r, { once: true }); }), new Promise(function (r) { setTimeout(r, 1800); })];',
+    '  var need = [document.fonts ? document.fonts.ready : 0, new Promise(function (r) { if (document.readyState === "complete") r(); else window.addEventListener("load", r, { once: true }); }), new Promise(function (r) { setTimeout(r, Math.max(1800, 2000 + el.querySelectorAll("[pathLength]").length * 55)); })];',
     '  if (document.querySelector("[data-scene]")) need.push(new Promise(function (r) { if (root.hasAttribute("data-scene-ready")) r(); else document.addEventListener("scene:ready", r, { once: true }); }));',
     '  var target = 0, shown = 0, left = need.length, out = false;',
     '  need.forEach(function (p) { Promise.resolve(p).then(function () { left--; target = 100 * (1 - left / need.length); }); });',
@@ -3152,9 +3801,9 @@ function introFn(title) {
 // Reaching the end of the page reveals anything still hidden: a footer whose
 // top sits below the trigger line at maximum scroll otherwise stays invisible
 // forever (seen in a real browser).
-function motionFn(heavy, introTitle = null, ribbonsOn = []) {
+function motionFn(heavy, introTitle = null, ribbonsOn = [], surface = null) {
   const head = [
-    introTitle ? introFn(introTitle) : '',
+    introTitle ? introFn(introTitle, surface) : '',
     heavy ? 'function initMotion(libs) {' : 'function initMotion() {',
     introTitle ? '  var intro = initIntro();' : '  var intro = false;',
     // First-screen reveals wait for the intro to leave, so they play in view.
@@ -3168,7 +3817,7 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
     '  var gsap = libs.gsap, ST = libs.ScrollTrigger;',
     `  var RIBBONS = ${JSON.stringify(ribbonsOn)};`,
     '  gsap.registerPlugin(ST);',
-    '  var lenis = new libs.Lenis({ lerp: 0.07, wheelMultiplier: 0.62, touchMultiplier: 1.1 });',
+    '  var lenis = new libs.Lenis({ lerp: 0.065, wheelMultiplier: 0.44, touchMultiplier: 0.9 });',
     '  lenis.on("scroll", ST.update);',
     '  var tick = function (t) { lenis.raf(t * 1000); };',
     '  gsap.ticker.add(tick);',
@@ -3221,14 +3870,16 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
     // entered where its zoom has finished), and the nav link for the section in
     // view gets aria-current.
     '  var targetOf = function (a) { var h = a.getAttribute("href") || ""; return h.charAt(0) === "#" && h.length > 1 ? document.getElementById(h.slice(1)) : null; };',
+    '  var docTop = function (t) { if (typeof t.offsetTop !== "number") return t.getBoundingClientRect().top + window.scrollY; var y = 0; for (var n = t; n; n = n.offsetParent) y += n.offsetTop; return y; };',
+    // A section held under the next one is entered just before that page
+    // arrives; a tall one at its own top instead (it is sticky, so its offset
+    // moves: its top in the flow is where the covering page starts, less its height).
     '  var landing = function (t) {',
     '    if (t.reelAnchor) return t.reelAnchor();',
     '    var cover = t.classList && t.classList.contains("is-under") ? t.nextElementSibling : null, st = cover && ST.getAll().filter(function (x) { return x.trigger === cover; })[0];',
-    '    if (st) return st.start;',
-    '    if (typeof t.offsetTop !== "number") return t.getBoundingClientRect().top + window.scrollY;',
-    '    var y = 0;',
-    '    for (var n = t; n; n = n.offsetParent) y += n.offsetTop;',
-    '    return y;',
+    '    var flow = cover && typeof cover.offsetTop === "number" ? Math.max(0, docTop(cover) - t.offsetHeight) : Infinity;',
+    '    if (st) return Math.min(st.start, flow);',
+    '    return docTop(t);',
     '  };',
     '  document.addEventListener("click", function (e) {',
     '    var a = e.target.closest ? e.target.closest("a[href]") : null, t = a && targetOf(a);',
@@ -3265,7 +3916,55 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
     // middle of the screen (a reel or hero image growing into the page).
     '  document.querySelectorAll("[data-expand]").forEach(function (el) { gsap.fromTo(el, { clipPath: "inset(10% 14% round 28px)" }, { clipPath: "inset(0% 0% round 0px)", ease: "none", scrollTrigger: { trigger: el, start: "top 90%", end: "center 55%", scrub: true } }); });',
     // data-track: the section pins while its [data-track-row] slides sideways.
-    '  document.querySelectorAll("[data-track]").forEach(function (el) { var row = el.querySelector("[data-track-row]"); if (!row) return; var far = function () { return Math.max(0, row.scrollWidth - el.clientWidth); }; gsap.to(row, { x: function () { return -far(); }, ease: "none", scrollTrigger: { trigger: el, start: "top top", end: function () { return "+=" + far(); }, pin: true, scrub: true, invalidateOnRefresh: true } }); });',
+    // data-track-wave="40" also bobs the row's items up and down in a wave
+    // as they travel (amplitude in px), like cards carried on a swell.
+    '  document.querySelectorAll("[data-track]").forEach(function (el) { var row = el.querySelector("[data-track-row]"); if (!row) return; var far = function () { return Math.max(0, row.scrollWidth - el.clientWidth); }; var amp = parseFloat(el.getAttribute("data-track-wave")) || 0, kids = Array.prototype.slice.call(row.children); var wave = function () { if (!amp) return; var w = window.innerWidth; kids.forEach(function (k) { var b = k.getBoundingClientRect(), c = (b.left + b.width / 2) / w; k.style.translate = "0 " + (Math.sin(c * Math.PI * 2.2) * amp).toFixed(1) + "px"; k.style.setProperty("--d", Math.min(1, Math.abs(c - 0.5) * 2).toFixed(3)); }); }; gsap.to(row, { x: function () { return -far(); }, ease: "none", onUpdate: wave, scrollTrigger: { trigger: el, start: "top top", end: function () { return "+=" + Math.round(far() * 1.8); }, pin: true, scrub: 1, invalidateOnRefresh: true } }); wave(); });',
+    // data-turn: the section pins while its faces turn like the sides of a
+    // prism, holding on each face before easing to the next (a hold built into
+    // the curve instead of snapping, which fights smooth scroll).
+    '  document.querySelectorAll("[data-turn]").forEach(function (el) {',
+    '    var stage = el.querySelector("[data-turn-stage]"), faces = stage ? Array.prototype.slice.call(stage.querySelectorAll("[data-turn-face]")) : [], n = faces.length, last = -1;',
+    '    if (n < 2) return;',
+    '    var fade = el.getAttribute("data-turn") === "fade", fall = el.getAttribute("data-turn") === "fall";',
+    '    el.classList.add("is-turning"); if (fade) el.classList.add("is-fading"); if (fall) el.classList.add("is-falling");',
+    // data-turn="fall": a waterfall. The next face pours down from above with a
+    // soft wave on its leading edge and its blocks cascade in after it, each a
+    // little later than the last, while the face before sinks away below.
+    // Transforms and one clip-path only; sizes are read on resize, not per frame.
+    '    var drops = fall ? faces.map(function (f) { var out = []; Array.prototype.forEach.call(f.children, function (c) { if (c.getAttribute("aria-hidden") === "true") return; if (c.tagName !== "IMG" && c.children.length > 2) Array.prototype.push.apply(out, c.children); else out.push(c); }); return out.slice(0, 10); }) : [];',
+    // Each face carries an outline along its leading edge: a striped band in --fall-edge (the page accent unless the face sets its own) that follows the wave.
+    '    var edges = fall ? faces.map(function (f) { var e = document.createElement("span"); e.className = "fall-edge"; e.setAttribute("aria-hidden", "true"); f.appendChild(e); return e; }) : [];',
+    // Where each block sits in its face, measured without transforms on resize, so a frame never reads layout.
+    '    var topIn = function (d, f) { var y = 0; while (d && d !== f) { y += d.offsetTop; d = d.offsetParent; } return y; };',
+    '    var SH = 0, tops = [], measure = function () { SH = stage.clientHeight; tops = drops.map(function (list, i) { return list.map(function (d) { return topIn(d, faces[i]); }); }); };',
+    '    measure(); window.addEventListener("resize", measure); ST.addEventListener("refresh", measure);',
+    '    var waveAt = function (a, x) { return 0.62 * Math.exp(-Math.pow((x - 0.3 - a * 0.4) / 0.28, 2)) + 0.38 * (0.5 + 0.5 * Math.sin(Math.PI * 2 * (x * 1.3 + a))); };',
+    '    var pour = function (f, i, off) {',
+    '      var a = Math.min(1, Math.abs(off)), into = off > 0, vh = window.innerHeight / 100, y = into ? -off * SH : a * 30 * vh, edge = edges[i], T = 14;',
+    '      f.style.zIndex = String(i + 1);',
+    '      f.style.transform = "translate3d(0, " + y.toFixed(1) + "px, 0)";',
+    '      if (into && a > 0.01 && a < 0.99) {',
+    '        var amp = a * (1 - a) * 4 * 9 * vh, BH = 9 * vh + T + 2, face = ["0 0", "100% 0"], top = [], low = [], k, x, cut;',
+    '        for (k = 0; k <= 24; k++) { x = k / 24; cut = amp * (1 - waveAt(a, x)); top.push((x * 100).toFixed(2) + "% " + (BH - cut - T).toFixed(1) + "px"); low.unshift((x * 100).toFixed(2) + "% " + (BH - cut).toFixed(1) + "px"); }',
+    '        for (k = 24; k >= 0; k--) { x = k / 24; face.push((x * 100).toFixed(2) + "% calc(100% - " + (amp * (1 - waveAt(a, x))).toFixed(1) + "px)"); }',
+    '        f.style.clipPath = "polygon(" + face.join(", ") + ")"; edge.style.height = BH.toFixed(1) + "px"; edge.style.clipPath = "polygon(" + top.concat(low).join(", ") + ")"; edge.style.visibility = "visible";',
+    '      } else { f.style.clipPath = ""; edge.style.visibility = "hidden"; }',
+    // The cascade: each block arrives a little after the last, but never above the top of the screen, so a title is readable the moment its face reaches it.
+    '      var cs = drops[i].map(function (d, k) { return (into ? -1 : 0.6) * Math.pow(a, 1.2) * Math.min(k + 1, 4) * 3 * vh; }), lift = 0;',
+    '      if (into) cs.forEach(function (c, k) { lift = Math.max(lift, 7 * vh - (y + tops[i][k] + c)); });',
+    '      drops[i].forEach(function (d, k) { d.style.transform = a < 0.001 ? "" : "translate3d(0, " + (cs[k] + lift).toFixed(1) + "px, 0)"; });',
+    '    };',
+    '    var posOf = function (p) { var seg = Math.min(n - 1, p * (n - 1)), i = Math.min(n - 2, Math.floor(seg)); return i + smooth((seg - i - 0.22) / 0.56); };',
+    '    var paint = function (p) {',
+    '      var pos = posOf(p), d = stage.clientWidth / 2, cur = Math.round(pos);',
+    '      faces.forEach(function (f, i) { var off = i - pos, a = Math.min(1, Math.abs(off)); f.style.visibility = a < 1 ? "" : "hidden"; f.style.setProperty("--face", (1 - a).toFixed(3)); if (fade) { f.style.transform = "translateY(" + (off * 6).toFixed(2) + "vh) scale(" + (1 - a * 0.08).toFixed(4) + ")"; f.style.opacity = (1 - a).toFixed(3); f.style.filter = "blur(" + (a * 10).toFixed(1) + "px)"; return; } if (fall) { pour(f, i, off); return; } f.style.transform = "translateZ(" + (-d).toFixed(1) + "px) rotateY(" + (off * 90).toFixed(3) + "deg) translateZ(" + d.toFixed(1) + "px)"; });',
+    '      if (cur !== last) { last = cur; faces.forEach(function (f, i) { f.classList.toggle("is-current", i === cur); f.setAttribute("aria-hidden", i === cur ? "false" : "true"); }); }',
+    '      el.style.setProperty("--turn", p.toFixed(4));',
+    '      el.dispatchEvent(new CustomEvent("turn", { detail: { index: cur, progress: p, position: pos } }));',
+    '    };',
+    '    var st = ST.create({ trigger: el, start: "top top", end: function () { return "+=" + Math.round((n - 1) * window.innerHeight * 2.2); }, pin: true, scrub: 1, invalidateOnRefresh: true, onUpdate: function (self) { paint(self.progress); } });',
+    '    paint(st.progress || 0);',
+    '  });',
     // data-reel: a pinned product film. The next screen arrives as a whole,
     // smaller picture while the previous one shrinks away, then the new screen
     // zooms up to fill the window. Each row of items then slides sideways as a
@@ -3276,7 +3975,7 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
     '    var rows = Array.prototype.slice.call(el.querySelectorAll("[data-reel-row]")), stage = el.querySelector("[data-reel-stage]") || el, wrap = rows[0] && rows[0].parentNode;',
     '    if (!rows.length) return;',
     '    el.classList.add("is-reel");',
-    '    var vh = window.innerHeight, S0 = 0.9, R = 24, PACE = 1.6, sum = function (a, b) { return a + b; };',
+    '    var vh = window.innerHeight, S0 = 0.9, R = 24, PACE = 2.4, sum = function (a, b) { return a + b; };',
     '    var far = function (r) { return Math.max(0, r.scrollWidth - window.innerWidth); };',
     '    var spans = rows.map(function (r) { return Math.max(vh * 0.6, far(r) * PACE); });',
     '    var zoomSpan = vh * 1.0, dropSpan = vh * 1.3, hold = vh * 0.5;',
@@ -3325,12 +4024,112 @@ function motionFn(heavy, introTitle = null, ribbonsOn = []) {
     '  var feel = { heavy: 0.04, quick: 0.11 };',
     '  document.querySelectorAll("[data-feel]").forEach(function (el) { var l = feel[el.getAttribute("data-feel")]; if (l) ST.create({ trigger: el, start: "top 55%", end: "bottom 45%", onToggle: function (self) { lenis.options.lerp = self.isActive ? l : 0.07; } }); });',
     // Slide-up pages. The previous section holds still (sticky by its bottom
-    // edge, so a short one leaves no gap) and darkens while this one rises
-    // over it, then hides once covered so it cannot show through later. A
+    // edge, so a short one leaves no gap; set inline, because a section that
+    // declares its own position: relative would turn that top into a shift)
+    // and darkens while this one rises over it, then hides once covered so it
+    // cannot show through later. A section with its own scroll story (a
+    // scrub, a turn, a pin) is never held: sticky would skew its triggers. A
     // section holding fixed chrome (a nav bar) cannot be made sticky without
     // trapping that chrome under the new page, so there the page only rises.
+    // data-slide="flow": the page arrives like liquid. A lip of its own
+    // surface runs ahead of its top edge as a soft travelling wave that
+    // settles flat as it lands; its contents rise after it, each a little
+    // later than the last, so they pour in behind the edge. Nothing turns
+    // and nothing is hidden: the page before stays in place and only dims
+    // and sinks back, so the screen is never empty. Only clip-path,
+    // transforms and opacity change, and no layout is read while it plays.
+    '  var flowEdge = function (p, h) {',
+    '    var a = h * 1.3 * Math.pow(1 - p, 1.5) * Math.min(1, p * 5), c = 0.34 + p * 0.3, ys = [], i, x, f;',
+    '    for (i = 0; i <= 24; i++) { x = i / 24; f = 0.64 * Math.exp(-Math.pow((x - c) / 0.3, 2)) + 0.36 * (0.5 + 0.5 * Math.sin(Math.PI * 2 * (x * 1.4 + p * 1.2))); ys.push(Math.max(0, h - a * f)); }',
+    '    return ys;',
+    '  };',
+    // UI blocks only: a full-screen ground (a stage of faces, a backdrop) stays put, or moving it would open a gap.
+    '  var flowItems = function (el) {',
+    '    var box = el, n = 0; while (box.children.length === 1 && n++ < 4) box = box.firstElementChild;',
+    '    return Array.prototype.filter.call(box.children, function (c) { var s = getComputedStyle(c); return !c.matches("canvas, script, style, [aria-hidden=true], .slide-edge, .leather-light, [data-turn-stage]") && s.position !== "fixed" && s.position !== "sticky" && c.offsetHeight > 0 && c.offsetHeight < window.innerHeight * 0.8; }).slice(0, 8);',
+    '  };',
+    // data-slide="flow" pours the page DOWN from above, like a waterfall: it
+    // drops in over the page before with a soft wave on its leading (bottom)
+    // edge and a lit rim along it, its blocks settling a beat after it, while
+    // the page before dims and sinks. Scrolling brings the page up from below,
+    // so it is drawn from above instead (a transform with no scrub lag, so a
+    // page that pins next is exactly in place when the pin takes it) and
+    // clipped to one screen; any gap the page before leaves is filled by a
+    // fixed backing of that page's own surface, so no frame shows empty ground.
+    '  var surfaceOf = function (node, to) {',
+    // The surface the reader last saw: the page itself, or the last of its faces.
+    '    var all = node && !node.hasAttribute("data-surface") ? node.querySelectorAll("[data-surface]") : [], src = node && (node.hasAttribute("data-surface") ? node : all[all.length - 1]) || node, cs = src ? getComputedStyle(src) : null;',
+    '    if (!cs) { to.style.background = "var(--bg)"; return; }',
+    '    ["data-surface", "data-grain", "data-theme"].forEach(function (a) { if (src.hasAttribute(a)) to.setAttribute(a, src.getAttribute(a)); });',
+    '    ["--leather", "--bg"].forEach(function (v) { var x = cs.getPropertyValue(v).trim(); if (x) to.style.setProperty(v, x); });',
+    '    if (!src.hasAttribute("data-surface")) to.style.background = cs.backgroundColor === "rgba(0, 0, 0, 0)" ? "var(--bg)" : cs.backgroundColor;',
+    '  };',
+    '  var flowIn = function (el) {',
+    // A pinned page sits inside its pin spacer; its neighbour is the spacer's.
+    '    var host = el.parentElement && el.parentElement.classList.contains("pin-spacer") ? el.parentElement : el, prev = host.previousElementSibling;',
+    '    var backing = document.createElement("div"), rim = document.createElement("div"), V = window.innerHeight, A = V * 0.3;',
+    '    backing.className = "flow-backing"; rim.className = "flow-rim"; backing.setAttribute("aria-hidden", "true"); rim.setAttribute("aria-hidden", "true");',
+    '    surfaceOf(prev, backing); document.body.appendChild(backing); el.appendChild(rim);',
+    '    window.addEventListener("resize", function () { V = window.innerHeight; A = V * 0.3; });',
+    '    var shade = null; if (prev && getComputedStyle(prev).position !== "static") { shade = document.createElement("div"); shade.className = "slide-shade"; prev.appendChild(shade); }',
+    '    var pts = function (ys, off) { return ys.map(function (y, i) { return (i / 0.24).toFixed(2) + "% " + (V - (A - y) + off).toFixed(1) + "px"; }); };',
+    '    var paint = function (p) {',
+    '      var going = p > 0.001 && p < 0.999, e = 1 - Math.pow(1 - p, 2.2);',
+    '      backing.style.visibility = going ? "visible" : "hidden"; rim.style.visibility = going ? "visible" : "hidden";',
+    '      if (shade) shade.style.opacity = (p * 0.28).toFixed(3);',
+    '      if (!going) { el.style.transform = ""; el.style.clipPath = ""; return; }',
+    '      var ys = flowEdge(p, A), edge = pts(ys, 0).reverse();',
+    '      el.style.transform = "translate3d(0, " + (-(1 - e) * V - (1 - p) * V).toFixed(1) + "px, 0)";',
+    '      el.style.clipPath = "polygon(0 0, 100% 0, " + edge.join(", ") + ")";',
+    '      rim.style.clipPath = "polygon(" + pts(ys, -3).join(", ") + ", " + edge.join(", ") + ")";',
+    '    };',
+    '    ST.create({ trigger: host, start: "top bottom", end: "top top", onUpdate: function (self) { paint(self.progress); }, onRefresh: function (self) { paint(self.progress); }, onLeave: function () { paint(1); }, onLeaveBack: function () { paint(0); } });',
+    // The page before sinks back only if nothing in it pins: a transform on a pin's wrapper (or on any ancestor of a pinned element) makes position: fixed relative to that wrapper, and coming back up into the pin would put it thousands of pixels off screen, a black page.
+    '    var pins = prev && (prev.classList.contains("pin-spacer") || prev.querySelector(".pin-spacer, [data-turn], [data-track], [data-reel], [data-pin], [data-portal], nav"));',
+    '    if (prev && !pins) gsap.fromTo(prev, { y: 0 }, { y: "9vh", ease: "none", immediateRender: false, scrollTrigger: { trigger: host, start: "top bottom", end: "top top", scrub: true } });',
+    '    flowItems(el).forEach(function (item, i) { gsap.fromTo(item, { y: -(5 + i * 3) + "vh" }, { y: 0, ease: "power2.out", immediateRender: false, scrollTrigger: { trigger: host, start: "top 60%", end: "top top", scrub: 1 + i * 0.3 } }); });',
+    '  };',
     '  var layer = 2;',
-    '  document.querySelectorAll("[data-slide]").forEach(function (el) { var prev = el.previousElementSibling; if (prev && prev.hasAttribute("data-portal")) return; el.style.zIndex = layer++; gsap.fromTo(el, { y: "12vh" }, { y: 0, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top 30%", scrub: true } }); if (!prev || prev.hasAttribute("data-reel")) return; var chrome = Array.prototype.some.call(prev.querySelectorAll("*"), function (n) { return getComputedStyle(n).position === "fixed"; }); if (chrome) return; var stick = function () { prev.style.top = (window.innerHeight - prev.offsetHeight) + "px"; }; prev.classList.add("is-under"); stick(); window.addEventListener("resize", stick); ST.create({ trigger: el, start: "top top", onEnter: function () { prev.style.visibility = "hidden"; }, onLeaveBack: function () { prev.style.visibility = ""; } }); var shade = document.createElement("div"); shade.className = "slide-shade"; prev.appendChild(shade); gsap.fromTo(shade, { opacity: 0 }, { opacity: 0.65, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top top", scrub: true } }); });',
+    '  document.querySelectorAll("[data-slide]").forEach(function (el) { var prev = el.previousElementSibling; if (prev && prev.hasAttribute("data-portal")) return; el.style.zIndex = layer++; var mode = el.getAttribute("data-slide"), tilt = mode === "tilt"; if (mode === "flow") { flowIn(el); return; } if (tilt) { var edge = document.createElement("div"); edge.className = "slide-edge"; edge.setAttribute("aria-hidden", "true"); el.appendChild(edge); } var pinsSelf = el.matches("[data-turn], [data-track], [data-reel], [data-pin]"); if (pinsSelf) gsap.fromTo(el, { "--tilt": 1 }, { "--tilt": 0, ease: "power3.out", scrollTrigger: { trigger: el, start: "top bottom", end: "top top", scrub: true } }); else gsap.fromTo(el, tilt ? { y: "16vh", "--tilt": 1 } : { y: "12vh" }, { y: 0, "--tilt": 0, ease: tilt ? "power3.out" : "none", scrollTrigger: { trigger: el, start: "top bottom", end: tilt ? "top top" : "top 30%", scrub: tilt ? 1.2 : true } }); if (!prev || prev.hasAttribute("data-reel") || prev.querySelector("[data-scrub], [data-portal], [data-turn], [data-pin], [data-track], [data-reel]")) return; var chrome = Array.prototype.some.call(prev.querySelectorAll("*"), function (n) { return getComputedStyle(n).position === "fixed"; }); if (chrome) return; var stick = function () { prev.style.top = (window.innerHeight - prev.offsetHeight) + "px"; }; prev.classList.add("is-under"); prev.style.position = "sticky"; stick(); window.addEventListener("resize", stick); ST.create({ trigger: el, start: "top top", onEnter: function () { prev.style.visibility = "hidden"; }, onLeaveBack: function () { prev.style.visibility = ""; } }); var shade = document.createElement("div"); shade.className = "slide-shade"; prev.appendChild(shade); gsap.fromTo(shade, { opacity: 0 }, { opacity: 0.65, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top top", scrub: true } }); });',
+    // data-carry="name" on an element and data-carry-to="name" on its place in
+    // a later section: as that section rises, a copy of the element flies from
+    // its home to its new place (turning a little in the air), so one object
+    // carries the eye across the cut. Both ends stay in the page for readers.
+    '  document.querySelectorAll("[data-carry-to]").forEach(function (to) {',
+    '    var from = document.querySelector(\'[data-carry="\' + to.getAttribute("data-carry-to") + \'"]\'), host = to.closest("section, header, footer") || to;',
+    '    if (!from) return;',
+    // data-carry-grow on the target: the element's own surface, emptied, grows into the next page's ground (cuetone's hand-off), so the eye rides one object across the cut and the screen is never empty.
+    '    var grow = to.hasAttribute("data-carry-grow"), fcs = getComputedStyle(from), ghost, r0 = parseFloat(fcs.borderTopLeftRadius) || 0, b0 = parseFloat(fcs.borderTopWidth) || 0;',
+    '    if (grow) { ghost = document.createElement("div"); ghost.setAttribute("aria-hidden", "true"); ghost.className = "carry-ghost carry-grow"; ["data-surface", "data-grain", "data-theme"].forEach(function (k) { if (from.hasAttribute(k)) ghost.setAttribute(k, from.getAttribute(k)); }); ghost.style.setProperty("--leather", fcs.getPropertyValue("--leather").trim() || fcs.backgroundColor); if (!from.hasAttribute("data-surface")) ghost.style.background = fcs.backgroundColor; ghost.style.borderColor = fcs.borderTopColor; document.body.appendChild(ghost); }',
+    '    else { ghost = from.cloneNode(true); ghost.removeAttribute("data-carry"); ghost.setAttribute("aria-hidden", "true"); ghost.className += " carry-ghost";',
+    // Inside the source's own section root, so its scoped styles still apply.
+    '    (from.closest("section, header, footer") || document.body).appendChild(ghost); }',
+    '    var place = function (p) {',
+    '      var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, mix = function (x, y) { return x + (y - x) * e; };',
+    '      var flying = p > 0.001 && p < 0.999;',
+    // A grown surface hands over to the page under it over the last stretch, so no empty frame is held.
+    '      ghost.style.visibility = flying ? "visible" : "hidden"; from.style.visibility = p <= 0.001 ? "" : "hidden"; to.style.visibility = p >= (grow ? 0.55 : 0.999) ? "" : "hidden"; if (grow) ghost.style.opacity = p > 0.55 ? Math.max(0, 1 - (p - 0.55) / 0.3).toFixed(3) : "1";',
+    '      if (!flying) return;',
+    '      ghost.style.left = mix(a.left, b.left) + "px"; ghost.style.top = mix(a.top, b.top) + "px"; ghost.style.width = mix(a.width, b.width) + "px"; ghost.style.height = mix(a.height, b.height) + "px";',
+    '      if (grow) { ghost.style.borderRadius = mix(r0, 0).toFixed(1) + "px"; ghost.style.borderWidth = mix(b0, 0).toFixed(2) + "px"; return; }',
+    '      ghost.style.transform = "perspective(1200px) rotateY(" + (Math.sin(Math.PI * p) * -38).toFixed(2) + "deg) rotateZ(" + ((1 - e) * -6).toFixed(2) + "deg)";',
+    '    };',
+    '    ST.create({ trigger: host, start: "top bottom", end: "top 12%", scrub: 0.6, onUpdate: function (self) { place(self.progress); }, onRefresh: function (self) { place(self.progress); } });',
+    '  });',
+    // Engines above create triggers out of page order (a pin made after a scrub
+    // further down), so re-sort by position and measure again once all exist.
+    '  if (ST.sort) ST.sort();',
+    // Lenis measures the page once; pins added later make it longer, and a
+    // stale limit stops the scroll (and glides to anchors) partway down.
+    '  if (ST.addEventListener && lenis.resize) ST.addEventListener("refresh", function () { lenis.resize(); });',
+    '  if (ST.refresh) ST.refresh();',
+    '  window.addEventListener("load", function () { if (ST.refresh) ST.refresh(); });',
+    // Lazy images, fonts and 3D scenes can change the page's height after the
+    // triggers were measured, and every trigger below would then fire late (a
+    // transition playing after the reader has scrolled past it). Re-measure
+    // whenever the page settles at a new height; a refresh that itself resizes
+    // pin spacers settles on the next pass, so this cannot loop.
+    '  if (window.ResizeObserver && ST.refresh) { var lastH = 0, settle = 0; new ResizeObserver(function () { var h = document.documentElement.scrollHeight; if (Math.abs(h - lastH) < 4) return; clearTimeout(settle); settle = setTimeout(function () { lastH = document.documentElement.scrollHeight; ST.refresh(); lastH = document.documentElement.scrollHeight; }, 250); }).observe(document.body); }',
     // Not a ScrollTrigger: its onEnter needs scroll to pass start, and at the
     // very bottom scroll can only equal it, so a bottom trigger never fires.
     '  var atEnd = function () { if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) { gsap.to(els, { yPercent: 0, y: 0, opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power3.out", overwrite: "auto" }); window.removeEventListener("scroll", atEnd); } };',
@@ -3459,7 +4258,7 @@ const HOVER_ENGINE = String.raw`function initHover(opts) {
 // only the [data-when="name:value"] panels in its section. It is a real radio
 // group: click, arrow keys, roving focus, aria-checked. Works for touch and keyboard.
 function initUi() {
-  var offs = [initAccordions(), initSliders(), initSplits(), initDisclosures()];
+  var offs = [initAccordions(), initSliders(), initSplits(), initDisclosures(), initCounts(), initType(), initFloat()];
   Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll("[data-choose]") : [], function (g) {
     var name = g.getAttribute("data-choose"), sel = g.getAttribute("data-for"), scope = (g.closest && g.closest("section, header, main")) || document;
     var opts = Array.prototype.slice.call(g.querySelectorAll("[data-value]"));
@@ -3585,6 +4384,110 @@ function initSplits() {
   });
   return function () { io.disconnect(); };
 }
+// <data value="146" data-count>: the figure counts up from zero once, when it
+// comes into view, keeping its width (tabular figures) and its separators.
+function initCounts() {
+  var els = document.querySelectorAll ? document.querySelectorAll("[data-count]") : [];
+  if (!els.length || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return function () {};
+  var fmt = function (el, v) { var end = el.getAttribute("data-final"), dec = (end.split(".")[1] || "").replace(/\D.*$/, "").length, sep = /\d,\d{3}/.test(end); var t = v.toFixed(dec); if (sep) t = t.replace(/\B(?=(\d{3})+(?!\d))/g, ","); return end.replace(/[\d.,]+/, t); };
+  var run = function (el) { var to = parseFloat(el.getAttribute("value") || el.getAttribute("data-final").replace(/[^\d.]/g, "")) || 0, t0 = performance.now(), dur = Math.min(2600, 900 + Math.log10(to + 1) * 520); var step = function (now) { var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(el, to * e); if (k < 1) requestAnimationFrame(step); else el.textContent = el.getAttribute("data-final"); }; requestAnimationFrame(step); };
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); run(e.target); } }); }, { rootMargin: "0px 0px -15% 0px" });
+  Array.prototype.forEach.call(els, function (el) { el.setAttribute("data-final", el.textContent.trim()); el.style.fontVariantNumeric = "tabular-nums"; if (/\d/.test(el.textContent)) { el.textContent = fmt(el, 0); io.observe(el); } });
+  return function () { io.disconnect(); };
+}
+// [data-type]: a prominent line types itself in letter by letter as dotted
+// type (a halftone of its own colour), then a diagonal sweep fills it solid.
+// data-type="scroll" plays it on the scrub progress of its [data-scrub]
+// ancestor instead of on entry. Reduced motion shows the solid line.
+function typeSplit(el) {
+  var chars = [], walk = function (node) {
+    Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+      if (c.nodeType === 3) {
+        var frag = document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach(function (w) {
+          if (!w) return;
+          if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(w)); return; }
+          var word = document.createElement("span"); word.className = "type-w";
+          w.split("").forEach(function (ch) { var s = document.createElement("span"); s.className = "type-c"; s.textContent = ch; word.appendChild(s); chars.push(s); });
+          frag.appendChild(word);
+        });
+        node.replaceChild(frag, c);
+      } else if (c.nodeType === 1 && c.hasAttribute("data-accent")) { c.classList.add("type-c"); chars.push(c); }
+      else if (c.nodeType === 1) walk(c);
+    });
+  };
+  walk(el);
+  var box = el.getBoundingClientRect();
+  chars.forEach(function (c) { var b = c.getBoundingClientRect(); c._d = 0.55 * (((b.left - box.left) / Math.max(1, box.width)) * 0.8 + ((b.top - box.top) / Math.max(1, box.height)) * 0.2); });
+  return chars;
+}
+function typeAt(el, chars, p) {
+  var n = chars.length, typed = Math.min(1, p / 0.42) * n, fill = (p - 0.55) / 0.42 * 1.55;
+  var last = Math.ceil(typed) - 1;
+  chars.forEach(function (c, i) { c.classList.toggle("is-typed", i < typed); c.classList.toggle("is-caret", i === last); c.classList.toggle("is-filled", fill - c._d > 0); });
+  el.classList.toggle("is-typing", p > 0 && p < 0.42);
+}
+function initType() {
+  var els = document.querySelectorAll ? document.querySelectorAll("[data-type]") : [];
+  if (!els.length || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return function () {};
+  var offs = [];
+  Array.prototype.forEach.call(els, function (el) {
+    var chars = typeSplit(el);
+    el.classList.add("is-type");
+    if (el.getAttribute("data-type") === "scroll") {
+      var host = el.closest("[data-scrub]"), range = (el.getAttribute("data-type-range") || "0,1").split(",").map(parseFloat);
+      if (!host) return;
+      var on = function (e) { typeAt(el, chars, Math.min(1, Math.max(0, (e.detail - range[0]) / (range[1] - range[0])))); };
+      host.addEventListener("scrub", on); typeAt(el, chars, 0);
+      offs.push(function () { host.removeEventListener("scrub", on); });
+      return;
+    }
+    typeAt(el, chars, 0);
+    var intro = document.querySelector(".s-intro:not(.is-out)");
+    var io = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      var t0 = performance.now(), dur = Math.min(3200, 900 + chars.length * 70);
+      var step = function (now) { var p = Math.min(1, (now - t0) / dur); typeAt(el, chars, p); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, { threshold: 0.3 });
+    if (intro) document.addEventListener("intro:done", function () { io.observe(el); }, { once: true }); else io.observe(el);
+    offs.push(function () { io.disconnect(); });
+  });
+  return function () { offs.forEach(function (f) { f(); }); };
+}
+// [data-float]: a photographed object (a cutout image inside) floats and
+// answers the hand: it leans toward the cursor, turns left and right with a
+// two-finger horizontal swipe or a drag, and springs back to rest. The page
+// sets --ry, --rx and --sheen; CSS turns them into the lean and a light sweep
+// confined to the object's own silhouette.
+function initFloat() {
+  var els = document.querySelectorAll ? document.querySelectorAll("[data-float]") : [];
+  if (!els.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return function () {};
+  var offs = [];
+  Array.prototype.forEach.call(els, function (el) {
+    var img = el.querySelector("img"), s = { ry: 0, rx: 0, ty: 0, tx: 0, spin: 0, idle: 0, raf: 0, last: 0 }, lim = parseFloat(el.getAttribute("data-float")) || 40;
+    if (img) { var setMask = function () { el.style.setProperty("--float-mask", "url(\"" + (img.currentSrc || img.src) + "\")"); }; if (img.complete) setMask(); else img.addEventListener("load", setMask, { once: true }); }
+    var tick = function (now) {
+      var dt = Math.min(0.05, (now - (s.last || now)) / 1000 || 0.016); s.last = now; s.idle += dt;
+      if (s.idle > 1.4) s.spin += (0 - s.spin) * Math.min(1, dt * 2.2);
+      s.ry += (s.ty + s.spin - s.ry) * Math.min(1, dt * 7); s.rx += (s.tx - s.rx) * Math.min(1, dt * 7);
+      el.style.setProperty("--ry", s.ry.toFixed(2) + "deg"); el.style.setProperty("--rx", s.rx.toFixed(2) + "deg"); el.style.setProperty("--sheen", (50 + s.ry * 1.6).toFixed(1) + "%");
+      var moving = Math.abs(s.ty + s.spin - s.ry) + Math.abs(s.tx - s.rx) + Math.abs(s.spin) > 0.05;
+      s.raf = moving ? requestAnimationFrame(tick) : 0; if (!moving) s.last = 0;
+    };
+    var wake = function () { s.idle = 0; if (!s.raf) s.raf = requestAnimationFrame(tick); };
+    var move = function (e) { var b = el.getBoundingClientRect(); s.ty = ((e.clientX - b.left) / b.width - 0.5) * 22; s.tx = -((e.clientY - b.top) / b.height - 0.5) * 14; wake(); };
+    var leave = function () { s.ty = 0; s.tx = 0; wake(); };
+    var wheel = function (e) { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); s.spin = Math.max(-lim, Math.min(lim, s.spin - e.deltaX * 0.35)); wake(); };
+    var down = null, drag = function (e) { if (down === null) return; s.spin = Math.max(-lim, Math.min(lim, s.spin + (e.clientX - down) * 0.4)); down = e.clientX; wake(); };
+    var press = function (e) { down = e.clientX; }, lift = function () { down = null; };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerleave", leave); el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("pointerdown", press); addEventListener("pointermove", drag); addEventListener("pointerup", lift);
+    offs.push(function () { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); el.removeEventListener("wheel", wheel); el.removeEventListener("pointerdown", press); removeEventListener("pointermove", drag); removeEventListener("pointerup", lift); });
+  });
+  return function () { offs.forEach(function (f) { f(); }); };
+}
 `;
 function hoverFn() {
   return HOVER_ENGINE;
@@ -3619,6 +4522,7 @@ function assembleHtml(plan, built) {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(plan.title)}</title>`,
+    faviconTag(plan),
     `<script>${themeScript(plan)}</script>`,
     '<link rel="preconnect" href="https://fonts.googleapis.com">',
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
@@ -3630,9 +4534,11 @@ function assembleHtml(plan, built) {
     body,
     `<button class="theme-toggle" type="button" aria-label="Switch light or dark theme" onclick="toggleTheme()">${TOGGLE_ICON}</button>`,
     heavy ? `<script src="${CDN.gsap}"></script>\n<script src="${CDN.scrollTrigger}"></script>\n<script src="${CDN.lenisJs}"></script>` : '',
-    `<script>\n${TOGGLE_FN}\n${motionFn(heavy, introTitleOf(plan), plan.ribbons ?? [])}\n${plan.interactive ? `${hoverFn()}\n` : ''}${heavy ? 'initMotion({ gsap: window.gsap, ScrollTrigger: window.ScrollTrigger, Lenis: window.Lenis });' : 'initMotion();'}${plan.interactive ? `\ninitHover({ glass: ${Boolean(plan.liquid)} });` : ''}\n</script>`,
+    `<script>\n${TOGGLE_FN}\n${plan.surface === 'leather' ? `${LEATHER_FN}\ninitLeather();\n` : ''}${motionFn(heavy, introTitleOf(plan), plan.ribbons ?? [], plan.surface)}\n${plan.interactive ? `${hoverFn()}\n` : ''}${heavy ? 'initMotion({ gsap: window.gsap, ScrollTrigger: window.ScrollTrigger, Lenis: window.Lenis });' : 'initMotion();'}${plan.interactive ? `\ninitHover({ glass: ${Boolean(plan.liquid)} });` : ''}\n</script>`,
     ...plainJs.map((js) => `<script>\n(function () {\n${js}\n})();\n</script>`),
-    moduleJs.length ? `<script type="importmap">{ "imports": { "three": "${CDN.three}", "three/addons/": "${CDN.threeAddons}", "druve/scene-kit": "data:text/javascript,${encodeURIComponent(sceneKit())}" } }</script>\n<script type="module">\n${moduleJs.join('\n\n')}\n</script>` : '',
+    // One module per 3D section: each owns its imports and names, and one
+    // scene that throws cannot stop another from building.
+    moduleJs.length ? `<script type="importmap">{ "imports": { "three": "${CDN.three}", "three/addons/": "${CDN.threeAddons}", "druve/scene-kit": "data:text/javascript,${encodeURIComponent(sceneKit())}" } }</script>\n${moduleJs.map((js) => `<script type="module">\n${js}\n</script>`).join('\n')}` : '',
     '</body>',
     '</html>',
   ];
@@ -3645,12 +4551,14 @@ function reactShared(plan, built, prefix) {
     plan.stack === 'next' ? "'use client';\n" : '',
     "import { useEffect } from 'react';",
     '',
-    motionFn(heavy, introTitleOf(plan), plan.ribbons ?? []),
+    motionFn(heavy, introTitleOf(plan), plan.ribbons ?? [], plan.surface),
     '',
     plan.interactive ? hoverFn() : '',
+    plan.surface === 'leather' ? LEATHER_FN : '',
     '',
     'export default function MotionRoot() {',
     '  useEffect(() => {',
+    plan.surface === 'leather' ? '    initLeather();' : '',
     heavy
       ? [
         '    let cleanup = () => {};',
@@ -3753,6 +4661,7 @@ function assembleVite(plan, built) {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(plan.title)}</title>`,
+    faviconTag(plan),
     `<script>${themeScript(plan)}</script>`,
     '<link rel="preconnect" href="https://fonts.googleapis.com">',
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
@@ -3825,8 +4734,10 @@ function decisionLines(plan) {
     `- **Palette:** ${plan.paletteLabel} (light and dark)${plan.accent ? `, accent ${plan.accent} from your request` : ''}`,
     `- **Type:** ${plan.fonts.display} for headings, ${plan.fonts.body} for text, ${plan.fonts.accent} mixed into headings`,
     `- **Scroll:** ${plan.scrollTier === 'heavy' ? 'smooth scrolling with Lenis and GSAP ScrollTrigger (reveals, parallax, pinning, scroll-scrubbed sequences, scroll-feel zones, slide-up pages)' : 'native scrolling with light reveals'}`,
-    `- **Depth:** ${{ none: 'flat 2D', css3d: 'CSS 3D tilt and perspective', webgl: `WebGL scene in the ${(plan.sections.find((x) => x.threeD) ?? plan.sections[0]).id} section, studio-lit, with a static SVG fallback` }[plan.depthTier]}`,
-    ...(plan.sections.some((x) => x.id === 'intro') ? ['- **Intro:** a blueprint drawing of the subject draws itself while the page loads, then slides away'] : []),
+    `- **Depth:** ${{ none: 'flat 2D', css3d: 'CSS 3D tilt and perspective', webgl: `WebGL ${plan.sections.filter((x) => x.threeD).length > 1 ? 'scenes' : 'scene'} in the ${plan.sections.filter((x) => x.threeD).map((x) => x.id).join(', ')} section${plan.sections.filter((x) => x.threeD).length > 1 ? 's' : ''}, studio-lit, each with a static SVG fallback` }[plan.depthTier]}`,
+    ...(plan.media?.length ? [`- **Media:** ${plan.media.length} supplied file(s) used at their own paths (${plan.media.filter((m) => m.kind === 'image').length} images, ${plan.media.filter((m) => m.kind === 'video').length} video); ship them beside the page`] : []),
+    ...(plan.surface ? [`- **Surface:** ${plan.surface} in CSS (grain, sheen, stitched seams) and in 3D (finish.${plan.surface})`] : []),
+    ...(plan.sections.some((x) => x.id === 'intro') ? [`- **Intro:** ${plan.surface === 'leather' ? 'an emblem of the subject draws itself into stitched leather under a foil title and a one-line summary' : 'a blueprint drawing of the subject draws itself'} while the page loads, then slides away`] : []),
     ...(plan.portal ? [`- **Opening:** ${plan.portal === 'frame' ? 'the 3D stage settles into a framed card inside the page margins and scrolls on, while the scene eases back' : `the 3D screen opens onto the next section as a "${plan.portal}" portal, with the scene moving out of the way`}`] : []),
     ...(plan.scrollTier === 'heavy' && plan.depthTier === 'webgl' ? [`- **Exploded view:** ${plan.explode ? 'requested, so the scene must burst into labelled, individually detailed parts' : 'offered when the subject is made of parts'}`] : []),
     ...(plan.ribbons?.length ? [`- **Ribbon:** one thick, smooth line in the accent colour draws itself across the gap after ${plan.ribbons[0].slice(2)}, joining it to the next section`] : []),
@@ -4107,7 +5018,7 @@ export async function handleMessage(input, providerConfig, _context) {
 // Test-only surface. Not a second handler: the Druve contract requires exactly
 // one exported FUNCTION (handleMessage); this is an object.
 export const __internals = {
-  build: { BUILD_LIMITS, FONT_PAIRS, PALETTES, BANNED_FONTS, CDN, buildPlan, buildSectionPrompt, parseSection, stitch, lintSection, scopeCss, assemble, runBuild, renderPlan, contrastRatio, looksLikeEnvelope, accentScale, portalFor },
+  build: { BUILD_LIMITS, FONT_PAIRS, PALETTES, BANNED_FONTS, CDN, buildPlan, buildSectionPrompt, parseSection, stitch, lintSection, scopeCss, assemble, runBuild, renderPlan, contrastRatio, looksLikeEnvelope, accentScale, portalFor, readBlocks, mainScene },
   AGENT_NAME, AGENT_VERSION, MODES, STATUSES, SEVERITIES, VALIDATION_STATES, ROLES,
   LIMITS, MAX_RETRIES, prompts, usageText,
   vPlanner, vDebugger, vOrganizer, vWorker, vReviewer,

@@ -1,0 +1,174 @@
+=====HTML=====
+<header class="s-hero" data-theme="dark">
+  <nav class="s-hero__nav" aria-label="Primary">
+    <a class="s-hero__mark" href="#top" aria-label="Cristiano Ronaldo, back to the top"><img src="assets/cr7-mark.png" alt="" width="600" height="280"></a>
+    <p class="s-hero__title">Cristiano Ronaldo</p>
+    <button class="menu-bars" type="button" aria-label="Menu" aria-controls="s-hero-panel" aria-expanded="false"></button>
+    <div class="s-hero__panel" id="s-hero-panel" data-surface="leather" data-grain="fine" hidden>
+      <a href="#story">Story</a>
+      <a href="#clubs">Clubs</a>
+      <a href="#cabinet">Cabinet</a>
+      <a href="#records">Records</a>
+      <a href="#sponsors">Partners</a>
+      <a href="#archive">Archive</a>
+    </div>
+  </nav>
+
+  <div class="s-hero__scrub" id="top" data-scrub data-feel="heavy">
+    <div class="s-hero__stage" data-surface="leather" data-grain="aged" data-hover="reveal">
+      <div class="s-hero__press" aria-hidden="true"></div>
+      <div class="s-hero__foil" data-hover-layer aria-hidden="true"><div class="s-hero__press"></div></div>
+      <canvas class="s-hero__canvas" data-scene aria-hidden="true"></canvas>
+      <svg class="s-hero__fallback" viewBox="0 0 400 260" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" role="img" aria-label="Six club crests on leather cards, fanned like a hand of cards">
+        <g transform="rotate(-33 200 360)"><rect x="176" y="40" width="48" height="68" rx="5"/></g>
+        <g transform="rotate(-20 200 360)"><rect x="176" y="34" width="48" height="68" rx="5"/></g>
+        <g transform="rotate(-7 200 360)"><rect x="176" y="30" width="48" height="68" rx="5"/></g>
+        <g transform="rotate(7 200 360)"><rect x="176" y="30" width="48" height="68" rx="5"/></g>
+        <g transform="rotate(20 200 360)"><rect x="176" y="34" width="48" height="68" rx="5"/></g>
+        <g transform="rotate(33 200 360)"><rect x="176" y="40" width="48" height="68" rx="5"/></g>
+      </svg>
+      <img class="s-hero__player" data-sway src="assets/cr-madrid.png" alt="Cristiano Ronaldo in the white Real Madrid shirt, smiling" width="894" height="1476" fetchpriority="high" decoding="async">
+      <h1 class="s-hero__name" data-type><span>Cristiano</span> <span>Ronaldo</span></h1>
+      <div class="s-hero__note s-hero__note--left">
+        <figure class="s-hero__rookie" data-carry="net"><img src="assets/young-4-net.jpg" alt="Cristiano Ronaldo as a young teenager behind a goal net" width="1280" height="960"></figure>
+        <p>Funchal, Madeira, 1985. A boy behind a goal net who became the most prolific scorer the game has known.</p>
+      </div>
+      <div class="s-hero__note s-hero__note--right">
+        <img class="s-hero__sig" src="assets/signature.png" alt="Cristiano Ronaldo's signature" width="1400" height="874">
+        <p>Five Champions Leagues. Five Ballon d'Or awards. A record 987 senior goals, and still scoring.</p>
+      </div>
+    </div>
+  </div>
+</header>
+=====CSS=====
+.s-hero { position: relative; }
+.s-hero__nav { position: fixed; inset: 0 0 auto; z-index: 40; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--space-4) clamp(var(--space-4), 4vw, var(--space-7)); color: var(--ink); }
+.s-hero__mark { justify-self: start; display: block; width: clamp(3.4rem, 5vw, 4.4rem); opacity: 0.92; transition: opacity var(--dur-1) var(--ease); }
+.s-hero__mark:hover, .s-hero__mark:focus-visible { opacity: 1; }
+.s-hero__mark img { width: 100%; height: auto; }
+.s-hero__title { margin: 0; font-family: var(--font-display); font-size: var(--step-0); letter-spacing: 0.14em; text-transform: uppercase; }
+.s-hero__nav .menu-bars { justify-self: end; }
+.s-hero__panel { --leather: #121110; position: absolute; top: calc(100% - var(--space-2)); right: clamp(var(--space-4), 4vw, var(--space-7)); display: grid; gap: var(--space-4); min-width: 15rem; padding: var(--space-6); border-radius: var(--radius-m); box-shadow: 0 2rem 3rem color-mix(in srgb, var(--bg) 70%, transparent); }
+.s-hero__panel a { font-family: var(--font-display); font-size: var(--step-2); letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; color: var(--ink); transition: color var(--dur-1) var(--ease); }
+.s-hero__panel a:hover, .s-hero__panel a:focus-visible, .s-hero__panel a[aria-current="true"] { color: var(--accent); }
+.s-hero__panel[hidden] { display: none; }
+
+.s-hero__scrub { position: relative; height: 340vh; }
+.s-hero__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; --leather: #6a0d17; --stitch: #1d6a43; --brand-green: #0f7a46; }
+.s-hero__stage::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 55% 45% at 8% 100%, color-mix(in srgb, var(--brand-green) 40%, transparent), transparent 70%), radial-gradient(ellipse 40% 30% at 96% 4%, color-mix(in srgb, var(--brand-green) 24%, transparent), transparent 70%); mix-blend-mode: soft-light; }
+.s-hero__press { position: absolute; left: 50%; top: 42%; width: max(118vw, 150vh); aspect-ratio: 600 / 280; translate: -50% -50%; pointer-events: none; -webkit-mask: url("assets/cr7-mark.png") center / contain no-repeat; mask: url("assets/cr7-mark.png") center / contain no-repeat; background: color-mix(in srgb, var(--leather) 55%, var(--bg)); opacity: 0.55; }
+.s-hero__foil { z-index: 0; pointer-events: none; }
+.s-hero__foil .s-hero__press { background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 70%, var(--ink)), var(--accent) 40%, color-mix(in srgb, var(--accent) 60%, var(--bg)) 70%, var(--accent)); opacity: 0.9; }
+.s-hero__canvas, .s-hero__fallback { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
+.s-hero__fallback { padding: 10vh 22vw 34vh; color: var(--accent); opacity: 0.5; transition: opacity var(--dur-3) var(--ease); }
+.s-hero__canvas.is-live + .s-hero__fallback { opacity: 0; }
+.s-hero__player { --sway: 22px; position: absolute; left: 50%; bottom: 0; z-index: 3; width: auto; height: min(90svh, 150vw); max-width: none; margin-left: calc(min(90svh, 150vw) * -0.3027); scale: calc(1 + var(--progress, 0) * 0.06); transform-origin: 50% 100%; pointer-events: none; }
+.s-hero__name { position: absolute; inset: auto 0 3vh; z-index: 4; display: grid; justify-items: center; margin: 0; font-size: clamp(3.4rem, 10.5vw, 11rem); line-height: 0.84; letter-spacing: 0.012em; color: var(--accent); text-shadow: 0 0.05em 0.16em color-mix(in srgb, var(--bg) 55%, transparent); pointer-events: none; }
+.s-hero__name > span { display: block; translate: calc(var(--progress, 0) * -16vw) 0; }
+.s-hero__name > span + span { translate: calc(var(--progress, 0) * 16vw) 0; }
+.s-hero__note { position: absolute; z-index: 5; bottom: 9vh; width: min(17rem, 22vw); font-size: var(--step--1); line-height: 1.6; color: color-mix(in srgb, var(--ink) 82%, transparent); }
+.s-hero__note p { margin: 0; }
+.s-hero__note--left { left: clamp(var(--space-4), 5vw, var(--space-8)); }
+.s-hero__note--right { right: clamp(var(--space-4), 5vw, var(--space-8)); }
+.s-hero__rookie { width: 7.5rem; margin: 0 0 var(--space-4); padding: 5px; border-radius: 4px; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 60%, var(--ink)), var(--accent) 35%, color-mix(in srgb, var(--accent) 55%, var(--bg)) 70%, var(--accent)); box-shadow: 0 1.2rem 2rem -0.6rem color-mix(in srgb, var(--bg) 85%, transparent); }
+.s-hero__rookie img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 2px; }
+.s-hero__sig { width: 100%; height: auto; margin-bottom: var(--space-4); }
+@media (max-width: 47.99rem) {
+  .s-hero__title { display: none; }
+  .s-hero__note { display: none; }
+  .s-hero__fallback { padding: 14vh 8vw 40vh; }
+}
+@media (prefers-reduced-motion: reduce) { .s-hero__scrub { height: auto; } .s-hero__stage { position: relative; } .s-hero__name > span, .s-hero__name > span + span { translate: none; } .s-hero__player { scale: none; } }
+=====JS=====
+import { THREE, stage, studio, card, finish, texture, mesh, follow, live, pointer, ready, ease } from "druve/scene-kit";
+
+const root = document.querySelector(".s-hero__scrub");
+const canvas = root && root.querySelector("[data-scene]");
+const CRESTS = ["sporting", "united", "madrid", "juventus", "alnassr", "portugal"];
+const PIVOT = -2.75, R = 3.6, STEP = 0.235;
+
+function softShadow() {
+  const t = texture.print((g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, "rgba(0,0,0,0.75)"); r.addColorStop(0.55, "rgba(0,0,0,0.35)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, s, s); }, { size: 128 });
+  return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false });
+}
+
+function makeDeck(st) {
+  const deck = new THREE.Group(), skin = finish.leather(0x2a0a0b), edge = finish.leather(0x1c0607), shade = softShadow();
+  const cards = CRESTS.map((name, i) => {
+    const c = card({ image: "assets/crest-" + name + ".png", w: 0.98, h: 1.38, radius: 0.09, depth: 0.06, skin, edge, pad: 0.19 });
+    c.done.then(() => st.request());
+    const holder = new THREE.Group(), shadow = mesh(new THREE.PlaneGeometry(1.7, 2.1), shade, 0.12, -0.16, -0.08);
+    holder.add(shadow, c.group);
+    deck.add(holder);
+    return { holder, inner: c.group, shadow, base: (i - (CRESTS.length - 1) / 2) * STEP, lift: 0, order: i };
+  });
+  return { deck, cards };
+}
+
+function poseCard(c, { spread, enter, rise }) {
+  const k = ease.out3(ease.smooth(c.order * 0.09, c.order * 0.09 + 0.55, enter));
+  const a = c.base * spread * k, r = R + c.lift * 0.34 + rise * 0.35;
+  c.holder.position.set(Math.sin(a) * r, PIVOT + Math.cos(a) * r - (1 - k) * 1.8, -0.5 - Math.abs(c.base) * 0.6 + c.lift * 0.6);
+  c.holder.rotation.set(-0.06 + rise * 0.14, -Math.sin(a) * 0.5 * (1 - c.lift), -a * (1 - c.lift * 0.35));
+  c.inner.rotation.y = (1 - k) * Math.PI;
+  c.shadow.position.set(0.12 + c.lift * 0.22, -0.16 - c.lift * 0.26, -0.08 - c.lift * 0.1);
+  c.holder.scale.setScalar(1 + c.lift * 0.1);
+}
+
+function hovered(ptr, cards, spread) {
+  if (!ptr.active) return -1;
+  const dx = ptr.x, dy = ptr.y - PIVOT, ang = Math.atan2(dx, dy);
+  if (Math.abs(Math.hypot(dx, dy) - R) > 0.9) return -1;
+  let best = -1, gap = STEP * spread * 0.5;
+  cards.forEach((c, i) => { const d = Math.abs(ang - c.base * spread); if (d < gap) { gap = d; best = i; } });
+  return best;
+}
+
+function goToClubs() {
+  const link = document.querySelector('a[href="#clubs"]');
+  if (link) link.click();
+}
+
+function direct(st, { cards, deck, state, look }) {
+  st.draw = () => {
+    const rise = ease.smooth(0.04, 0.6, state.progress), spread = 1 + rise * 0.55;
+    cards.forEach((c) => poseCard(c, { spread, enter: state.enter, rise }));
+    deck.scale.setScalar(st.wide ? 1 : 0.6);
+    deck.position.y = st.wide ? 0 : 0.95;
+    deck.rotation.set(look.y * 0.06, look.x * 0.1, 0);
+    st.camera.position.set(look.x * 0.15, 0.35 + look.y * 0.08, 10.5);
+    st.camera.lookAt(0, 0.35, 0);
+  };
+}
+
+function animate(st, { cards, state, look, ptr }) {
+  let over = -1;
+  canvas.addEventListener("click", () => { if (over >= 0) goToClubs(); });
+  live(st, (dt) => {
+    over = hovered(ptr, cards, 1 + ease.smooth(0.04, 0.6, state.progress) * 0.55);
+    let energy = 0;
+    cards.forEach((c, i) => { const d = (i === over ? 1 : 0) - c.lift; c.lift += d * Math.min(1, dt * 7); energy += Math.abs(d); });
+    const tx = ptr.active ? ptr.x / 3.4 : 0, ty = ptr.active ? ptr.y / 2.4 : 0;
+    energy += Math.abs(tx - look.x) + Math.abs(ty - look.y);
+    look.x += (tx - look.x) * Math.min(1, dt * 2.5);
+    look.y += (ty - look.y) * Math.min(1, dt * 2.5);
+    canvas.style.cursor = over >= 0 ? "pointer" : "";
+    return energy;
+  });
+}
+
+function build() {
+  const st = stage(canvas, { fov: 24 });
+  if (!st) { ready(null); return; }
+  st.renderer.setClearColor(0x000000, 0);
+  studio(st, { key: 1.4, hdri: "assets/studio.hdr", intensity: 0.9 }).relight(0.75, 1.05);
+  const { deck, cards } = makeDeck(st);
+  st.scene.add(deck);
+  const state = follow(root, st), ptr = pointer(st, 0), look = { x: 0, y: 0 };
+  direct(st, { cards, deck, state, look });
+  animate(st, { cards, state, look, ptr });
+  ready(st);
+}
+
+if (canvas) build();
+=====END=====

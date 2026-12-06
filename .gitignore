@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.log
 .claude/settings.local.json
+
+# Ronaldo reference media: third-party photos, crests, products and broadcast
+# footage, kept local only. The CC0 Poly Haven scans are free to share.
+examples/ronaldo/assets/*
+!examples/ronaldo/assets/scans/
