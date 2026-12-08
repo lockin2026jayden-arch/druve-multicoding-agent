@@ -1,0 +1,33 @@
+=====HTML=====
+<section class="s-stills" id="stills" data-theme="dark">
+  <div class="wrap">
+    <h2 data-type>Three tests, three <span data-accent>stills</span></h2>
+    <figure class="s-stills__row" data-reveal>
+      <img src="assets/rim.png" alt="Close-up of the porcelain lip with spiral ribs inside the cone and a warm glow where light passes through the wall" width="1600" height="900" loading="lazy" decoding="async">
+      <figcaption><h3>Subsurface scattering</h3><p>Cycles, 256 samples, random-walk subsurface with a 3.5 mm scale and a radius of 1.0, 0.55, 0.32 (red, green, blue) under a clear glaze at IOR 1.5. The warm bleed in the wall is the red channel travelling furthest.</p></figcaption>
+    </figure>
+    <figure class="s-stills__row" data-reveal>
+      <img src="assets/wood.png" alt="Close-up of walnut boards with visible grain and fibres, and a warm patch of light inside the shadow of a tumbler of water" width="1600" height="900" loading="lazy" decoding="async">
+      <figcaption><h3>Bump-mapped grain</h3><p>Cycles, 512 samples. Three chained bump nodes: pores at 0.4 mm, fibres at 0.6 mm and growth rings at 0.4 mm, over a procedural wave texture. Inside the tumbler's shadow, the caustic from the water at IOR 1.333.</p></figcaption>
+    </figure>
+    <figure class="s-stills__row" data-reveal>
+      <img src="assets/hero.png" alt="The whole scene: porcelain dripper on a glass server of dark coffee, a tumbler of water and scattered beans on a walnut table, lit from behind" width="1920" height="1080" loading="lazy" decoding="async">
+      <figcaption><h3>The whole scene</h3><p>Cycles, 512 samples, 1920 by 1080, one small key light and a studio light for fill. Glass is IOR 1.5, coffee 1.34 with absorption, water 1.333.</p></figcaption>
+    </figure>
+  </div>
+</section>
+=====CSS=====
+.s-stills { position: relative; z-index: 7; padding-block: var(--space-8); background: var(--bg); }
+.s-stills h2 { max-width: 16ch; margin-bottom: var(--space-7); font-size: var(--step-5); line-height: 0.95; }
+.s-stills [data-accent] { color: var(--accent); }
+.s-stills__row { display: grid; gap: var(--space-5); margin: 0 0 var(--space-8); align-items: center; }
+.s-stills__row img { width: 100%; height: auto; border-radius: var(--radius-m); }
+.s-stills__row h3 { margin: 0 0 var(--space-3); font-size: var(--step-2); color: var(--ink); }
+.s-stills__row p { margin: 0; max-width: 44ch; color: color-mix(in srgb, var(--ink) 78%, transparent); font-variant-numeric: tabular-nums; }
+@media (min-width: 48rem) {
+  .s-stills__row { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(var(--space-6), 5vw, var(--space-8)); }
+  .s-stills__row:nth-of-type(even) { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+  .s-stills__row:nth-of-type(even) img { order: 2; }
+}
+=====JS=====
+=====END=====

@@ -1,0 +1,117 @@
+=====HTML=====
+<header class="s-hero" data-theme="dark">
+  <nav class="s-hero__nav" aria-label="Primary">
+    <a class="s-hero__mark" href="#top">Pour Over</a>
+    <button class="menu-bars" type="button" aria-label="Menu" aria-controls="s-hero-panel" aria-expanded="false"></button>
+    <div class="s-hero__panel" id="s-hero-panel" hidden>
+      <a href="#craft">Craft</a>
+      <a href="#stills">Stills</a>
+      <a href="#pipeline">Pipeline</a>
+    </div>
+  </nav>
+  <div class="s-hero__scrub" id="top" data-scrub data-feel="heavy">
+    <div class="s-hero__stage" data-hover="reveal">
+      <img class="s-hero__fallback" src="assets/hero.png" alt="A white porcelain pour-over dripper on a glass server of coffee, beside a tumbler of water, on a walnut table" width="1920" height="1080" fetchpriority="high" decoding="async">
+      <canvas class="s-hero__canvas" data-scene aria-label="A real-time 3D model of the dripper. Drag to turn it."></canvas>
+      <div class="s-hero__copy">
+        <h1 data-type>Pour <span data-accent>Over</span></h1>
+        <p class="lede">White porcelain, glass, coffee and walnut, built in Blender. Drag to turn it.</p>
+      </div>
+    </div>
+  </div>
+</header>
+=====CSS=====
+.s-hero { position: relative; }
+.s-hero__nav { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) clamp(var(--space-4), 4vw, var(--space-7)); }
+.s-hero__mark { font-family: var(--font-display); font-size: var(--step-0); letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; color: var(--ink); }
+.s-hero__panel { position: absolute; top: calc(100% - var(--space-2)); right: clamp(var(--space-4), 4vw, var(--space-7)); display: grid; gap: var(--space-4); min-width: 14rem; padding: var(--space-5); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: var(--radius-m); background: color-mix(in srgb, var(--bg) 92%, transparent); }
+.s-hero__panel a { font-family: var(--font-display); font-size: var(--step-2); text-decoration: none; color: var(--ink); transition: color var(--dur-1) var(--ease); }
+.s-hero__panel a:hover, .s-hero__panel a:focus-visible, .s-hero__panel a[aria-current="true"] { color: var(--accent); }
+.s-hero__panel[hidden] { display: none; }
+.s-hero__scrub { position: relative; height: 260vh; }
+.s-hero__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: radial-gradient(ellipse 70% 60% at 62% 45%, color-mix(in srgb, var(--accent) 14%, var(--bg)), var(--bg) 72%); }
+.s-hero__fallback, .s-hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-hero__fallback { object-fit: cover; transition: opacity 0.9s var(--ease); }
+html[data-scene-ready] .s-hero__fallback { opacity: 0; }
+.s-hero__canvas { z-index: 2; touch-action: pan-y; cursor: grab; }
+.s-hero__copy { position: absolute; z-index: 3; left: clamp(var(--space-4), 5vw, var(--space-8)); bottom: clamp(var(--space-6), 9vh, var(--space-8)); max-width: 30rem; pointer-events: none; }
+.s-hero__copy h1 { margin: 0 0 var(--space-4); font-size: var(--step-5); line-height: 0.92; color: var(--ink); }
+.s-hero__copy [data-accent] { color: var(--accent); }
+.s-hero__copy .lede { margin: 0; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+@media (max-width: 47.99rem) { .s-hero__copy { right: var(--space-4); bottom: var(--space-5); } }
+=====JS=====
+import { THREE, stage, studio, model, turntable, live, pointer, follow, ready, ease } from "druve/scene-kit";
+
+const root = document.querySelector(".s-hero__scrub");
+const canvas = root && root.querySelector("[data-scene]");
+const WIDTH = 6.4;
+
+function loadMap(url) {
+  return new Promise((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+}
+
+function bakedLight(scale, top) {
+  const group = new THREE.Group(), geo = new THREE.PlaneGeometry(1.3 * scale, 0.65 * scale);
+  const mats = [
+    { url: "assets/table-shadow.png", blending: THREE.MultiplyBlending, color: 0xffffff },
+    { url: "assets/table-caustic.png", blending: THREE.AdditiveBlending, color: 0xb06a38 },
+  ];
+  mats.forEach(({ url, blending, color }, i) => loadMap(url).then((map) => {
+    if (!map) return;
+    const mat = new THREE.MeshBasicMaterial({ map, blending, color, transparent: true, premultipliedAlpha: blending === THREE.MultiplyBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 - i });
+    const plane = new THREE.Mesh(geo, mat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = top + 0.0006 * scale * (i + 1);
+    plane.renderOrder = 2 + i;
+    group.add(plane);
+  }));
+  return group;
+}
+
+function lift(scan) {
+  scan.done.then(() => scan.group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name === "Tabletop") { o.material.color.setScalar(2.6); o.material.envMapIntensity = 1.6; }
+    if (o.material && o.material.userData && o.material.userData.film) o.material.envMapIntensity = 2.2;
+  }));
+}
+
+function direct(st, { diorama, state, look }) {
+  st.draw = () => {
+    const push = ease.smooth(0, 1, state.progress);
+    diorama.position.x = st.wide ? 0.9 : 0;
+    st.camera.position.set(2.3 - push * 0.7 + look.x * 0.4 + (st.wide ? 0.9 : 0), 2.5 - push * 0.4 + look.y * 0.2, 5.4 - push * 1.0);
+    st.camera.lookAt(0.5 + (st.wide ? 0.9 : 0), 0.55, 0);
+  };
+}
+
+function animate(st, { tick, look, ptr }) {
+  live(st, (dt) => {
+    const tx = ptr.active ? ptr.x / 6 : 0, ty = ptr.active ? ptr.y / 5 : 0;
+    const energy = Math.abs(tx - look.x) + Math.abs(ty - look.y);
+    look.x += (tx - look.x) * Math.min(1, dt * 2.2);
+    look.y += (ty - look.y) * Math.min(1, dt * 2.2);
+    return energy + tick(dt);
+  });
+}
+
+function build() {
+  const st = stage(canvas, { fov: 26 });
+  if (!st) { ready(null); return; }
+  st.renderer.setClearColor(0x000000, 0);
+  studio(st, { key: 1.1, hdri: "assets/studio.hdr", intensity: 0.9 }).relight(0.7, 1.0);
+  const scan = model("assets/pourover.glb", { width: WIDTH });
+  const diorama = new THREE.Group();
+  diorama.add(scan.group);
+  st.scene.add(diorama);
+  lift(scan);
+  scan.done.then(() => { diorama.add(bakedLight(scan.size.scale, 0.035 * scan.size.scale)); st.request(); });
+  const tick = turntable(st, diorama, canvas, { auto: 0.04, tilt: 0.06 });
+  const state = follow(root, st), ptr = pointer(st, 0), look = { x: 0, y: 0 };
+  direct(st, { diorama, state, look });
+  animate(st, { tick, look, ptr });
+  ready(st);
+}
+
+if (canvas) build();
+=====END=====

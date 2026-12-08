@@ -25,3 +25,5 @@ prompts, quality checks and the manager's scorecard, and the place your feedback
 4. The example is rebuilt to show the change took effect.
 
 Feedback that only fixes an example, without changing the agent, does not count as done.
+
+`pour-over/` is the Blender reference: a porcelain pour-over dripper on walnut (subsurface scattering, bump and normal maps, photon-traced liquid caustics), exported to a glb and a studio light and shown through the agent's `model()` and `studio()`; see `pour-over/README.md`.

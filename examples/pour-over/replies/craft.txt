@@ -1,0 +1,111 @@
+=====HTML=====
+<section class="s-craft" id="craft" data-theme="dark" data-slide="flow">
+  <div class="s-craft__scrub" data-scrub data-feel="heavy">
+    <div class="s-craft__stage">
+      <canvas class="s-craft__canvas" data-scene aria-label="The same model, with the camera moving to the porcelain lip, the walnut grain and the caustic under the water tumbler"></canvas>
+      <div class="s-craft__chapters">
+        <article class="s-craft__chapter" data-at="0,0.34">
+          <h2>The <span data-accent>porcelain</span></h2>
+          <p>Light bleeds warm through the thin lip. In Cycles it is subsurface scattering with a 3.5 mm radius under a clear glaze; glTF cannot carry that, so the model keeps a clearcoat and a faint sheen instead.</p>
+        </article>
+        <article class="s-craft__chapter" data-at="0.34,0.67">
+          <h2>The <span data-accent>walnut</span></h2>
+          <p>Growth rings, fibres and pores are three bump maps over a procedural grain, nine boards each cut differently. For the real-time model the grain is baked to a 2048 px normal map, an albedo map and a roughness map.</p>
+        </article>
+        <article class="s-craft__chapter" data-at="0.67,1.01">
+          <h2>The <span data-accent>caustics</span></h2>
+          <p>Water and coffee act as lenses under one small light. Photons were traced through the real meshes with Snell's law and Fresnel, tinted by the coffee, and baked to a light map the table carries.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+=====CSS=====
+.s-craft { position: relative; z-index: 6; margin-top: -100vh; border-radius: var(--radius-l) var(--radius-l) 0 0; background: var(--bg); }
+.s-craft__scrub { position: relative; height: 420vh; }
+.s-craft__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.s-craft__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-craft__chapters { position: absolute; inset: 0; pointer-events: none; }
+.s-craft__chapter { position: absolute; left: clamp(var(--space-4), 5vw, var(--space-8)); bottom: clamp(var(--space-6), 10vh, var(--space-8)); max-width: 26rem; opacity: 0; translate: 0 var(--space-4); transition: opacity 0.7s var(--ease), translate 0.7s var(--ease); }
+.s-craft__chapter.is-active { opacity: 1; translate: 0 0; }
+.s-craft__chapter h2 { margin: 0 0 var(--space-3); font-size: var(--step-4); line-height: 0.98; color: var(--ink); }
+.s-craft__chapter [data-accent] { color: var(--accent); }
+.s-craft__chapter p { margin: 0; color: color-mix(in srgb, var(--ink) 80%, transparent); }
+@media (max-width: 47.99rem) { .s-craft__chapter { right: var(--space-4); } }
+@media (prefers-reduced-motion: reduce) { .s-craft { margin-top: 0; } .s-craft__chapter { opacity: 1; position: static; padding: var(--space-5); translate: none; } .s-craft__stage { position: static; height: auto; } .s-craft__canvas { position: static; height: 60vh; } .s-craft__scrub { height: auto; } }
+=====JS=====
+import { THREE, stage, studio, model, live, follow, chapters, soon, ready, ease } from "druve/scene-kit";
+
+const section = document.querySelector(".s-craft");
+const root = section && section.querySelector("[data-scrub]");
+const canvas = section && section.querySelector("[data-scene]");
+const WIDTH = 6.4, TOP = 0.035;
+// shots in the model's own metres: camera and target as [x, height above the table, depth toward the viewer]
+const SHOTS = [
+  { cam: [0.14, 0.33, 0.36], at: [0.02, 0.2, 0.0] },
+  { cam: [-0.1, 0.13, 0.36], at: [-0.15, 0.03, 0.1] },
+  { cam: [0.4, 0.13, 0.3], at: [0.24, 0.03, 0.0] },
+];
+const a = new THREE.Vector3(), b = new THREE.Vector3();
+
+function loadMap(url) {
+  return new Promise((ok) => new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.NoColorSpace; ok(t); }, undefined, () => ok(null)));
+}
+
+function bakedLight(scale) {
+  const group = new THREE.Group(), geo = new THREE.PlaneGeometry(1.3 * scale, 0.65 * scale);
+  [["assets/table-shadow.png", THREE.MultiplyBlending, 0xffffff], ["assets/table-caustic.png", THREE.AdditiveBlending, 0xb06a38]].forEach(([url, blending, color], i) => loadMap(url).then((map) => {
+    if (!map) return;
+    const mat = new THREE.MeshBasicMaterial({ map, blending, color, transparent: true, premultipliedAlpha: blending === THREE.MultiplyBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 - i });
+    const plane = new THREE.Mesh(geo, mat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = TOP * scale + 0.0006 * scale * (i + 1);
+    plane.renderOrder = 2 + i;
+    group.add(plane);
+  }));
+  return group;
+}
+
+function shotAt(p, k) {
+  const t = Math.min(0.999, Math.max(0, p)) * SHOTS.length, i = Math.floor(t), f = ease.smooth(0.8, 1.0, t - i);
+  const s0 = SHOTS[i], s1 = SHOTS[Math.min(SHOTS.length - 1, i + 1)];
+  const put = (v, key) => v.set(...[0, 1, 2].map((n) => (s0[key][n] + (s1[key][n] - s0[key][n]) * f) * k)).add(new THREE.Vector3(0, TOP * k, 0));
+  put(a, "cam");
+  put(b, "at");
+}
+
+function lift(scan) {
+  scan.done.then(() => scan.group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name === "Tabletop") { o.material.color.setScalar(2.6); o.material.envMapIntensity = 1.6; }
+    if (o.material && o.material.userData && o.material.userData.film) o.material.envMapIntensity = 2.2;
+  }));
+}
+
+function direct(st, { state, scale }) {
+  st.draw = () => {
+    shotAt(state.progress, scale.k);
+    st.camera.position.copy(a);
+    st.camera.lookAt(b);
+  };
+}
+
+function build() {
+  const st = stage(canvas, { fov: 32 });
+  if (!st) { ready(null); return; }
+  st.renderer.setClearColor(0x000000, 0);
+  st.camera.near = 0.04;
+  st.camera.updateProjectionMatrix();
+  studio(st, { key: 1.1, hdri: "assets/studio.hdr", intensity: 0.9 }).relight(0.7, 1.0);
+  const scan = model("assets/pourover.glb", { width: WIDTH }), scale = { k: WIDTH / 1.3 };
+  st.scene.add(scan.group);
+  lift(scan);
+  scan.done.then(() => { scale.k = scan.size.scale; st.scene.add(bakedLight(scale.k)); st.request(); });
+  const state = follow(root, st);
+  chapters(root);
+  direct(st, { state, scale });
+  ready(st);
+}
+
+if (canvas) soon(canvas, build);
+=====END=====

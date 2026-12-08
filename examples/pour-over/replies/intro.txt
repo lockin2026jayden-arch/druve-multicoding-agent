@@ -1,0 +1,19 @@
+=====HTML=====
+<div class="s-intro">
+<svg viewBox="0 0 200 210" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="A blueprint of a V-shaped pour-over dripper with a ribbed cone, a flange and a handle, standing on a server">
+<path pathLength="1" stroke-width="1.4" d="M44 52 C80 47 120 47 156 52 L116 118 L84 118 Z"/>
+<path pathLength="1" stroke-width="0.8" d="M52 56 C84 52 116 52 148 56"/>
+<path pathLength="1" stroke-width="0.7" d="M62 60 L90 112 M76 58 L96 112 M92 58 L102 112 M108 58 L106 112 M124 58 L112 112 M138 60 L118 112"/>
+<path pathLength="1" stroke-width="1.4" d="M156 54 C186 52 192 86 160 92"/>
+<path pathLength="1" stroke-width="1.4" d="M76 118 L124 118 L128 124 L72 124 Z"/>
+<path pathLength="1" stroke-width="1.2" d="M82 124 C70 132 68 140 72 150 C74 168 74 180 80 186 L120 186 C126 180 126 168 128 150 C132 140 130 132 118 124"/>
+<path pathLength="1" stroke-width="0.7" d="M74 158 L126 158"/>
+<path pathLength="1" stroke-width="0.7" d="M100 128 L100 156"/>
+<path pathLength="1" stroke-width="0.6" d="M30 190 L170 190"/>
+<text x="100" y="204" text-anchor="middle" font-size="6.5" fill="currentColor" stroke="none" letter-spacing="2.4">CYCLES · GLB · 2026</text>
+</svg>
+<p class="intro-line">A porcelain pour-over dripper on walnut, lit in Blender and shown here in real time.</p>
+</div>
+=====CSS=====
+=====JS=====
+=====END=====

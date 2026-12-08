@@ -1,0 +1,24 @@
+=====HTML=====
+<section class="s-pipeline" id="pipeline" data-theme="dark">
+  <div class="wrap">
+    <h2 data-type>How it was <span data-accent>made</span></h2>
+    <ol class="s-pipeline__steps">
+      <li data-reveal><h3>Model</h3><p>The cone is a lathe of one profile, softened by corner cutting, with fourteen spiral ribs pressed into the inner wall.</p></li>
+      <li data-reveal><h3>Shade</h3><p>Porcelain, glass, coffee and walnut are shaded in Cycles. A photon trace through the water and coffee gives the caustic.</p></li>
+      <li data-reveal><h3>Bake</h3><p>The walnut goes to albedo, roughness and normal maps. The table's shadow and caustic go to two light maps.</p></li>
+      <li data-reveal><h3>Export</h3><p>One glb of about five megabytes, plus a studio light, shown through the scene kit with <code>model()</code> and <code>studio()</code>.</p></li>
+    </ol>
+  </div>
+</section>
+=====CSS=====
+.s-pipeline { position: relative; z-index: 7; padding-block: var(--space-8); background: var(--bg); }
+.s-pipeline h2 { max-width: 14ch; margin-bottom: var(--space-7); font-size: var(--step-5); line-height: 0.95; }
+.s-pipeline [data-accent] { color: var(--accent); }
+.s-pipeline__steps { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.s-pipeline__steps li { counter-increment: step; padding-top: var(--space-4); border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.s-pipeline__steps li::before { content: counter(step); display: block; margin-bottom: var(--space-3); font-family: var(--font-display); font-size: var(--step-3); color: var(--accent); font-variant-numeric: tabular-nums; }
+.s-pipeline__steps h3 { margin: 0 0 var(--space-2); font-size: var(--step-2); color: var(--ink); }
+.s-pipeline__steps p { margin: 0; max-width: 36ch; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+@media (min-width: 48rem) { .s-pipeline__steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); } }
+=====JS=====
+=====END=====

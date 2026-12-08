@@ -1,0 +1,29 @@
+=====HTML=====
+<section class="s-cta" data-theme="dark">
+  <div class="wrap s-cta__inner">
+    <h2 data-type>Pour it <span data-accent>again</span></h2>
+    <p class="lede">Turn the model once more, or read how it was built.</p>
+    <div class="s-cta__actions">
+      <a class="btn btn--solid" href="#top" data-hover="magnet"><span>Back to the model</span></a>
+      <a class="btn" href="#pipeline" data-hover="magnet"><span>How it was made</span></a>
+    </div>
+  </div>
+  <footer class="wrap s-cta__foot">
+    <p>A reference build for the Druve agent: a Blender asset, exported to glb, shown through the scene kit. Studio light from Poly Haven, CC0.</p>
+    <nav aria-label="Footer"><a href="#craft">Craft</a><a href="#stills">Stills</a><a href="#pipeline">Pipeline</a></nav>
+  </footer>
+</section>
+=====CSS=====
+.s-cta { position: relative; z-index: 7; padding-block: var(--space-8) var(--space-6); background: var(--bg); }
+.s-cta__inner { display: grid; justify-items: start; padding-block: var(--space-8); }
+.s-cta__inner h2 { max-width: 12ch; margin-bottom: var(--space-5); font-size: var(--step-5); line-height: 0.95; }
+.s-cta [data-accent] { color: var(--accent); }
+.s-cta__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+.s-cta__foot { display: grid; gap: var(--space-4); padding-top: var(--space-6); border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-size: var(--step--1); color: var(--muted); }
+.s-cta__foot p { margin: 0; max-width: 60ch; }
+.s-cta__foot nav { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.s-cta__foot a { letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.s-cta__foot a:hover, .s-cta__foot a:focus-visible { color: var(--ink); }
+@media (min-width: 48rem) { .s-cta__foot { grid-template-columns: 1fr auto; align-items: center; gap: var(--space-6); } }
+=====JS=====
+=====END=====
